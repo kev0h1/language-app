@@ -1,0 +1,8 @@
+audio/
+samples/
+.venv/
+*.zip
+__pycache__/
+.DS_Store
+node_modules/
+.env*

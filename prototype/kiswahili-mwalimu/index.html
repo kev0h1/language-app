@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiswahili Mwalimu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+/* Layout: one narrow phone-first column, sticky kanga-striped header, fixed bottom tab bar. */
+:root{
+  --bg:#EEF2EF; --card:#FFFFFF; --ink:#13201C; --muted:#5B6A64; --line:#D5DDD8;
+  --accent:#0B7A62; --accent-ink:#FFFFFF; --sun:#E8A912; --sun-soft:#FBEFC9;
+  --good:#1D8A4B; --good-soft:#DDF2E4; --bad:#B83E28; --bad-soft:#F8E1DB; --chip:#E3EAE6;
+  --display:"Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --r:14px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1513; --card:#17211E; --ink:#E6EEEA; --muted:#98A8A1; --line:#2A3833;
+    --accent:#33B48F; --accent-ink:#06120E; --sun:#F2BE3E; --sun-soft:#3A3115;
+    --good:#4CC27D; --good-soft:#163323; --bad:#F07A62; --bad-soft:#3A1E18; --chip:#22302B;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1513; --card:#17211E; --ink:#E6EEEA; --muted:#98A8A1; --line:#2A3833;
+  --accent:#33B48F; --accent-ink:#06120E; --sun:#F2BE3E; --sun-soft:#3A3115;
+  --good:#4CC27D; --good-soft:#163323; --bad:#F07A62; --bad-soft:#3A1E18; --chip:#22302B;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+.kanga{height:6px;background:repeating-linear-gradient(90deg,var(--accent) 0 18px,var(--sun) 18px 26px,var(--ink) 26px 30px,var(--sun) 30px 38px)}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px 110px}
+h1,h2,h3{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:2rem;font-weight:800}
+h2{font-size:1.5rem;font-weight:800}
+h3{font-size:1.05rem;font-weight:600;margin:22px 0 10px}
+p{margin:0}
+.muted{color:var(--muted)}
+.small{font-size:.88rem}
+.eyebrow{font-size:.82rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.lead{color:var(--muted);margin-top:6px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.top{padding:20px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card.sun{background:var(--sun-soft);border-color:transparent}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.tile b{display:block;font-family:var(--display);font-size:1.7rem;font-weight:800;font-variant-numeric:tabular-nums}
+.tile span{font-size:.8rem;color:var(--muted)}
+.btn{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:11px 16px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;justify-content:center;min-height:46px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.big{width:100%;font-size:1.05rem;min-height:54px}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:38px;padding:6px 12px;font-size:.9rem}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.w:focus-visible,.opt:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible,.seg button:focus-visible,.nav button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.icon{width:20px;height:20px;flex:none}
+.btn svg{width:20px;height:20px;flex:none}
+.iconbtn{width:46px;height:46px;padding:0;min-height:0}
+.iconbtn.on{background:var(--bad);border-color:var(--bad);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--bad) 25%,transparent)}}
+@media (prefers-reduced-motion:reduce){.iconbtn.on{animation:none}}
+textarea,input[type=text],select{font:inherit;width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card);color:var(--ink)}
+textarea{min-height:84px;resize:vertical}
+.answer{display:flex;gap:8px;align-items:flex-start}
+.answer textarea{flex:1;min-height:56px}
+.chip{display:inline-block;font-size:.75rem;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--chip);color:var(--muted)}
+.chip.sun{background:var(--sun);color:#1D1600}
+.chip.acc{background:var(--accent);color:var(--accent-ink)}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:20}
+.nav .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+.nav button{font:inherit;background:none;border:0;color:var(--muted);padding:9px 0 10px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.78rem;font-weight:700;cursor:pointer}
+.nav button[aria-current="page"]{color:var(--accent)}
+.nav svg{width:24px;height:24px}
+/* flash card */
+.flash{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 18px;margin-top:14px;position:relative;overflow:hidden}
+.flash:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--accent)}
+.flash.intro:before{background:var(--sun)}
+.big-word{font-family:var(--display);font-size:2.1rem;font-weight:800;line-height:1.1;margin:8px 0 4px;overflow-wrap:anywhere}
+.prompt-en{font-size:1.4rem;font-weight:700;margin:8px 0 14px}
+.progress{height:6px;background:var(--chip);border-radius:9px;overflow:hidden;margin-top:12px}
+.progress i{display:block;height:100%;background:var(--accent);border-radius:9px}
+.fb{border-radius:12px;padding:12px 14px;margin-top:14px}
+.fb.ok{background:var(--good-soft)}
+.fb.close{background:var(--sun-soft)}
+.fb.bad{background:var(--bad-soft)}
+.fb b.t{display:block;font-family:var(--display);font-size:1.1rem}
+.opts{display:grid;gap:8px;margin-top:12px}
+.opt{font:inherit;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:13px 14px;cursor:pointer}
+.opt.right{background:var(--good-soft);border-color:var(--good)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.corr{font-size:.95rem;display:grid;gap:3px}
+.corr s{color:var(--bad)}
+.corr .k{font-weight:700}
+/* boxes chart */
+.boxes{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end;height:130px;margin-top:8px}
+.bx{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.bx i{display:block;width:100%;border-radius:8px 8px 3px 3px;background:var(--accent);min-height:4px}
+.bx.new i{background:var(--chip);border:1px dashed var(--muted)}
+.bx.m i{background:var(--sun)}
+.bx b{font-variant-numeric:tabular-nums;font-size:.9rem}
+.bx span{font-size:.72rem;color:var(--muted)}
+.errrow{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.errrow:first-child{border-top:0}
+.meter{grid-column:1/-1;height:5px;background:var(--chip);border-radius:5px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--good)}
+/* reading */
+.reader{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-top:12px;font-size:1.12rem;line-height:1.75}
+.reader .ln{margin:0 0 10px}
+.reader .who{font-weight:700;color:var(--accent);margin-right:4px}
+.reader.chat .ln{background:var(--chip);border-radius:4px 14px 14px 14px;padding:8px 12px;max-width:92%}
+.reader.notice{border:2px solid var(--ink);text-align:center}
+.reader.email .ln:first-child,.reader.email .ln:nth-child(2),.reader.email .ln:nth-child(3){font-size:.9rem;color:var(--muted);margin-bottom:2px}
+.w{cursor:pointer;border-radius:4px}
+.w.g{border-bottom:2px dotted var(--sun)}
+.w:hover{background:var(--sun-soft)}
+.w.ok{color:var(--good)}
+.w.miss{color:var(--bad);text-decoration:underline wavy;text-underline-offset:3px}
+.step{display:flex;gap:12px;margin-top:22px}
+.step .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-family:var(--display)}
+.step .b{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.step.done .n{background:var(--good)}
+.list{display:grid;gap:10px;margin-top:14px}
+.item{display:flex;justify-content:space-between;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+.item:hover{border-color:var(--accent)}
+.item .t{font-weight:700}
+.score{font-family:var(--display);font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums}
+/* speak */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--chip);border-radius:12px;padding:4px;gap:4px;margin-top:14px}
+.seg button{font:inherit;font-weight:700;font-size:.9rem;border:0;border-radius:9px;padding:9px 4px;background:transparent;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.shadow-line{font-family:var(--display);font-size:1.6rem;font-weight:600;line-height:1.35;margin:10px 0}
+.shadow-line .st{color:var(--accent);font-weight:800;text-decoration:underline;text-decoration-color:var(--sun);text-decoration-thickness:3px;text-underline-offset:5px}
+.dots{display:flex;gap:8px}
+.dots button{width:34px;height:34px;border-radius:50%;border:2px solid var(--accent);background:transparent;cursor:pointer;color:var(--accent);font-weight:700}
+.dots button.on{background:var(--accent);color:var(--accent-ink)}
+.chat{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.bub{max-width:88%;padding:10px 13px;border-radius:16px;font-size:1rem}
+.bub.them{background:var(--card);border:1px solid var(--line);align-self:flex-start;border-top-left-radius:4px}
+.bub.me{background:var(--accent);color:var(--accent-ink);align-self:flex-end;border-top-right-radius:4px}
+.bub .en{font-size:.85rem;color:var(--muted);margin-top:4px}
+.bub .tools{display:flex;gap:6px;margin-top:6px}
+.inlinecorr{align-self:flex-end;max-width:88%;background:var(--sun-soft);border-radius:12px;padding:8px 12px;font-size:.9rem}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:40;max-width:90%;font-size:.92rem}
+details summary{cursor:pointer;font-weight:700;padding:6px 0}
+.decklist{display:grid;gap:2px;font-size:.92rem;margin-top:6px}
+.decklist div{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.sync{display:inline-flex;align-items:center;gap:6px}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.sync.ok i{background:var(--good)}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (max-width:380px){.tiles{gap:6px}.tile b{font-size:1.4rem}h1{font-size:1.7rem}}
+</style>
+</head>
+<body>
+<div class="kanga" aria-hidden="true"></div>
+<main class="wrap" id="view"></main>
+<nav class="nav" aria-label="Sehemu">
+  <div class="in" id="nav"></div>
+</nav>
+<div id="overlay"></div>
+<script>
+/* ================= CONTENT ================= */
+const DECK = [
+ // Module 1 — Mitaani & Usafiri
+ {id:"matatu",sw:"matatu",en:"minibus (public transport)",ex:"Nilipanda matatu hadi mjini.",exEn:"I took a matatu to town.",mod:"Usafiri"},
+ {id:"kituo",sw:"kituo",en:"stop / station",ex:"Nishushe kituo kijacho.",exEn:"Drop me at the next stop.",mod:"Usafiri"},
+ {id:"nauli",sw:"nauli",en:"fare",ex:"Nauli ni shilingi themanini.",exEn:"The fare is eighty shillings.",mod:"Usafiri"},
+ {id:"kushuka",sw:"kushuka",en:"to get off / alight",ex:"Nitashuka hapa, tafadhali.",exEn:"I'll get off here, please.",mod:"Usafiri"},
+ {id:"kupanda",sw:"kupanda",en:"to board / get on",ex:"Tulipanda basi saa moja asubuhi.",exEn:"We boarded the bus at 7 a.m.",mod:"Usafiri"},
+ {id:"msongamano",sw:"msongamano wa magari",en:"traffic jam",ex:"Kuna msongamano wa magari Thika Road.",exEn:"There's a traffic jam on Thika Road.",mod:"Usafiri"},
+ {id:"dereva",sw:"dereva",en:"driver",ex:"Dereva aliendesha polepole.",exEn:"The driver drove slowly.",mod:"Usafiri"},
+ {id:"chenji",sw:"chenji",en:"change (money)",ex:"Nirudishie chenji yangu.",exEn:"Give me back my change.",mod:"Usafiri"},
+ {id:"njiambadala",sw:"njia mbadala",en:"alternative route",ex:"Tutumie njia mbadala.",exEn:"Let's use an alternative route.",mod:"Usafiri"},
+ {id:"kushoto",sw:"kushoto",en:"left",ex:"Geuka kushoto kwenye kona.",exEn:"Turn left at the corner.",mod:"Usafiri"},
+ {id:"kulia",sw:"kulia",en:"right (direction)",ex:"Ofisi iko upande wa kulia.",exEn:"The office is on the right side.",mod:"Usafiri"},
+ {id:"abiria",sw:"abiria",en:"passenger(s)",ex:"Abiria wote walishuka.",exEn:"All the passengers got off.",mod:"Usafiri"},
+ // Module 2 — Kazi & Ofisini
+ {id:"miadi",sw:"miadi",en:"appointment",ex:"Nina miadi na daktari saa nne.",exEn:"I have an appointment with the doctor at 10 a.m.",mod:"Kazi",pri:3},
+ {id:"kikao",sw:"kikao",en:"meeting",ex:"Kikao kitaanza saa tatu.",exEn:"The meeting will start at 9 a.m.",mod:"Kazi",pri:3},
+ {id:"tarehe",sw:"tarehe ya mwisho",en:"deadline",ex:"Tarehe ya mwisho ni Ijumaa.",exEn:"The deadline is Friday.",mod:"Kazi",pri:3},
+ {id:"ripoti",sw:"ripoti",en:"report",ex:"Ripoti iko tayari.",exEn:"The report is ready.",mod:"Kazi",pri:3,tag:"spelling"},
+ {id:"kiliahirishwa",sw:"kiliahirishwa",en:"it (the meeting) was postponed",ex:"Kikao kiliahirishwa hadi Jumatatu.",exEn:"The meeting was postponed to Monday.",mod:"Kazi",pri:3,tag:"spelling"},
+ {id:"kuahirisha",sw:"kuahirisha",en:"to postpone",ex:"Tunaweza kuahirisha mkutano?",exEn:"Can we postpone the meeting?",mod:"Kazi",pri:2},
+ {id:"baruapepe",sw:"barua pepe",en:"email",ex:"Nimekutumia barua pepe.",exEn:"I've sent you an email.",mod:"Kazi",pri:2},
+ {id:"hiyo",sw:"barua pepe hiyo",en:"that email (watch the word order!)",ex:"Barua pepe hiyo ilifika jana.",exEn:"That email arrived yesterday.",mod:"Kazi",pri:3,tag:"order"},
+ {id:"mkurugenzi",sw:"mkurugenzi",en:"director",ex:"Mkurugenzi yuko safarini.",exEn:"The director is travelling.",mod:"Kazi"},
+ {id:"mwenzangu",sw:"mfanyakazi mwenzangu",en:"my colleague",ex:"Mfanyakazi mwenzangu atanisaidia.",exEn:"My colleague will help me.",mod:"Kazi"},
+ {id:"kuwasilisha",sw:"kuwasilisha",en:"to submit / present",ex:"Lazima tuwasilishe ripoti leo.",exEn:"We must submit the report today.",mod:"Kazi",pri:1},
+ {id:"likizo",sw:"likizo",en:"leave / holiday",ex:"Niko likizo wiki ijayo.",exEn:"I'm on leave next week.",mod:"Kazi"},
+ {id:"kuidhinisha",sw:"kuidhinisha",en:"to approve",ex:"Meneja ameidhinisha bajeti.",exEn:"The manager has approved the budget.",mod:"Kazi"},
+ {id:"muhtasari",sw:"muhtasari",en:"summary / minutes",ex:"Andika muhtasari wa kikao.",exEn:"Write the minutes of the meeting.",mod:"Kazi"},
+ {id:"kuthibitisha",sw:"kuthibitisha",en:"to confirm",ex:"Naomba kuthibitisha miadi yangu.",exEn:"I'd like to confirm my appointment.",mod:"Kazi"},
+ {id:"mradi",sw:"mradi",en:"project",ex:"Mradi huu ni muhimu sana.",exEn:"This project is very important.",mod:"Kazi"},
+ {id:"majukumu",sw:"majukumu",en:"responsibilities / duties",ex:"Majukumu yangu ni mengi wiki hii.",exEn:"My duties are many this week.",mod:"Kazi"},
+ {id:"mshahara",sw:"mshahara",en:"salary",ex:"Mshahara hulipwa mwisho wa mwezi.",exEn:"Salary is paid at the end of the month.",mod:"Kazi"},
+ // Connectors
+ {id:"ingawa",sw:"ingawa",en:"although",ex:"Ingawa mvua ilinyesha, tulifika.",exEn:"Although it rained, we arrived.",mod:"Viunganishi",pri:2},
+ {id:"kwahivyo",sw:"kwa hivyo",en:"therefore / so",ex:"Nimechoka, kwa hivyo nitalala mapema.",exEn:"I'm tired, so I'll sleep early.",mod:"Viunganishi",pri:2},
+ {id:"hatahivyo",sw:"hata hivyo",en:"however / nevertheless",ex:"Hata hivyo, kazi iliendelea.",exEn:"However, the work continued.",mod:"Viunganishi",pri:2},
+ {id:"isitoshe",sw:"isitoshe",en:"moreover / besides",ex:"Isitoshe, bei ni nafuu.",exEn:"Moreover, the price is affordable.",mod:"Viunganishi"},
+ {id:"badalaya",sw:"badala ya",en:"instead of",ex:"Nilikunywa chai badala ya kahawa.",exEn:"I drank tea instead of coffee.",mod:"Viunganishi"},
+ // Module 3 — Nyumbani & Familia
+ {id:"mwenyenyumba",sw:"mwenye nyumba",en:"landlord",ex:"Mwenye nyumba ameongeza kodi.",exEn:"The landlord has raised the rent.",mod:"Nyumbani"},
+ {id:"kodi",sw:"kodi ya nyumba",en:"rent",ex:"Nimelipa kodi ya nyumba kwa M-Pesa.",exEn:"I paid the rent via M-Pesa.",mod:"Nyumbani"},
+ {id:"jirani",sw:"jirani",en:"neighbour",ex:"Jirani yangu ni mkarimu.",exEn:"My neighbour is generous.",mod:"Nyumbani"},
+ {id:"bomba",sw:"bomba",en:"tap / pipe",ex:"Bomba la jikoni limevunjika.",exEn:"The kitchen tap is broken.",mod:"Nyumbani"},
+ {id:"fundi",sw:"fundi",en:"repairman / technician",ex:"Nitamwita fundi kesho.",exEn:"I'll call a repairman tomorrow.",mod:"Nyumbani"},
+ // Grammar gap cards
+ {id:"g1",type:"gap",prompt:"Lazima (sisi) ___ ripoti leo. (kumaliza)",en:"We must finish the report today.",sw:"tumalize",note:"Lazima + subjunctive: drop -a, add -e → tu-maliz-e.",tag:"lazima",pri:5,mod:"Sarufi"},
+ {id:"g2",type:"gap",prompt:"Lazima (wewe) ___ barua pepe hiyo. (kutuma)",en:"You must send that email.",sw:"utume",note:"u- + tum + -e.",tag:"lazima",pri:5,mod:"Sarufi"},
+ {id:"g3",type:"gap",prompt:"Ni lazima (mimi) ___ mapema kesho. (kufika)",en:"I must arrive early tomorrow.",sw:"nifike",note:"ni- + fik + -e.",tag:"lazima",pri:4,mod:"Sarufi"},
+ {id:"g4",type:"gap",prompt:"Lazima (wao) ___ bajeti kabla ya Ijumaa. (kuidhinisha)",en:"They must approve the budget before Friday.",sw:"waidhinishe",note:"wa- + idhinish + -e.",tag:"lazima",pri:4,mod:"Sarufi"},
+ {id:"g5",type:"gap",prompt:"Inabidi (yeye) ___ na mkurugenzi. (kuongea)",en:"He/she has to talk with the director.",sw:"aongee",note:"Inabidi also takes the subjunctive: a- + ongee.",tag:"lazima",pri:3,mod:"Sarufi"},
+ {id:"g6",type:"gap",prompt:"Kikao ___ hadi Jumatatu. (kuahirisha — past passive)",en:"The meeting was postponed until Monday.",sw:"kiliahirishwa",note:"ki- (KI-VI) + li + ahirish + -wa.",tag:"passive",pri:4,mod:"Sarufi"},
+ {id:"g7",type:"gap",prompt:"Ripoti ___ jana na meneja. (kusoma — past passive)",en:"The report was read yesterday by the manager.",sw:"ilisomwa",note:"i- (N class) + li + som + -wa.",tag:"passive",pri:3,mod:"Sarufi"},
+ {id:"g8",type:"gap",prompt:"Barua pepe ___ asubuhi. (kutuma — past passive)",en:"The email was sent in the morning.",sw:"ilitumwa",note:"i- + li + tum + -wa.",tag:"passive",pri:3,mod:"Sarufi"},
+ {id:"g9",type:"gap",prompt:"Mradi huu ___ na bodi. (kuidhinisha — past passive)",en:"This project was approved by the board.",sw:"uliidhinishwa",note:"u- (M-MI singular) + li + idhinish + -wa.",tag:"passive",pri:2,mod:"Sarufi"},
+ {id:"g10",type:"gap",prompt:"Ni muhimu (sisi) ___ kwa wakati. (kufika)",en:"It's important that we arrive on time.",sw:"tufike",note:"Ni muhimu + subjunctive.",tag:"lazima",pri:2,mod:"Sarufi"}
+];
+const ERR = {lazima:"Lazima + subjunctive (-e)",passive:"Kauli ya kutendwa (passive)",order:"Mpangilio: barua pepe hiyo",spelling:"Tahajia: ripoti, kiliahirishwa"};
+
+const READS = [
+ {id:"r1",title:"Ujumbe kutoka kwa Bi. Wanjiru",format:"chat",fmtLabel:"WhatsApp",mod:"Kazi & Ofisini",
+  lines:[{who:"Bi. Wanjiru",t:"Habari za asubuhi Kevin. Kikao cha saa nne kimeahirishwa hadi kesho saa tatu."},
+         {who:"Bi. Wanjiru",t:"Mkurugenzi amesafiri Mombasa na atarudi leo jioni."},
+         {who:"Bi. Wanjiru",t:"Tafadhali hakikisha ripoti ya mradi iko tayari kabla ya kikao. Lazima tuiwasilishe kwa wakati."},
+         {who:"Bi. Wanjiru",t:"Ukipata nafasi, nitumie muhtasari wa bajeti leo mchana."}],
+  gloss:{"kimeahirishwa":"has been postponed","saa nne":"10 a.m. (Swahili time: 4th hour after sunrise)","saa tatu":"9 a.m. (Swahili time)","amesafiri":"has travelled","atarudi":"will return","hakikisha":"make sure","tayari":"ready","tuiwasilishe":"(that) we submit it — subjunctive!","kwa wakati":"on time","ukipata nafasi":"if you get a chance","nitumie":"send me","muhtasari":"summary","mchana":"afternoon / midday","mkurugenzi":"director","jioni":"evening"},
+  gist:{q:"Wazo kuu ni nini?",options:["Kikao kimehamishwa hadi kesho","Mkurugenzi amejiuzulu","Ripoti imekataliwa"]},
+  questions:[{q:"Kwa nini kikao kimeahirishwa?",model:"Kwa sababu mkurugenzi amesafiri Mombasa."},{q:"Kevin anapaswa kutuma nini leo mchana?",model:"Muhtasari wa bajeti."}],
+  respond:"Mjibu Bi. Wanjiru kwa sentensi 1–2."},
+ {id:"r2",title:"Tangazo kwa abiria",format:"notice",fmtLabel:"Tangazo",mod:"Mitaani & Usafiri",
+  lines:[{t:"TANGAZO KWA ABIRIA"},{t:"Kuanzia Jumatatu, matatu za njia ya 46 zitaanzia kituo kipya karibu na Kencom."},{t:"Nauli ya asubuhi ni shilingi themanini, na jioni ni shilingi mia moja."},{t:"Abiria wanaombwa kuwa na chenji kamili."},{t:"Usipande gari lililojaa. Usalama wako ni muhimu kuliko haraka."},{t:"Usimamizi wa Sacco"}],
+  gloss:{"tangazo":"notice / announcement","abiria":"passengers","kuanzia":"starting from","zitaanzia":"will start from","kituo":"stop / stage","kipya":"new","nauli":"fare","themanini":"eighty","mia moja":"one hundred","wanaombwa":"are requested","chenji kamili":"exact change","usipande":"don't board","lililojaa":"that is full","usalama":"safety","muhimu kuliko":"more important than","usimamizi":"management"},
+  gist:{q:"Wazo kuu ni nini?",options:["Kituo cha matatu kimehamishwa","Nauli imepunguzwa kwa wote","Matatu hazitafanya kazi Jumatatu"]},
+  questions:[{q:"Nauli ya jioni ni kiasi gani?",model:"Shilingi mia moja."},{q:"Abiria wanaombwa kufanya nini?",model:"Kuwa na chenji kamili."}],
+  respond:"Mweleze rafiki yako kuhusu mabadiliko haya kwa sentensi 1–2."},
+ {id:"r3",title:"Msongamano barabara ya Mombasa",format:"news",fmtLabel:"Habari fupi",mod:"Siasa & Habari",
+  lines:[{t:"Msongamano wa magari uliripotiwa kwenye barabara ya Mombasa asubuhi ya leo baada ya lori kuharibika karibu na uwanja wa ndege."},{t:"Polisi wa trafiki waliwashauri madereva kutumia njia mbadala ya Expressway."},{t:"Hata hivyo, wengi walilalamika kuhusu gharama ya kutumia barabara hiyo."},{t:"Hali ilirudi kawaida saa sita mchana."}],
+  gloss:{"msongamano wa magari":"traffic jam","uliripotiwa":"was reported","lori":"lorry / truck","kuharibika":"to break down","uwanja wa ndege":"airport","waliwashauri":"advised them","madereva":"drivers","njia mbadala":"alternative route","hata hivyo":"however","walilalamika":"complained","gharama":"cost","hali":"situation","ilirudi kawaida":"returned to normal","saa sita mchana":"noon (Swahili time: 6th hour)"},
+  gist:{q:"Wazo kuu ni nini?",options:["Lori liliharibika na kusababisha msongamano","Expressway ilifungwa siku nzima","Uwanja wa ndege ulifungwa"]},
+  questions:[{q:"Polisi waliwashauri madereva nini?",model:"Watumie njia mbadala ya Expressway."},{q:"Kwa nini watu wengi walilalamika?",model:"Kwa sababu ya gharama ya kutumia Expressway."}],
+  respond:"Wewe ungetumia njia gani? Kwa nini? (sentensi 1–2)"},
+ {id:"r4",title:"Likizo ya mwisho wa mwaka",format:"email",fmtLabel:"Barua pepe",mod:"Kazi & Ofisini",
+  lines:[{t:"Kwa: Wafanyakazi wote"},{t:"Kutoka: Idara ya Rasilimali Watu"},{t:"Kuhusu: Likizo ya mwisho wa mwaka"},{t:"Wapendwa wafanyakazi,"},{t:"Ofisi itafungwa kuanzia tarehe 23 Desemba hadi tarehe 2 Januari. Kila mfanyakazi anaombwa kuwasilisha ombi la likizo kabla ya tarehe 5 Desemba."},{t:"Maombi yatakayochelewa hayataidhinishwa. Kwa maswali yoyote, wasiliana na Bi. Achieng."},{t:"Wenu, Rasilimali Watu"}],
+  gloss:{"wafanyakazi":"employees","idara":"department","rasilimali watu":"human resources","kuhusu":"regarding","wapendwa":"dear (plural)","itafungwa":"will be closed","anaombwa":"is requested","kuwasilisha":"to submit","ombi":"request","maombi":"requests","yatakayochelewa":"that will be late","hayataidhinishwa":"will not be approved","wasiliana na":"contact","wenu":"yours"},
+  gist:{q:"Wazo kuu ni nini?",options:["Ofisi itafungwa mwisho wa mwaka","Mishahara itaongezwa Desemba","Kuna kikao tarehe 5 Desemba"]},
+  questions:[{q:"Maombi ya likizo yanapaswa kuwasilishwa lini?",model:"Kabla ya tarehe 5 Desemba."},{q:"Nini kitatokea kwa maombi yatakayochelewa?",model:"Hayataidhinishwa."}],
+  respond:"Andika barua pepe fupi kwa Bi. Achieng ukiomba likizo."}
+];
+
+const SHADOW = [
+ {s:"Nita[shu]ka [ha]pa, tafa[dha]li.",en:"I'll get off here, please.",tip:"dh sounds like 'th' in 'this'. Stress always falls on the second-to-last syllable."},
+ {s:"Na[u]li ni shi[li]ngi [nga]pi m[pa]ka Westlands?",en:"How much is the fare to Westlands?",tip:"ng in ngapi is one sound, as in 'singer' (not 'finger'). Na-u-li: say every vowel."},
+ {s:"Ki[ka]o kimeahi[ri]shwa [ha]di [ke]sho [sa]a [ta]tu.",en:"The meeting has been postponed to tomorrow at 9 a.m.",tip:"Long word, same rule: ki-me-a-hi-RI-shwa. Every vowel gets its own beat."},
+ {s:"La[zi]ma tuma[li]ze ri[po]ti [ka]bla ya Iju[ma]a.",en:"We must finish the report before Friday.",tip:"Ijumaa has a double vowel: I-ju-MA-a. Hold both a's."},
+ {s:"[Ng'o]mbe wana[ku]la [nya]si sha[mba]ni.",en:"The cows are eating grass on the farm.",tip:"ng' (with apostrophe) is the 'ng' of 'sing' at the start of a word. Plain ng = 'ng-g'."},
+ {s:"Sama[ha]ni, na[o]mba kuthibi[ti]sha mi[a]di [ya]ngu.",en:"Excuse me, I'd like to confirm my appointment.",tip:"th as in 'think' — never 't'. mi-A-di: three syllables."},
+ {s:"I[nga]wa [mvu]a ili[nye]sha, tuli[fi]ka kwa wa[ka]ti.",en:"Although it rained, we arrived on time.",tip:"mvu is a single beat: start humming m, then vu."},
+ {s:"Ha[ba]ri za [ka]zi? Sa[la]ma, [i]la [ku]na msonga[ma]no.",en:"How's work? Fine, but there's traffic.",tip:"Syllabic m in msongamano: m-so-nga-MA-no."},
+ {s:"Nimekule[te]a [cha]i na ma[nda]zi.",en:"I've brought you tea and mandazi.",tip:"Pure vowels: e as in 'bed', a as in 'father'. No English 'ay' glide."},
+ {s:"Gho[ro]fa ya [ta]tu, m[la]ngo wa ku[sho]to.",en:"Third floor, the door on the left.",tip:"gh is a soft gargled sound, like the French r."}
+];
+
+const SCENES = [
+ {id:"kikao",title:"Kuahirisha kikao",mod:"Kazi & Ofisini",pending:true,role:"Bi. Wanjiru, your manager at a Nairobi office, busy but friendly",learner:"Kevin, who is calling to ask that Thursday's meeting be postponed because the project report is not finished",setup:"A phone call at the office in Nairobi.",opener:"Halo Kevin, habari za asubuhi? Niko na dakika chache tu kabla ya kikao kingine. Nikusaidie vipi?",goal:"Omba kikao kiahirishwe na upendekeze siku mpya."},
+ {id:"matatu",title:"Ndani ya matatu",mod:"Mitaani & Usafiri",role:"a lively matatu conductor on Ngong Road",learner:"a passenger going to Prestige Plaza who needs change from a 500-shilling note and wants to be dropped at the right stage",setup:"Inside a matatu heading out of town on Ngong Road.",opener:"Panda, panda! Gari linaenda Ngong Road. Nauli ni mia moja. Unashuka wapi?",goal:"Lipa nauli, pata chenji, na ushuke kituo sahihi."},
+ {id:"soko",title:"Sokoni na mama mboga",mod:"Biashara",role:"a friendly mama mboga (vegetable seller) at a Kawangware stall who starts with high prices",learner:"a customer buying tomatoes, onions and sukuma wiki who wants a better price",setup:"A vegetable stall in Kawangware market.",opener:"Karibu sana mteja! Leo nina nyanya safi kabisa, na sukuma wiki imetoka shambani asubuhi hii. Unahitaji nini?",goal:"Nunua mboga tatu na upunguziwe bei."},
+ {id:"daktari",title:"Kliniki",mod:"Afya & Hospitali",role:"Daktari Otieno, a calm doctor at a Nairobi clinic",learner:"a patient with a headache and fever for two days",setup:"A consultation room at a private clinic.",opener:"Karibu, keti hapa. Jina langu ni Daktari Otieno. Unajisikiaje leo?",goal:"Eleza dalili zako na uelewe ushauri wa daktari."},
+ {id:"nyumba",title:"Mwenye nyumba",mod:"Nyumbani & Familia",role:"Bw. Kamau, a landlord who is slow to fix things",learner:"a tenant whose kitchen tap is broken and who also needs a receipt for last month's rent paid via M-Pesa",setup:"A phone call between tenant and landlord.",opener:"Halo, Kamau hapa. Nimeona ujumbe wako. Kuna shida gani nyumbani?",goal:"Mweleze tatizo, panga fundi aje, na uombe risiti."}
+];
+
+const QUICK = [
+ {q:"Eleza jinsi unavyosafiri kwenda kazini.",en:"Describe how you travel to work.",model:"Kwa kawaida mimi hupanda matatu hadi mjini, kisha natembea hadi ofisini. Safari huchukua dakika arobaini ikiwa hakuna msongamano."},
+ {q:"Mwambie bosi wako kwamba ripoti itachelewa kidogo.",en:"Tell your boss the report will be a little late.",model:"Samahani, ripoti itachelewa kidogo kwa sababu bado nasubiri takwimu za bajeti. Nitaiwasilisha kesho asubuhi."},
+ {q:"Ulifanya nini wikendi iliyopita?",en:"What did you do last weekend?",model:"Wikendi iliyopita nilicheza mpira na marafiki zangu Jumamosi, na Jumapili nilipumzika nyumbani."},
+ {q:"Agiza chakula kwenye mkahawa.",en:"Order food at a café.",model:"Habari, naomba chapati mbili na chai ya maziwa, tafadhali. Pia nipe maji baridi."},
+ {q:"Eleza kwa nini lazima mmalize mradi wiki hii.",en:"Explain why you all must finish the project this week.",model:"Lazima tumalize mradi wiki hii kwa sababu mteja anataka kuuona Jumatatu. Kwa hivyo, kila mtu afanye kazi yake kwa wakati."},
+ {q:"Mwambie kondakta kwamba utashuka kituo kijacho.",en:"Tell the conductor you'll get off at the next stop.",model:"Kondakta, nitashuka kituo kijacho, tafadhali. Na nirudishie chenji yangu."},
+ {q:"Eleza mpango wako wa kesho.",en:"Describe your plan for tomorrow.",model:"Kesho nitaamka mapema, nitafanya mazoezi, kisha nitakuwa na kikao saa nne asubuhi."},
+ {q:"Mpigie simu fundi kuhusu bomba lililovunjika.",en:"Call a repairman about a broken tap.",model:"Habari fundi, bomba la jikoni limevunjika na maji yanamwagika. Unaweza kuja leo mchana?"}
+];
+
+const METHALI = [
+ {m:"Haraka haraka haina baraka.",en:"Hurry, hurry has no blessing.",mean:"Doing things in a rush leads to mistakes; patience pays."},
+ {m:"Mtu ni watu.",en:"A person is people.",mean:"Nobody succeeds alone; we depend on community."},
+ {m:"Asiyesikia la mkuu huvunjika guu.",en:"Whoever won't heed the elder breaks a leg.",mean:"Ignore wise advice and you'll suffer for it."},
+ {m:"Haba na haba hujaza kibaba.",en:"Little by little fills the measure.",mean:"Small, steady effort adds up — like daily vocab review."},
+ {m:"Usipoziba ufa utajenga ukuta.",en:"If you don't seal the crack, you'll build a wall.",mean:"Fix small problems early before they become big ones."},
+ {m:"Penye nia pana njia.",en:"Where there is will there is a way.",mean:"Determination finds a path."},
+ {m:"Maji yakimwagika hayazoleki.",en:"Spilt water cannot be gathered.",mean:"What's done can't be undone; act carefully."},
+ {m:"Mgeni njoo, mwenyeji apone.",en:"Guest, come, so the host may prosper.",mean:"Visitors bring blessings and benefit to their hosts."},
+ {m:"Nyumba njema si mlango.",en:"A good house is not (judged by) its door.",mean:"Don't judge by outward appearance."}
+];
+const FORMATS = ["Ujumbe wa WhatsApp","Habari fupi","Barua pepe ya ofisini","Tangazo","Ujumbe wa M-Pesa","Hadithi fupi"];
+const MODULES = ["Mitaani & Usafiri","Kazi & Ofisini","Afya & Hospitali","Teknolojia & Mitandao","Nyumbani & Familia","Siasa & Habari","Sanaa & Burudani","Biashara & Benki","Sherehe & Mila","Mazingira & Wanyama"];
+const LEARNER = "The learner is Kevin, an intermediate English-speaking learner of Kenyan Kiswahili Sanifu (Nairobi context). Known recurring errors: forgetting the subjunctive -e after lazima/inabidi (tumaliza instead of tumalize), mixing tenses in past narration, demonstrative word order (hiyo barua pepe instead of barua pepe hiyo), English words slipping in. Input may come from speech-to-text, so ignore missing punctuation, capitalisation and apostrophes.";
+
+/* Text helpers shared with the audio generator: these build the exact strings that get spoken. */
+function gapSent(c){return c.prompt.replace("___",c.sw).replace(/\s*\(.*?\)/g,"").replace(/\s+/g," ").trim()}
+function introSay(c){return c.sw+". "+c.ex}
+function readText(r){return r.lines.map(l=>l.t).join(" ")}
+function speakNorm(t){return String(t).replace(/[\[\]]/g,"").replace(/\s+/g," ").trim()}
+function audioId(t){const b=new TextEncoder().encode(speakNorm(t));let h=0x811c9dc5;for(const x of b){h^=x;h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,"0")}
+/* AUDIO_MANIFEST: ids of bundled Google sw-KE recordings in audio/<id>.mp3 */
+const AUDIO = new Set(["925eb34f", "e3b69896", "a65cafab", "5d9d2bef", "9e94ee60", "4a352e78", "e653f755", "3514acb7", "d01171c3", "4a44d3f9", "0c54f14a", "fdaf7da3", "c09346ee", "afbd5f61", "2ca6a4a4", "116a3639", "21962271", "fc673f5e", "437b2056", "a8ca8666", "d68eee9d", "844e9799", "f3e52b8b", "9233ce1f", "45770bfd", "b040d82a", "e7b3b74e", "26ff2a2b", "3dc35027", "1cf128bf", "e1cf859a", "334e1dec", "3ee28ff0", "8e250657", "fd955f70", "35f2bde2", "d6f2cb14", "0a0dd622", "b04cbeb7", "ee860ab8", "1db3f39c", "79f5a58c", "12d0c1b6", "55a41265", "36992ec0", "fa867567", "83bde35d", "45d3fae0", "7f4c1560", "6901b5bb", "34c305cb", "5a9cc48c", "e8a8c1cc", "745e4be5", "39bb6f86", "bfd8469e", "4a034c40", "fbaab9b0", "91123fe0", "e5cd04c4", "9892a94e", "a01067fb", "1ed675e9", "d688a733", "b08a464a", "7b597232", "00598019", "66d79f1d", "824da1a2", "b0d39c82", "84e4b4ca", "c58224bd", "8e6b4178", "6c731392", "e213292c", "afe64e0a", "defd88d0", "5c8192b1", "3ec3b665", "ace41549", "294f77db", "f7a321e7", "9dd2577b", "a4285afd", "bcc43660", "64b9c460", "f9d9422a", "bbdd0cdf", "697990ab", "937881b5", "16154e5d", "31ad0957", "6223f5f3", "59560cac", "478e7bd6", "240f2939", "d9e6a828", "53dd31f1", "e6fd4040", "6f430b21", "3165d1c8", "ed93ff04", "c2fce5a3", "2af90384", "96a5e12e", "ef32084f", "2c56661a", "27ba7a3c", "0fca7315", "7abcc87a", "c119ab5f", "8d0f2576", "a6d964dd", "0ed807f4", "631e0e88", "5dafc5bd", "d71405bf", "a155ef31", "4b90a2b1", "bf7a1b00", "e9323fa9", "a480e9ba", "7a566928", "2b4e3d56", "8bcaa27c", "d35da7c8", "fcb34d5a", "cdbeba79", "5dae0659", "50ee2b4b", "96a90313", "7ca2f3b5", "41a6e396", "9b608ac9", "11a35326", "e6d80480", "a2b7dfe5", "b67f1a29", "ed772648", "457346ce", "3052b341", "ab48e857", "8406ab15", "d7b9cd90", "be87fb75", "34dd8131", "4bf1f917", "9c47b34f", "824758c1", "b9a5f092", "2f53389a", "e80debc9", "db97e5bd", "bd31e7d6", "a555b7bb", "dcc08989", "3579375c", "56731e0d", "cb3e867c", "0271b749", "edcf9c8f", "25d89c4a", "23c6b0a1", "66e94cb4", "983bd9f8", "142c7b15", "4fbe8f76", "bf630e55", "79c35d69", "4293be3c", "f21c7ad2", "d8f1d84f", "cdd507b6", "886067d3", "920fcc82", "7186c848", "a7ef2f8a", "90671978", "3e88cf48", "e3f26798", "426327f2", "c1553f6d", "c94f16b2", "8c2d3f04"]);
+
+/* ================= STATE ================= */
+const NEW_PER_DAY = 8, MAXR = 20, DAY = 864e5;
+const INT = {1:10*60e3, 2:DAY, 3:3*DAY, 4:7*DAY, 5:21*DAY};
+function defaultState(){return {v:1,cards:{},custom:[],gen:[],streak:{last:null,count:0},daily:{date:null,newCount:0,reviews:0},errors:{},log:[],reads:{},shadow:{}}}
+let S = defaultState();
+try{ const raw=localStorage.getItem("ksw_state"); if(raw){ S=Object.assign(defaultState(),JSON.parse(raw)); } }catch(e){}
+const cap = {db:null,user:null,dict:null,tts:null,sample:null,ref:null};
+let syncState = "local";
+const U = {tab:"nyumbani",recall:null,read:null,speakSeg:"fuatisha",sh:0,shReps:0,shRes:null,scene:null,chat:[],chatBusy:false,chatSummary:null,quickI:0,quickRes:null,quickBusy:false,drafts:{},sheet:null,methaliOpen:false,genBusy:false,genFmt:FORMATS[0],genMod:MODULES[1]};
+
+/* ================= HELPERS ================= */
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const plain = s=>String(s).replace(/[\[\]]/g,"");
+const cmp = s=>String(s||"").toLowerCase().replace(/[\[\]]/g,"").replace(/[’‘`']/g,"").replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();
+const words = s=>cmp(s).split(" ").filter(Boolean);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function ymd(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1))}p=c}return p[n]}
+function checkAnswer(input, answer, strict){
+  const b=cmp(input); if(!b) return "wrong";
+  let best="wrong";
+  for(const alt of String(answer).split("|")){
+    const a=cmp(alt);
+    if(a===b || (" "+b+" ").includes(" "+a+" ")) return "exact";
+    const tol=strict?0:a.length>=10?2:a.length>=5?1:0;
+    if(lev(a,b)<=tol) best="close";
+  }
+  return best;
+}
+function align(target, said){ // LCS over word arrays → matched flags for target words
+  const T=target, A=said, m=T.length, n=A.length;
+  const dp=Array.from({length:m+1},()=>new Array(n+1).fill(0));
+  for(let i=m-1;i>=0;i--)for(let j=n-1;j>=0;j--){
+    const eq=T[i]===A[j]||(T[i].length>4&&lev(T[i],A[j])<=1);
+    dp[i][j]=eq?1+dp[i+1][j+1]:Math.max(dp[i+1][j],dp[i][j+1]);
+  }
+  const ok=new Array(m).fill(false);let i=0,j=0;
+  while(i<m&&j<n){const eq=T[i]===A[j]||(T[i].length>4&&lev(T[i],A[j])<=1);if(eq){ok[i]=true;i++;j++}else if(dp[i+1][j]>=dp[i][j+1])i++;else j++}
+  return ok;
+}
+function allCards(){return DECK.concat(S.custom||[])}
+function cardById(id){return allCards().find(c=>c.id===id)}
+function ensureDay(){const t=ymd();if(S.daily.date!==t)S.daily={date:t,newCount:0,reviews:0}}
+function markActive(kind,score){
+  const t=ymd(), y=ymd(new Date(Date.now()-DAY));
+  if(S.streak.last!==t){S.streak.count=(S.streak.last===y?S.streak.count+1:1);S.streak.last=t}
+  if(kind){S.log.unshift({d:t,k:kind,s:score||""});S.log=S.log.slice(0,30)}
+  save();
+}
+function toast(msg){const el=document.createElement("div");el.className="toast";el.setAttribute("role","status");el.textContent=msg;document.body.appendChild(el);setTimeout(()=>el.remove(),3200)}
+function counts(){
+  ensureDay(); const now=Date.now(), all=allCards();
+  let due=0, unseen=0; const box=[0,0,0,0,0,0];
+  for(const c of all){const st=S.cards[c.id]; if(!st){unseen++;box[0]++;continue} box[st.box]++; if(st.due<=now) due++}
+  const newAvail=Math.max(0,Math.min(NEW_PER_DAY-S.daily.newCount,unseen));
+  return {due,unseen,newAvail,box,session:Math.min(MAXR,due+newAvail),mastered:box[4]+box[5]};
+}
+
+/* ================= SAVE / SYNC ================= */
+let saveTimer=null, saving=false, dirty=false;
+function save(){
+  try{localStorage.setItem("ksw_state",JSON.stringify(S))}catch(e){}
+  if(!cap.ref) return; dirty=true; clearTimeout(saveTimer); saveTimer=setTimeout(flush,900);
+}
+async function flush(){
+  if(saving||!dirty||!cap.ref) return; saving=true; dirty=false;
+  try{ await cap.ref.set(JSON.parse(JSON.stringify(S))); setSync("ok"); }
+  catch(e){ if(e&&e.code==="unavailable"){ dirty=true; setTimeout(flush,1500+Math.random()*1000);} else { setSync("local"); cap.ref=null; } }
+  saving=false; if(dirty) flush();
+}
+function setSync(s){syncState=s;const el=$("#sync");if(el){el.className="sync small muted "+(s==="ok"?"ok":"");el.innerHTML=syncLabel()}}
+function syncLabel(){return `<i></i>${syncState==="ok"?"Maendeleo yamehifadhiwa kwenye akaunti yako":"Maendeleo yamehifadhiwa kwenye kifaa hiki tu"}`}
+
+/* ================= AUDIO & MIC ================= */
+let swVoice=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices();swVoice=vs.find(v=>/^sw/i.test(v.lang))||null}catch(e){}}
+if("speechSynthesis" in window){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}}
+let curAudio=null;
+async function say(text, slow){
+  const clean=speakNorm(text);
+  try{speechSynthesis&&speechSynthesis.cancel()}catch(e){}
+  if(curAudio){try{curAudio.pause()}catch(e){}curAudio=null}
+  const id=audioId(clean);
+  if(AUDIO.has(id)){
+    const a=new Audio("audio/"+id+".mp3"); a.playbackRate=slow?0.75:1; try{a.preservesPitch=true}catch(e){}
+    curAudio=a;
+    try{await a.play();return}catch(e){
+      try{const r=await fetch("audio/"+id+".mp3");const b=await r.blob();const a2=new Audio(URL.createObjectURL(b));a2.playbackRate=slow?0.75:1;curAudio=a2;await a2.play();return}catch(e2){}
+    }
+  }
+  if(swVoice){try{const u=new SpeechSynthesisUtterance(clean);u.voice=swVoice;u.lang=swVoice.lang;u.rate=slow?0.72:0.95;speechSynthesis.speak(u);return}catch(e){}}
+  audioFallback(clean);
+}
+function audioFallback(text){
+  const url="https://translate.google.com/?sl=sw&tl=en&op=translate&text="+encodeURIComponent(text.slice(0,4000));
+  $("#overlay").innerHTML=`<div class="sheet-bg" data-act="closeSheet"><div class="sheet" role="dialog" aria-label="Sikiliza" data-stop="1">
+    <div class="row" style="justify-content:space-between"><b style="font-family:var(--display);font-size:1.2rem">Sikiliza kwa Google Translate</b><button class="btn sm ghost" data-act="closeSheet">Funga</button></div>
+    <p class="small muted">Programu ya Claude kwenye simu hii haina sauti. Fungua maandishi haya kwenye Google Translate, kisha gusa alama ya spika.</p>
+    <p style="font-size:1.05rem">${esc(text)}</p>
+    <a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener">Fungua na usikilize</a>
+    <p class="small muted">Kwa sauti na maikrofoni ndani ya ukurasa huu, fungua kiungo cha ukurasa kwenye Chrome.</p>
+  </div></div>`;
+}
+let micTarget=null, micBtnKey=null, micBase="";
+function setupDict(d){
+  d.onPartial(({text})=>{const t=micTarget&&document.getElementById(micTarget);if(t){t.value=(micBase+" "+text).trim()}});
+  d.onFinal(({text})=>{const t=micTarget&&document.getElementById(micTarget);micBase=(micBase+" "+text).trim();if(micTarget){U.drafts[micTarget]=micBase;if(t)t.value=micBase}});
+  d.onState(({state})=>{ if(state!=="listening"){micBtnKey=null} document.querySelectorAll(".mic").forEach(b=>b.classList.toggle("on",state==="listening"&&b.dataset.target===micBtnKey)); });
+}
+function micClick(btn){
+  const id=btn.dataset.target; const t=document.getElementById(id);
+  if(!cap.dict){toast("Gusa sehemu ya kuandika, kisha tumia kitufe cha maikrofoni kwenye kibodi yako kuongea.");if(t)t.focus();return}
+  if(micBtnKey===id){cap.dict.stop().catch(()=>{});return}
+  micTarget=id; micBtnKey=id; micBase=(t&&t.value||"").trim();
+  cap.dict.start().catch(e=>{micBtnKey=null;btn.classList.remove("on");if(e&&e.code==="not_granted"){cap.dict=null;toast("Maikrofoni imezimwa. Unaweza kuandika badala yake.")}});
+  btn.classList.add("on");
+}
+async function ask(prompt, tier){
+  if(!cap.sample) throw {code:"none"};
+  try{ return await cap.sample.json(prompt,{modelTier:tier||"default"}); }
+  catch(e){ if(e&&e.code==="not_granted"){cap.sample=null} if(e&&e.code==="rate_limited") toast("Mwalimu ana shughuli nyingi — subiri kidogo."); throw e; }
+}
+
+/* ================= ICONS & BITS ================= */
+const I = {
+ speak:'<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+ mic:'<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+ home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>',
+ cards:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg>',
+ book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5a2 2 0 0 1 2-2h6v18H5a2 2 0 0 1-2-2z"/><path d="M21 5a2 2 0 0 0-2-2h-6v18h6a2 2 0 0 0 2-2z"/></svg>',
+ talk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>'
+};
+const listenBtns = (text,label)=>`<button class="btn sm" data-act="say" data-t="${esc(text)}">${I.speak}${label||"Sikiliza"}</button><button class="btn sm ghost" data-act="saySlow" data-t="${esc(text)}" aria-label="Sikiliza polepole">0.7×</button>`;
+const micBtn = id=>`<button class="btn iconbtn mic" data-act="mic" data-target="${id}" aria-label="Ongea (maikrofoni)">${I.mic}</button>`;
+const ta = (id,ph,rows)=>`<textarea id="${id}" rows="${rows||2}" placeholder="${esc(ph||"Andika au ongea…")}" autocomplete="off" autocapitalize="off" spellcheck="false">${esc(U.drafts[id]||"")}</textarea>`;
+const corrHTML = c=>!c||!(c.kosa||c.sahihi)?"":`<div class="corr">${c.sahihi?`<div><span class="k">Sahihi:</span> ${esc(c.sahihi)}</div>`:""}${c.kosa?`<div><span class="k">Kosa:</span> <s>${esc(c.kosa)}</s></div>`:""}${c.maelezo?`<div><span class="k">Maelezo:</span> ${esc(c.maelezo)}</div>`:""}</div>`;
+function stressHTML(s){return esc(s).replace(/\[([^\]]+)\]/g,'<span class="st">$1</span>')}
+
+/* ================= HOME ================= */
+const SIKU=["Jumapili","Jumatatu","Jumanne","Jumatano","Alhamisi","Ijumaa","Jumamosi"];
+const MWEZI=["Januari","Februari","Machi","Aprili","Mei","Juni","Julai","Agosti","Septemba","Oktoba","Novemba","Desemba"];
+const NAMBA=["","moja","mbili","tatu","nne","tano","sita","saba","nane","tisa","kumi","kumi na moja","kumi na mbili"];
+function swTime(d){const h=d.getHours(),m=d.getMinutes();let s=((h-6)%12+12)%12;if(s===0)s=12;const part=h>=5&&h<12?"asubuhi":h>=12&&h<16?"mchana":h>=16&&h<19?"jioni":"usiku";return `saa ${NAMBA[s]}${m>=30?" na nusu":""} ${part}`}
+function viewHome(){
+  const c=counts(), d=new Date(), mt=METHALI[Math.floor(Date.now()/DAY)%METHALI.length];
+  const max=Math.max(1,...c.box);
+  const labels=["Mapya","1","2","3","4","5"];
+  const errs=Object.keys(ERR).map(k=>{const e=S.errors[k]||{hit:0,miss:0};const tot=e.hit+e.miss;return {k,label:ERR[k],tot,miss:e.miss,acc:tot?Math.round(100*e.hit/tot):null}});
+  return `
+  <header class="top">
+    <p class="eyebrow">${SIKU[d.getDay()]}, ${d.getDate()} ${MWEZI[d.getMonth()]} · ${swTime(d)}</p>
+    <h1 style="margin-top:6px">Habari, Kevin.</h1>
+    <p class="lead">${c.session?`Kadi <b>${c.session}</b> zinakusubiri leo.`:"Umemaliza marudio ya leo. Hongera!"}</p>
+  </header>
+  <div class="tiles">
+    <div class="tile"><b>${c.session}</b><span>Za leo</span></div>
+    <div class="tile"><b>${S.streak.count||0}</b><span>Siku mfululizo</span></div>
+    <div class="tile"><b>${c.mastered}</b><span>Umeyajua</span></div>
+  </div>
+  <div class="stack">
+    <button class="btn primary big" data-act="go" data-tab="kumbuka">${I.cards}Anza marudio</button>
+    <div class="row" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <button class="btn" data-act="go" data-tab="soma">${I.book}Soma</button>
+      <button class="btn" data-act="go" data-tab="ongea">${I.talk}Ongea</button>
+    </div>
+  </div>
+  ${SCENES[0].pending&&!S.reads.kikaoDone?`<div class="card sun" style="margin-top:14px"><p class="small"><b>Haikukamilika:</b> roleplay ya ofisini kutoka somo lililopita, <i>Kuahirisha kikao</i>.</p><button class="btn sm" style="margin-top:8px" data-act="openScene" data-id="kikao">Endelea sasa</button></div>`:""}
+  <h3>Masanduku ya kumbukumbu</h3>
+  <div class="card">
+    <div class="boxes" role="img" aria-label="Idadi ya maneno kwa kila sanduku">
+      ${c.box.map((n,i)=>`<div class="bx ${i===0?"new":i>=4?"m":""}"><b>${n}</b><i style="height:${Math.round(78*n/max)}%"></i><span>${labels[i]}</span></div>`).join("")}
+    </div>
+    <p class="small muted" style="margin-top:10px">Ukipata jibu sahihi, neno linasonga sanduku moja mbele na linapumzika muda mrefu zaidi. Ukikosea, linarudi sanduku la 1.</p>
+  </div>
+  <h3>Makosa ya kuzingatia</h3>
+  <div class="card">
+    ${errs.map(e=>`<div class="errrow"><span>${esc(e.label)}</span><span class="small muted">${e.tot?`${e.acc}% sahihi`:"Bado"}</span><div class="meter"><i style="width:${e.acc==null?0:e.acc}%"></i></div></div>`).join("")}
+  </div>
+  <h3>Methali ya leo</h3>
+  <div class="card sun">
+    <p style="font-family:var(--display);font-size:1.35rem;font-weight:600">${esc(mt.m)}</p>
+    <div class="row" style="margin-top:10px">${listenBtns(mt.m)}<button class="btn sm ghost" data-act="methali" aria-expanded="${U.methaliOpen}">${U.methaliOpen?"Ficha maana":"Onyesha maana"}</button></div>
+    ${U.methaliOpen?`<p style="margin-top:10px"><i>${esc(mt.en)}</i><br>${esc(mt.mean)}</p>`:""}
+  </div>
+  <h3>Kwa Mwalimu</h3>
+  <div class="card stack">
+    <p class="small muted">Nakili muhtasari wa maendeleo yako, kisha ubandike kwenye mazungumzo na Mwalimu ili somo lijalo lianzie hapo.</p>
+    <button class="btn" data-act="copySummary">Nakili muhtasari</button>
+    <div id="copyout"></div>
+    <p id="sync" class="sync small muted ${syncState==="ok"?"ok":""}">${syncLabel()}</p>
+  </div>`;
+}
+function summaryText(){
+  const c=counts();
+  const hard=allCards().filter(x=>S.cards[x.id]&&S.cards[x.id].box===1&&S.cards[x.id].w>0).map(x=>x.sw).slice(0,15);
+  const errs=Object.keys(ERR).map(k=>{const e=S.errors[k];return e?`${ERR[k]}: ${e.hit} sahihi / ${e.miss} makosa`:null}).filter(Boolean);
+  return [`Muhtasari wa Kiswahili Mwalimu — ${ymd()}`,`Siku mfululizo: ${S.streak.count||0}`,`Masanduku: mapya ${c.box[0]}, 1:${c.box[1]}, 2:${c.box[2]}, 3:${c.box[3]}, 4:${c.box[4]}, 5:${c.box[5]}`,`Maneno magumu (sanduku 1): ${hard.join(", ")||"hakuna"}`,`Makosa: ${errs.join("; ")||"bado hakuna data"}`,`Shughuli za karibuni: ${S.log.slice(0,6).map(l=>`${l.d} ${l.k} ${l.s}`).join(" | ")||"hakuna"}`].join("\n");
+}
+
+/* ================= KUMBUKA ================= */
+function modeFor(c,retry){ if(c.type==="gap") return "gap"; const st=S.cards[c.id]; if(!retry&&st&&st.box===2&&Math.random()<0.5) return "recog"; return "produce"; }
+function buildSession(practice){
+  ensureDay(); const now=Date.now(), all=allCards(); const q=[];
+  if(practice){
+    const seen=all.filter(c=>S.cards[c.id]); const pool=shuffle((seen.length>=6?seen:all).slice()).slice(0,10);
+    pool.forEach(c=>q.push({id:c.id,mode:modeFor(c)}));
+  } else {
+    const due=all.filter(c=>S.cards[c.id]&&S.cards[c.id].due<=now).sort((a,b)=>S.cards[a.id].box-S.cards[b.id].box||S.cards[a.id].due-S.cards[b.id].due).slice(0,MAXR);
+    shuffle(due).forEach(c=>q.push({id:c.id,mode:modeFor(c)}));
+    const room=Math.max(0,Math.min(NEW_PER_DAY-S.daily.newCount,MAXR-due.length));
+    const fresh=all.filter(c=>!S.cards[c.id]).sort((a,b)=>(b.pri||0)-(a.pri||0)).slice(0,room);
+    fresh.forEach(c=>{const p=Math.floor(Math.random()*(q.length+1));q.splice(p,0,{id:c.id,mode:"intro"});q.splice(Math.min(q.length,p+3),0,{id:c.id,mode:c.type==="gap"?"gap":"produce"})});
+  }
+  return {queue:q,i:0,right:0,wrong:0,requeued:{},missed:[],practice,fb:null};
+}
+function grade(id,ok){
+  const R=U.recall; const c=cardById(id);
+  const st=S.cards[id]||(S.cards[id]={box:1,due:0,r:0,w:0});
+  R.prev={id,st:JSON.stringify(st),requeuedNow:false};
+  if(!R.practice){
+    if(ok){const nb=Math.min(5,st.box+1);st.due=Date.now()+(st.box===5?45*DAY:INT[nb]);st.box=nb}
+    else {st.box=1;st.due=Date.now()+INT[1]}
+  }
+  if(ok){st.r++;R.right++}else{st.w++;R.wrong++;if(!R.missed.includes(id))R.missed.push(id);if(!R.requeued[id]){R.requeued[id]=1;R.queue.push({id,mode:modeFor(c,true)});R.prev.requeuedNow=true}}
+  if(c.tag){const e=S.errors[c.tag]||(S.errors[c.tag]={hit:0,miss:0});ok?e.hit++:e.miss++}
+  S.daily.reviews++; save();
+}
+function overrideRight(){
+  const R=U.recall,p=R.prev; if(!p) return; const c=cardById(p.id);
+  S.cards[p.id]=JSON.parse(p.st); R.wrong--; R.missed=R.missed.filter(x=>x!==p.id);
+  if(p.requeuedNow){R.queue.pop();delete R.requeued[p.id]}
+  if(c.tag&&S.errors[c.tag])S.errors[c.tag].miss--;
+  S.daily.reviews--; grade(p.id,true); R.fb={res:"ok",given:R.fb&&R.fb.given,overridden:true};
+}
+function viewRecall(){
+  const R=U.recall;
+  if(!R){
+    const c=counts(); const groups={};
+    allCards().forEach(x=>{(groups[x.mod]=groups[x.mod]||[]).push(x)});
+    return `<header class="top"><p class="eyebrow">Kukumbuka</p><h2 style="margin-top:4px">Marudio ya nafasi</h2><p class="lead">Maneno unayokosea yanarudi mara nyingi; unayoyajua yanapumzika. Jibu kwa kuandika au kwa sauti.</p></header>
+    <div class="tiles"><div class="tile"><b>${c.due}</b><span>Ya kurudia</span></div><div class="tile"><b>${c.newAvail}</b><span>Mapya leo</span></div><div class="tile"><b>${c.box[5]}</b><span>Sanduku 5</span></div></div>
+    <div class="stack">
+      <button class="btn primary big" data-act="rStart" ${c.session?"":"disabled"}>Anza marudio (${c.session})</button>
+      ${c.session?"":`<p class="small muted">Hakuna kadi zinazokusubiri sasa. Rudi kesho, au fanya mazoezi ya ziada.</p>`}
+      <button class="btn" data-act="rExtra">Mazoezi ya ziada · kadi 10 za nasibu</button>
+    </div>
+    <h3>Kadi zako (${allCards().length})</h3>
+    <div class="card">${Object.keys(groups).map(g=>`<details><summary>${esc(g)} · ${groups[g].length}</summary><div class="decklist">${groups[g].map(x=>{const st=S.cards[x.id];return `<div><span>${esc(x.type==="gap"?x.sw:x.sw)}</span><span class="muted">${esc(x.type==="gap"?x.en:x.en)}</span><span class="chip ${st&&st.box>=4?"sun":""}">${st?"S"+st.box:"Jipya"}</span></div>`}).join("")}</div></details>`).join("")}</div>`;
+  }
+  if(R.done){
+    const missed=R.missed.map(cardById).filter(Boolean);
+    const total=R.right+R.wrong;
+    return `<header class="top"><p class="eyebrow">Umemaliza</p><h2 style="margin-top:4px">${total&&R.wrong===0?"Safi sana!":"Kazi nzuri!"}</h2></header>
+    <div class="tiles"><div class="tile"><b>${R.right}</b><span>Sahihi</span></div><div class="tile"><b>${R.wrong}</b><span>Makosa</span></div><div class="tile"><b>${S.streak.count}</b><span>Siku mfululizo</span></div></div>
+    ${missed.length?`<div class="card"><p class="small muted" style="margin-bottom:8px">Maneno haya yatarudi mapema:</p>${missed.map(x=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span><b>${esc(x.sw)}</b> · <span class="muted">${esc(x.en)}</span></span><button class="btn sm ghost" data-act="say" data-t="${esc(x.sw)}" aria-label="Sikiliza">${I.speak}</button></div>`).join("")}</div>`:""}
+    <div class="stack" style="margin-top:14px"><button class="btn primary big" data-act="go" data-tab="soma">Endelea: Soma</button><button class="btn" data-act="rClose">Rudi kwenye Kumbuka</button></div>`;
+  }
+  const it=R.queue[R.i], c=cardById(it.id), pct=Math.round(100*R.i/R.queue.length);
+  const head=`<div class="row" style="justify-content:space-between;margin-top:16px"><span class="small muted">${R.i+1} / ${R.queue.length}${R.practice?" · mazoezi":""}</span><button class="btn sm ghost" data-act="rClose">Acha</button></div><div class="progress"><i style="width:${pct}%"></i></div>`;
+  if(it.mode==="intro"){
+    if(c.type==="gap") return head+`<div class="flash intro"><span class="chip sun">Sarufi mpya</span><p class="big-word" style="font-size:1.5rem">${esc(c.prompt.replace("___",c.sw))}</p><p class="muted">${esc(c.en)}</p><p style="margin-top:10px">${esc(c.note)}</p><div class="row" style="margin-top:14px">${listenBtns(gapSent(c))}</div></div><button class="btn primary big" style="margin-top:14px" data-act="rIntro">Nimeelewa</button>`;
+    return head+`<div class="flash intro"><span class="chip sun">Neno jipya</span><p class="big-word">${esc(c.sw)}</p><p class="muted" style="font-size:1.1rem">${esc(c.en)}</p><p style="margin-top:14px">${esc(c.ex)}</p><p class="small muted">${esc(c.exEn)}</p><div class="row" style="margin-top:14px">${listenBtns(introSay(c))}</div><p class="small muted" style="margin-top:12px">Sema neno kwa sauti mara mbili kabla ya kuendelea.</p></div><button class="btn primary big" style="margin-top:14px" data-act="rIntro">Nimeelewa</button>`;
+  }
+  if(it.mode==="recog"){
+    if(!it.opts){const others=shuffle(allCards().filter(x=>x.id!==c.id&&x.type!=="gap"&&x.en!==c.en)).slice(0,3).map(x=>x.en);it.opts=shuffle([c.en,...others])}
+    const fb=R.fb;
+    return head+`<div class="flash"><span class="chip">Maana yake ni nini?</span><p class="big-word">${esc(c.sw)}</p><div class="row">${listenBtns(c.sw)}</div><div class="opts">${it.opts.map((o,k)=>`<button class="opt ${fb?(o===c.en?"right":(fb.pick===k?"wrong":"")):""}" data-act="rPick" data-k="${k}" ${fb?"disabled":""}>${esc(o)}</button>`).join("")}</div>${fb?`<p style="margin-top:12px">${esc(c.ex)}<br><span class="small muted">${esc(c.exEn)}</span></p>`:""}</div>${fb?`<button class="btn primary big" style="margin-top:14px" data-act="rNext">Endelea</button>`:""}`;
+  }
+  const isGap=it.mode==="gap"; const fb=R.fb;
+  let fbHTML="";
+  if(fb){
+    const cls=fb.res==="exact"||fb.res==="ok"?"ok":fb.res==="close"?"close":"bad";
+    const title=fb.res==="exact"?"Sahihi!":fb.res==="ok"?"Sawa, umesahihishwa.":fb.res==="close"?"Karibu sana — angalia tahajia.":"Si sahihi bado.";
+    fbHTML=`<div class="fb ${cls}"><b class="t">${title}</b>${fb.given&&cls!=="ok"?`<div class="corr" style="margin-top:6px"><div><span class="k">Kosa:</span> <s>${esc(fb.given)}</s></div></div>`:""}<p style="margin-top:6px"><span class="k" style="font-weight:700">Sahihi:</span> ${esc(c.sw.split("|")[0])}</p>${isGap?`<p class="small" style="margin-top:4px"><b>Maelezo:</b> ${esc(c.note)}</p>`:`<p class="small" style="margin-top:4px">${esc(c.ex)} <span class="muted">— ${esc(c.exEn)}</span></p>`}<div class="row" style="margin-top:8px">${listenBtns(isGap?gapSent(c):introSay(c))}</div></div>
+    <div class="stack" style="margin-top:12px"><button class="btn primary big" data-act="rNext">Endelea</button>${cls==="bad"&&!fb.overridden?`<button class="btn ghost" data-act="rOverride">Jibu langu lilikuwa sahihi</button>`:""}</div>`;
+  }
+  return head+`<div class="flash"><span class="chip ${isGap?"acc":""}">${isGap?"Jaza pengo":"Sema au andika kwa Kiswahili"}</span>
+    ${isGap?`<p class="prompt-en" style="font-size:1.25rem">${esc(c.prompt)}</p><p class="small muted" style="margin-top:-8px;margin-bottom:12px">${esc(c.en)}</p>`:`<p class="prompt-en">${esc(c.en)}</p>`}
+    <div class="answer">${ta("ans",isGap?"Andika neno linalokosekana…":"Jibu lako…",1)}${micBtn("ans")}</div>
+    ${fb?"":`<div class="row" style="margin-top:12px;display:grid;grid-template-columns:2fr 1fr;gap:10px"><button class="btn primary" data-act="rCheck">Angalia</button><button class="btn ghost" data-act="rDunno">Sikumbuki</button></div>`}
+    ${fbHTML}
+  </div>`;
+}
+function nextRecall(){
+  const R=U.recall; R.i++; R.fb=null; U.drafts.ans="";
+  if(R.i>=R.queue.length){R.done=true;markActive(R.practice?"mazoezi":"kumbuka",`${R.right}/${R.right+R.wrong}`)}
+}
+
+/* ================= SOMA ================= */
+function allReads(){return READS.concat(S.gen||[])}
+function tokenLine(t,gloss){
+  const parts=t.match(/[A-Za-z'’\-]+|[^A-Za-z'’\-]+/g)||[]; let out="";
+  const isW=p=>p&&/[A-Za-z]/.test(p);
+  for(let i=0;i<parts.length;i++){
+    const p=parts[i]; if(!isW(p)){out+=esc(p);continue}
+    let done=false;
+    for(const n of [3,2]){
+      const ws=[];let j=i,ok=true;
+      for(let k=0;k<n;k++){if(!isW(parts[j])){ok=false;break}ws.push(parts[j]);if(k<n-1){if(parts[j+1]!==" "){ok=false;break}j+=2}}
+      if(!ok)continue; const key=ws.join(" ").toLowerCase();
+      if(gloss[key]){out+=`<span class="w g" role="button" tabindex="0" data-act="word" data-w="${esc(key)}">${esc(ws.join(" "))}</span>`;i=j;done=true;break}
+    }
+    if(done)continue;
+    const key=p.toLowerCase().replace(/’/g,"'");
+    out+=`<span class="w${gloss[key]?" g":""}" role="button" tabindex="0" data-act="word" data-w="${esc(key)}">${esc(p)}</span>`;
+  }
+  return out;
+}
+function viewRead(){
+  const st=U.read;
+  if(!st){
+    return `<header class="top"><p class="eyebrow">Kusoma</p><h2 style="margin-top:4px">Maandishi halisi ya Kenya</h2><p class="lead">Gusa neno lolote upate tafsiri. Soma kwa sauti, jibu maswali, kisha andika jibu lako.</p></header>
+    <div class="list">${allReads().map(r=>{const d=S.reads[r.id];return `<button class="item" data-act="openRead" data-id="${r.id}"><span><span class="t">${esc(r.title)}</span><br><span class="small muted">${esc(r.mod)}</span></span><span class="row" style="gap:6px;flex-wrap:nowrap"><span class="chip">${esc(r.fmtLabel||r.format)}</span>${d&&d.done?`<span class="chip acc">${d.aloud!=null?d.aloud+"%":"✓"}</span>`:""}</span></button>`}).join("")}</div>
+    <h3>Tengeneza somo jipya</h3>
+    <div class="card stack">
+      ${cap.sample?`<label class="small" for="genFmt">Aina ya maandishi</label><select id="genFmt">${FORMATS.map(f=>`<option ${f===U.genFmt?"selected":""}>${esc(f)}</option>`).join("")}</select>
+      <label class="small" for="genMod">Mada</label><select id="genMod">${MODULES.map(f=>`<option ${f===U.genMod?"selected":""}>${esc(f)}</option>`).join("")}</select>
+      <button class="btn primary" data-act="genRead" ${U.genBusy?"disabled":""}>${U.genBusy?'<span class="spin"></span> Mwalimu anaandika…':"Tengeneza na Mwalimu"}</button>
+      <p class="small muted">Somo jipya litatumia baadhi ya maneno yako magumu.</p>`:`<p class="small muted">Masomo mapya yanahitaji Claude. Fungua ukurasa huu kwenye claude.ai ili kuyatengeneza.</p>`}
+    </div>`;
+  }
+  const r=allReads().find(x=>x.id===st.id); if(!r){U.read=null;return viewRead()}
+  if(!st.gistOpts){st.gistOpts=shuffle(r.gist.options.map((o,k)=>({o,ok:k===0})))}
+  const gloss=r.gloss||{};
+  const aloudHTML=st.aloud?`<div class="fb ${st.aloud.score>=85?"ok":st.aloud.score>=60?"close":"bad"}"><div class="row" style="justify-content:space-between"><b class="t">Usahihi wa kusoma</b><span class="score">${st.aloud.score}%</span></div><p class="small" style="margin-top:6px">Maneno mekundu hayakusikika au yalisemwa tofauti. Yasikilize, kisha ujaribu tena.</p></div>`:"";
+  const textHTML=r.lines.map((l,idx)=>{
+    if(st.aloud){const ws=l.t.split(/\s+/);return `<p class="ln">${l.who?`<span class="who">${esc(l.who)}:</span>`:""}${ws.map(w=>{const n=words(w).length;if(!n)return esc(w);const ok=st.aloud.map.slice(st.aloud.ptr,st.aloud.ptr+n).every(Boolean);st.aloud.ptr+=n;return `<span class="w ${ok?"ok":"miss"}" role="button" tabindex="0" data-act="word" data-w="${esc(w.toLowerCase().replace(/[^a-z'’\-]/g,""))}">${esc(w)}</span>`}).join(" ")}</p>`}
+    return `<p class="ln">${l.who?`<span class="who">${esc(l.who)}:</span>`:""}${tokenLine(l.t,gloss)}</p>`;
+  }).join("");
+  if(st.aloud)st.aloud.ptr=0;
+  const q=st.q||(st.q={});
+  return `<div class="row" style="justify-content:space-between;margin-top:16px"><button class="btn sm ghost" data-act="closeRead">← Masomo</button><span class="chip">${esc(r.fmtLabel||r.format)}</span></div>
+  <h2 style="margin-top:12px">${esc(r.title)}</h2>
+  <div class="row" style="margin-top:10px">${listenBtns(readText(r),"Sikiliza yote")}</div>
+  <div class="reader ${esc(r.format)}">${textHTML}</div>
+  <p class="small muted" style="margin-top:6px">Maneno yenye mstari wa njano yana tafsiri. Gusa neno lolote.</p>
+
+  <div class="step ${st.gist!=null?"done":""}"><div class="n">1</div><div class="b"><b>${esc(r.gist.q)}</b>
+    <div class="opts" style="margin-top:0">${st.gistOpts.map((g,k)=>`<button class="opt ${st.gist!=null?(g.ok?"right":(st.gist===k?"wrong":"")):""}" data-act="gist" data-k="${k}" ${st.gist!=null?"disabled":""}>${esc(g.o)}</button>`).join("")}</div></div></div>
+
+  <div class="step ${st.aloud?"done":""}"><div class="n">2</div><div class="b"><b>Soma kwa sauti</b>
+    <p class="small muted">Bonyeza maikrofoni na usome maandishi yote. Utaona maneno uliyoyasema vizuri.</p>
+    <div class="answer">${ta("aloud","Maneno yako yataonekana hapa…",3)}${micBtn("aloud")}</div>
+    <div class="row"><button class="btn" data-act="aloudCheck">Linganisha</button>${st.aloud?`<button class="btn ghost" data-act="aloudReset">Jaribu tena</button>`:""}</div>${aloudHTML}</div></div>
+
+  ${r.questions.map((qq,k)=>{const res=q[k];return `<div class="step ${res&&!res.busy?"done":""}"><div class="n">${3+k}</div><div class="b"><b>${esc(qq.q)}</b>
+    <div class="answer">${ta("q"+k,"Jibu kwa Kiswahili…",1)}${micBtn("q"+k)}</div>
+    <div class="row"><button class="btn" data-act="qCheck" data-k="${k}" ${res&&res.busy?"disabled":""}>${res&&res.busy?'<span class="spin"></span> Inaangalia…':"Angalia"}</button></div>
+    ${res&&!res.busy?`<div class="fb ${res.ok?"ok":"close"}"><b class="t">${res.ok?"Sahihi!":"Karibu"}</b>${res.maoni?`<p class="small" style="margin-top:4px">${esc(res.maoni)}</p>`:""}${corrHTML({kosa:res.kosa,sahihi:res.marekebisho})}<p class="small" style="margin-top:6px"><b>Jibu la mfano:</b> ${esc(qq.model)}</p></div>`:""}
+  </div></div>`}).join("")}
+
+  <div class="step ${st.resp&&!st.resp.busy?"done":""}"><div class="n">${3+r.questions.length}</div><div class="b"><b>${esc(r.respond)}</b>
+    <div class="answer">${ta("resp","Andika au ongea jibu lako…",3)}${micBtn("resp")}</div>
+    <div class="row"><button class="btn primary" data-act="respCheck" ${st.resp&&st.resp.busy?"disabled":""}>${st.resp&&st.resp.busy?'<span class="spin"></span> Mwalimu anasoma…':cap.sample?"Pata maoni ya Mwalimu":"Hifadhi"}</button></div>
+    ${st.resp&&!st.resp.busy?respFeedback(st.resp):""}
+  </div></div>
+  <div style="height:20px"></div>`;
+}
+function respFeedback(f){
+  if(f.saved) return `<div class="fb ok"><b class="t">Umehifadhi jibu lako.</b><p class="small">Libandike kwenye mazungumzo na Mwalimu upate maoni.</p></div>`;
+  return `<div class="fb ${f.alama>=4?"ok":"close"}"><div class="row" style="justify-content:space-between"><b class="t">Maoni</b><span class="score">${esc(f.alama)}/5</span></div>
+  ${f.toleo_bora?`<p style="margin-top:6px"><b>Toleo bora:</b> ${esc(f.toleo_bora)}</p><div class="row" style="margin-top:6px">${listenBtns(f.toleo_bora)}</div>`:""}
+  ${(f.makosa||[]).map(m=>`<div style="margin-top:8px">${corrHTML(m)}</div>`).join("")}
+  ${f.neno_jipya&&f.neno_jipya.neno?`<div class="row" style="margin-top:10px;justify-content:space-between"><span class="small"><b>Neno jipya:</b> ${esc(f.neno_jipya.neno)} — ${esc(f.neno_jipya.maana)}</span><button class="btn sm" data-act="addWord" data-w="${esc(f.neno_jipya.neno)}" data-m="${esc(f.neno_jipya.maana)}">+ Kumbuka</button></div>`:""}</div>`;
+}
+function feedbackPrompt(task, answer, context){
+  return `${LEARNER}\nYou are their Kiswahili tutor. ${context?`Context:\n${context}\n`:""}Task given to the learner: ${task}\nLearner's answer: """${answer}"""\nGive feedback. Return ONLY JSON: {"alama": integer 1-5 (5 = natural and correct), "toleo_bora": "a corrected, natural Kenyan Kiswahili Sanifu version of THEIR answer, keeping their meaning", "makosa": [{"kosa": "the wrong phrase as they wrote it", "sahihi": "corrected phrase", "maelezo": "very short explanation in English"}] (max 3, [] if none), "neno_jipya": {"neno": "one useful Kiswahili word or phrase they could have used", "maana": "English meaning"}}`;
+}
+
+/* ================= ONGEA ================= */
+function viewSpeak(){
+  const seg=U.speakSeg;
+  let body="";
+  if(seg==="fuatisha"){
+    const it=SHADOW[U.sh], best=S.shadow[U.sh];
+    const res=U.shRes;
+    body=`<div class="card" style="margin-top:14px">
+      <div class="row" style="justify-content:space-between"><span class="small muted">Sentensi ${U.sh+1} / ${SHADOW.length}</span>${best!=null?`<span class="chip acc">Bora: ${best}%</span>`:""}</div>
+      <p class="shadow-line">${res?res.html:stressHTML(it.s)}</p>
+      <p class="muted">${esc(it.en)}</p>
+      <div class="row" style="margin-top:12px">${listenBtns(it.s)}</div>
+      <div class="fb close" style="margin-top:12px"><b>Tamshi:</b> ${esc(it.tip)}</div>
+      <p style="margin-top:14px"><b>1.</b> Sikiliza, kisha rudia kwa sauti mara tatu. Gusa kila duara ukimaliza.</p>
+      <div class="dots" style="margin-top:8px">${[0,1,2].map(k=>`<button class="${U.shReps>k?"on":""}" data-act="rep" data-k="${k}" aria-label="Marudio ${k+1}">${k+1}</button>`).join("")}</div>
+      <p style="margin-top:14px"><b>2.</b> Sasa sema sentensi kwenye maikrofoni.</p>
+      <div class="answer" style="margin-top:8px">${ta("shad","Maneno yako yataonekana hapa…",2)}${micBtn("shad")}</div>
+      <div class="row" style="margin-top:10px"><button class="btn primary" data-act="shCheck">Linganisha</button>${res?`<span class="score">${res.score}%</span>`:""}</div>
+      ${res?`<p class="small muted" style="margin-top:6px">${res.score>=90?"Safi! Sasa jaribu kwa kasi ya kawaida.":"Maneno mekundu yalikosekana. Sikiliza tena polepole."}</p>`:""}
+    </div>
+    <div class="row" style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn" data-act="shMove" data-d="-1" ${U.sh===0?"disabled":""}>← Iliyopita</button><button class="btn" data-act="shMove" data-d="1" ${U.sh===SHADOW.length-1?"disabled":""}>Inayofuata →</button></div>`;
+  } else if(seg==="mazungumzo"){
+    if(!U.scene){
+      body=`<p class="lead" style="margin-top:14px">Chagua hali. Mwalimu atacheza nafasi nyingine na kusahihisha makosa yako kwa upole.</p><div class="list">${SCENES.map(s=>`<button class="item" data-act="openScene" data-id="${s.id}"><span><span class="t">${esc(s.title)}</span><br><span class="small muted">${esc(s.goal)}</span></span><span class="row" style="gap:6px;flex-wrap:nowrap">${s.pending&&!S.reads.kikaoDone?`<span class="chip sun">Haijakamilika</span>`:""}<span class="chip">${esc(s.mod)}</span></span></button>`).join("")}</div>${cap.sample?"":`<p class="small muted" style="margin-top:12px">Roleplay inahitaji Claude. Fungua ukurasa huu kwenye claude.ai, au fanya roleplay kwenye mazungumzo na Mwalimu.</p>`}`;
+    } else {
+      const s=SCENES.find(x=>x.id===U.scene);
+      body=`<div class="row" style="justify-content:space-between;margin-top:14px"><button class="btn sm ghost" data-act="closeScene">← Hali</button><span class="chip">${esc(s.mod)}</span></div>
+      <div class="card sun" style="margin-top:10px"><b>${esc(s.title)}</b><p class="small">Lengo: ${esc(s.goal)}</p></div>
+      <div class="chat" aria-live="polite">${U.chat.map((m,k)=>m.me?`<div class="bub me">${esc(m.t)}</div>${m.corr?`<div class="inlinecorr">${corrHTML(m.corr)}</div>`:""}`:`<div class="bub them">${esc(m.t)}${m.en?`<div class="en" ${m.showEn?"":"hidden"}>${esc(m.en)}</div>`:""}<div class="tools"><button class="btn sm" data-act="say" data-t="${esc(m.t)}" aria-label="Sikiliza">${I.speak}</button><button class="btn sm ghost" data-act="saySlow" data-t="${esc(m.t)}">0.7×</button>${m.en?`<button class="btn sm ghost" data-act="toggleEn" data-k="${k}">${m.showEn?"Ficha":"Kiingereza"}</button>`:""}</div></div>`).join("")}${U.chatBusy?`<div class="bub them"><span class="spin"></span></div>`:""}</div>
+      ${U.chatSummary?respFeedbackChat(U.chatSummary):`<div class="answer" style="margin-top:14px">${ta("chatin","Jibu lako kwa Kiswahili…",2)}${micBtn("chatin")}</div>
+      <div class="row" style="margin-top:10px;display:grid;grid-template-columns:2fr 1fr;gap:10px"><button class="btn primary" data-act="chatSend" ${U.chatBusy||!cap.sample?"disabled":""}>Tuma</button><button class="btn ghost" data-act="chatEnd" ${U.chatBusy||U.chat.filter(m=>m.me).length<2||!cap.sample?"disabled":""}>Maliza</button></div>
+      ${cap.sample?"":`<p class="small muted" style="margin-top:8px">Roleplay inahitaji Claude kwenye ukurasa huu.</p>`}`}`;
+    }
+  } else {
+    const p=QUICK[U.quickI], res=U.quickRes;
+    body=`<div class="card" style="margin-top:14px">
+      <span class="chip">Swali ${U.quickI+1} / ${QUICK.length}</span>
+      <p class="prompt-en" style="margin-top:10px">${esc(p.q)}</p>
+      <p class="small muted" style="margin-top:-8px">${esc(p.en)}</p>
+      <div class="row" style="margin:10px 0">${listenBtns(p.q)}</div>
+      <p class="small">Ongea kwa sekunde 30 bila kusimama. Usijali makosa — lengo ni kasi.</p>
+      <div class="answer" style="margin-top:10px">${ta("quick","Jibu lako…",3)}${micBtn("quick")}</div>
+      <div class="row" style="margin-top:10px"><button class="btn primary" data-act="quickCheck" ${U.quickBusy?"disabled":""}>${U.quickBusy?'<span class="spin"></span> Mwalimu anasikiliza…':cap.sample?"Pata maoni":"Onyesha jibu la mfano"}</button></div>
+      ${res?(res.model?`<div class="fb close"><b>Jibu la mfano:</b> ${esc(p.model)}<div class="row" style="margin-top:6px">${listenBtns(p.model)}</div></div>`:respFeedback(res)):""}
+    </div>
+    <button class="btn big" style="margin-top:12px" data-act="quickNext">Swali jingine →</button>`;
+  }
+  return `<header class="top"><p class="eyebrow">Kuzungumza</p><h2 style="margin-top:4px">Ongea Kiswahili</h2></header>
+  <div class="seg" role="group" aria-label="Aina ya mazoezi">${[["fuatisha","Fuatisha"],["mazungumzo","Mazungumzo"],["haraka","Jibu Haraka"]].map(([k,l])=>`<button aria-pressed="${seg===k}" data-act="seg" data-s="${k}">${l}</button>`).join("")}</div>
+  ${body}${cap.dict?"":`<p class="small muted" style="margin-top:14px">Kwenye simu: gusa sehemu ya kuandika, kisha tumia maikrofoni ya kibodi yako kuongea.</p>`}<div style="height:16px"></div>`;
+}
+function respFeedbackChat(f){
+  return `<div class="fb ${f.alama>=4?"ok":"close"}" style="margin-top:14px"><div class="row" style="justify-content:space-between"><b class="t">Tathmini ya mazungumzo</b><span class="score">${esc(f.alama)}/5</span></div>
+  ${f.nguvu?`<p style="margin-top:6px"><b>Ulifanya vizuri:</b> ${esc(f.nguvu)}</p>`:""}
+  ${(f.marekebisho||[]).map(m=>`<div style="margin-top:8px">${corrHTML(m)}</div>`).join("")}
+  ${(f.maneno||[]).length?`<p style="margin-top:8px"><b>Maneno ya kujifunza:</b></p>${f.maneno.map(w=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span class="small">${esc(w.neno)} — ${esc(w.maana)}</span><button class="btn sm" data-act="addWord" data-w="${esc(w.neno)}" data-m="${esc(w.maana)}">+ Kumbuka</button></div>`).join("")}`:""}
+  ${f.ushauri?`<p class="small" style="margin-top:8px"><b>Ushauri:</b> ${esc(f.ushauri)}</p>`:""}
+  <button class="btn" style="margin-top:12px" data-act="closeScene">Hali nyingine</button></div>`;
+}
+function chatTranscript(s){return U.chat.map(m=>(m.me?"Learner":`${s.role.split(",")[0]}`)+": "+m.t).join("\n")}
+
+/* ================= SHEET (word lookup) ================= */
+function renderSheet(){
+  const o=$("#overlay"); const sh=U.sheet;
+  if(!sh){o.innerHTML="";return}
+  o.innerHTML=`<div class="sheet-bg" data-act="closeSheet"><div class="sheet" role="dialog" aria-label="Tafsiri ya neno" data-stop="1">
+    <div class="row" style="justify-content:space-between"><p class="big-word" style="margin:0">${esc(sh.w)}</p><button class="btn sm ghost" data-act="closeSheet" aria-label="Funga">Funga</button></div>
+    ${sh.loading?`<p class="muted"><span class="spin"></span> Inatafuta maana…</p>`:sh.m?`<p style="font-size:1.1rem">${esc(sh.m)}</p>${sh.note?`<p class="small muted">${esc(sh.note)}</p>`:""}`:`<p class="muted">Hakuna tafsiri kwenye somo hili. Muulize Mwalimu kwenye mazungumzo.</p>`}
+    <div class="row">${listenBtns(sh.w)}${sh.m?`<button class="btn sm primary" data-act="addWord" data-w="${esc(sh.w)}" data-m="${esc(sh.m)}" data-ex="${esc(sh.ex||"")}">+ Ongeza kwenye Kumbuka</button>`:""}</div>
+  </div></div>`;
+}
+function addWord(w,m,ex){
+  const id="c_"+cmp(w).replace(/\s/g,"_");
+  if(allCards().some(c=>c.id===id||cmp(c.sw)===cmp(w))){toast("Neno hili tayari liko kwenye kadi zako.");return}
+  S.custom.push({id,sw:w,en:m,ex:ex||w,exEn:"",mod:"Maneno yangu",pri:4}); save(); toast(`"${w}" limeongezwa kwenye Kumbuka.`);
+}
+
+/* ================= RENDER & NAV ================= */
+const TABS=[["nyumbani","Nyumbani","home"],["kumbuka","Kumbuka","cards"],["soma","Soma","book"],["ongea","Ongea","talk"]];
+function render(){
+  const v={nyumbani:viewHome,kumbuka:viewRecall,soma:viewRead,ongea:viewSpeak}[U.tab]();
+  $("#view").innerHTML=v;
+  $("#nav").innerHTML=TABS.map(([k,l,ic])=>`<button data-act="go" data-tab="${k}" ${U.tab===k?'aria-current="page"':""}>${I[ic]}<span>${l}</span></button>`).join("");
+  renderSheet();
+}
+function go(tab){U.tab=tab;try{history.replaceState(null,"","#"+tab)}catch(e){}render();window.scrollTo(0,0)}
+window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h)&&h!==U.tab){U.tab=h;render()}});
+
+document.addEventListener("input",e=>{if(e.target.id)U.drafts[e.target.id]=e.target.value;if(e.target.id==="genFmt")U.genFmt=e.target.value;if(e.target.id==="genMod")U.genMod=e.target.value});
+document.addEventListener("change",e=>{if(e.target.id==="genFmt")U.genFmt=e.target.value;if(e.target.id==="genMod")U.genMod=e.target.value});
+document.addEventListener("keydown",e=>{
+  if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("w")){e.preventDefault();e.target.click()}
+  if(e.key==="Enter"&&!e.shiftKey&&e.target.id==="ans"){e.preventDefault();const b=document.querySelector('[data-act="rCheck"]')||document.querySelector('[data-act="rNext"]');if(b)b.click()}
+  if(e.key==="Escape"&&U.sheet){U.sheet=null;renderSheet()}
+});
+document.addEventListener("click",e=>{
+  const el=e.target.closest("[data-act]"); if(!el) return;
+  if(el.dataset.act==="closeSheet"&&e.target.closest("[data-stop]")&&!e.target.closest('button[data-act="closeSheet"]')) return;
+  const a=el.dataset.act, d=el.dataset;
+  switch(a){
+    case "go": U.sheet=null; go(d.tab); break;
+    case "say": say(d.t,false); break;
+    case "saySlow": say(d.t,true); break;
+    case "mic": micClick(el); break;
+    case "methali": U.methaliOpen=!U.methaliOpen; render(); break;
+    case "copySummary": {
+      const txt=summaryText();
+      const show=()=>{$("#copyout").innerHTML=`<textarea readonly rows="6" aria-label="Muhtasari">${esc(txt)}</textarea>`};
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(()=>toast("Muhtasari umenakiliwa. Ubandike kwa Mwalimu."),show)}else show();
+      break;}
+    // recall
+    case "rStart": U.recall=buildSession(false); U.drafts.ans=""; render(); break;
+    case "rExtra": U.recall=buildSession(true); U.drafts.ans=""; render(); break;
+    case "rClose": U.recall=null; render(); break;
+    case "rIntro": {const R=U.recall,it=R.queue[R.i];if(!S.cards[it.id]){S.cards[it.id]={box:1,due:Date.now()+INT[1],r:0,w:0};ensureDay();S.daily.newCount++;save()}nextRecall();render();break;}
+    case "rCheck": {const R=U.recall,it=R.queue[R.i],c=cardById(it.id);const given=(U.drafts.ans||"").trim();if(!given){toast("Andika au sema jibu kwanza.");break}const res=checkAnswer(given,c.sw,c.type==="gap"||!!c.tag);R.fb={res,given};grade(it.id,res!=="wrong");render();if(res!=="wrong")say(c.sw);break;}
+    case "rDunno": {const R=U.recall,it=R.queue[R.i];R.fb={res:"wrong",given:""};grade(it.id,false);render();break;}
+    case "rOverride": overrideRight(); render(); break;
+    case "rPick": {const R=U.recall,it=R.queue[R.i],c=cardById(it.id);const k=+d.k;R.fb={pick:k};grade(it.id,it.opts[k]===c.en);render();break;}
+    case "rNext": nextRecall(); render(); window.scrollTo(0,0); break;
+    // reading
+    case "openRead": U.read={id:d.id}; ["aloud","q0","q1","resp"].forEach(k=>U.drafts[k]=""); render(); window.scrollTo(0,0); break;
+    case "closeRead": U.read=null; render(); break;
+    case "gist": {const st=U.read;st.gist=+d.k;const r=allReads().find(x=>x.id===st.id);(S.reads[r.id]=S.reads[r.id]||{}).gist=st.gistOpts[+d.k].ok;save();render();break;}
+    case "word": {
+      const r=U.read&&allReads().find(x=>x.id===U.read.id); const w=d.w; if(!w)break;
+      const gl=r&&r.gloss||{}; const line=r?(r.lines.find(l=>l.t.toLowerCase().includes(w))||{}).t:"";
+      const m=gl[w]; U.sheet={w,m,ex:line};
+      if(!m&&cap.sample&&r){U.sheet.loading=true;renderSheet();
+        ask(`${LEARNER}\nGive the meaning of the Kiswahili word "${w}" as used in this sentence: "${line}". Return ONLY JSON: {"maana": "short English meaning in this context", "note": "one short note on its root/infinitive or grammar (English), e.g. 'from kuahirisha, past passive'"}`,"quick")
+        .then(j=>{if(U.sheet&&U.sheet.w===w){U.sheet.loading=false;U.sheet.m=j&&j.maana;U.sheet.note=j&&j.note;renderSheet()}})
+        .catch(()=>{if(U.sheet&&U.sheet.w===w){U.sheet.loading=false;renderSheet()}});
+      } else renderSheet();
+      break;}
+    case "closeSheet": U.sheet=null; renderSheet(); break;
+    case "addWord": addWord(d.w,d.m,d.ex); U.sheet=null; renderSheet(); break;
+    case "aloudCheck": {
+      const r=allReads().find(x=>x.id===U.read.id); const said=(U.drafts.aloud||"").trim(); if(!said){toast("Soma kwa sauti kwanza, au andika ulichosoma.");break}
+      const map=align(words(readText(r)),words(said));
+      const score=Math.round(100*map.filter(Boolean).length/Math.max(1,map.length));
+      U.read.aloud={map,score,ptr:0}; const rec=(S.reads[r.id]=S.reads[r.id]||{}); rec.aloud=Math.max(rec.aloud||0,score); save(); render(); break;}
+    case "aloudReset": U.read.aloud=null; U.drafts.aloud=""; render(); break;
+    case "qCheck": {
+      const k=+d.k, r=allReads().find(x=>x.id===U.read.id), qq=r.questions[k], ans=(U.drafts["q"+k]||"").trim();
+      if(!ans){toast("Andika jibu kwanza.");break}
+      const q=U.read.q;
+      const fallback=()=>{const mw=words(qq.model).filter(w=>w.length>3), aw=words(ans);const hit=mw.filter(w=>aw.some(x=>x===w||lev(x,w)<=1)).length;q[k]={ok:mw.length?hit/mw.length>=0.5:false};finishRead(r);render()};
+      if(!cap.sample){fallback();break}
+      q[k]={busy:true}; render();
+      ask(`${LEARNER}\nReading text:\n${readText(r)}\n\nComprehension question: ${qq.q}\nModel answer: ${qq.model}\nLearner's answer: """${ans}"""\nJudge whether the meaning is correct (not exact wording). Return ONLY JSON: {"sahihi": boolean, "maoni": "one short sentence of feedback in simple Kiswahili", "kosa": "the incorrect Kiswahili phrase from their answer if any grammar error, else empty string", "marekebisho": "the corrected phrase, else empty string"}`)
+      .then(j=>{q[k]={ok:!!(j&&j.sahihi),maoni:j&&j.maoni,kosa:j&&j.kosa,marekebisho:j&&j.marekebisho};finishRead(r);render()})
+      .catch(()=>fallback());
+      break;}
+    case "respCheck": {
+      const r=allReads().find(x=>x.id===U.read.id), ans=(U.drafts.resp||"").trim(); if(!ans){toast("Andika jibu lako kwanza.");break}
+      if(!cap.sample){U.read.resp={saved:true};finishRead(r);render();break}
+      U.read.resp={busy:true}; render();
+      ask(feedbackPrompt(r.respond,ans,readText(r))).then(j=>{U.read.resp=j||{saved:true};finishRead(r);render()}).catch(()=>{U.read.resp={saved:true};render()});
+      break;}
+    case "genRead": genRead(); break;
+    // speaking
+    case "seg": U.speakSeg=d.s; render(); break;
+    case "rep": U.shReps=Math.max(U.shReps,(+d.k)+1); render(); break;
+    case "shMove": U.sh=Math.max(0,Math.min(SHADOW.length-1,U.sh+(+d.d))); U.shReps=0; U.shRes=null; U.drafts.shad=""; render(); break;
+    case "shCheck": {
+      const it=SHADOW[U.sh], said=(U.drafts.shad||"").trim(); if(!said){toast("Sema sentensi kwanza.");break}
+      const segs=it.s.split(/\s+/); const map=align(words(it.s),words(said));
+      let p=0; const html=segs.map(sg=>{const n=words(sg).length;if(!n)return esc(sg);const ok=map.slice(p,p+n).every(Boolean);p+=n;return `<span class="w ${ok?"ok":"miss"}">${stressHTML(sg)}</span>`}).join(" ");
+      const score=Math.round(100*map.filter(Boolean).length/Math.max(1,map.length));
+      U.shRes={html,score}; S.shadow[U.sh]=Math.max(S.shadow[U.sh]||0,score);
+      if(score>=80) markActive("fuatisha",score+"%"); else save();
+      render(); break;}
+    case "openScene": {const s=SCENES.find(x=>x.id===d.id);U.tab="ongea";U.speakSeg="mazungumzo";U.scene=s.id;U.chat=[{me:false,t:s.opener}];U.chatSummary=null;U.drafts.chatin="";render();window.scrollTo(0,0);break;}
+    case "closeScene": U.scene=null; U.chat=[]; U.chatSummary=null; render(); break;
+    case "toggleEn": {const m=U.chat[+d.k];m.showEn=!m.showEn;render();break;}
+    case "chatSend": chatSend(); break;
+    case "chatEnd": chatEnd(); break;
+    case "quickNext": U.quickI=(U.quickI+1)%QUICK.length; U.quickRes=null; U.drafts.quick=""; render(); break;
+    case "quickCheck": {
+      const p=QUICK[U.quickI], ans=(U.drafts.quick||"").trim();
+      if(!cap.sample){U.quickRes={model:true};render();break}
+      if(!ans){toast("Ongea au andika jibu kwanza.");break}
+      U.quickBusy=true; render();
+      ask(feedbackPrompt(p.q+" ("+p.en+")",ans)).then(j=>{U.quickBusy=false;U.quickRes=j||{model:true};markActive("jibu-haraka",(j&&j.alama?j.alama+"/5":""));render()}).catch(()=>{U.quickBusy=false;U.quickRes={model:true};render()});
+      break;}
+  }
+});
+function finishRead(r){
+  const st=U.read, rec=(S.reads[r.id]=S.reads[r.id]||{});
+  const qs=st.q||{}; const answered=r.questions.every((_,k)=>qs[k]&&!qs[k].busy);
+  if(st.gist!=null&&answered&&!rec.done){rec.done=true;markActive("soma",r.title)} else save();
+}
+async function genRead(){
+  if(!cap.sample||U.genBusy) return;
+  U.genBusy=true; render();
+  const hard=allCards().filter(c=>c.type!=="gap"&&S.cards[c.id]&&S.cards[c.id].box<=2).map(c=>c.sw).slice(0,10);
+  const prompt=`${LEARNER}\nWrite a short authentic Kenyan Kiswahili (Sanifu) reading text for this intermediate learner.\nFormat: ${U.genFmt}. Theme: ${U.genMod}. Length: 90-140 words in total. Use realistic Kenyan details (Nairobi places, M-Pesa, shillings, Swahili time). Naturally include 2-3 of these words if they fit: ${hard.join(", ")||"kikao, ripoti, msongamano"}.\nReturn ONLY JSON:\n{"title": "Kiswahili title", "format": one of "chat","notice","news","email","story", "lines": [{"who": "speaker name or empty string", "t": "one sentence or message"}], "gloss": {"lowercase word or 2-3 word phrase exactly as it appears in the text": "English meaning"} (12-16 harder items), "gist": {"q": "Wazo kuu ni nini?", "options": ["correct answer", "wrong", "wrong"]}, "questions": [{"q": "comprehension question in Kiswahili", "model": "short model answer in Kiswahili"}, {"q": "...", "model": "..."}], "respond": "a short writing task in Kiswahili asking the learner to reply or react in 1-2 sentences"}`;
+  try{
+    const j=await ask(prompt);
+    if(!j||!Array.isArray(j.lines)||!j.lines.length||!j.gist||!Array.isArray(j.gist.options)||j.gist.options.length<2||!Array.isArray(j.questions)) throw new Error("bad");
+    const gl={}; Object.keys(j.gloss||{}).forEach(k=>gl[String(k).toLowerCase()]=String(j.gloss[k]));
+    const r={id:"gen"+Date.now(),title:String(j.title||"Somo jipya"),format:["chat","notice","news","email","story"].includes(j.format)?j.format:"story",fmtLabel:U.genFmt,mod:U.genMod,lines:j.lines.map(l=>({who:String(l.who||""),t:String(l.t||"")})).filter(l=>l.t),gloss:gl,gist:{q:String(j.gist.q||"Wazo kuu ni nini?"),options:j.gist.options.slice(0,3).map(String)},questions:j.questions.slice(0,2).map(q=>({q:String(q.q||""),model:String(q.model||"")})),respond:String(j.respond||"Andika jibu lako kwa sentensi 1–2.")};
+    S.gen=[r].concat(S.gen||[]).slice(0,8); save();
+    U.genBusy=false; U.read={id:r.id}; ["aloud","q0","q1","resp"].forEach(k=>U.drafts[k]=""); render(); window.scrollTo(0,0);
+  }catch(e){U.genBusy=false;render();toast("Imeshindikana kutengeneza somo. Jaribu tena.")}
+}
+async function chatSend(){
+  const s=SCENES.find(x=>x.id===U.scene), t=(U.drafts.chatin||"").trim();
+  if(!t||U.chatBusy) return;
+  U.chat.push({me:true,t}); U.drafts.chatin=""; U.chatBusy=true; render();
+  const prompt=`${LEARNER}\nYou are role-playing in natural Kenyan Kiswahili Sanifu (Nairobi register).\nSetting: ${s.setup}\nYou play: ${s.role}.\nThe learner plays: ${s.learner}.\nRules: stay in character; reply in Kiswahili only, 1-3 short sentences, at a natural intermediate level; keep the conversation moving toward the learner's goal ("${s.goal}"), often ending with a question; sprinkle in occasional useful new words. If the learner's LAST message has a grammar, vocabulary or spelling error that a tutor should fix (or uses English), include a correction; otherwise "correction" is null. If they wrote English, respond in character asking them to say it in Kiswahili, and give the Kiswahili in the correction.\nConversation so far:\n${chatTranscript(s)}\nReturn ONLY JSON: {"reply": "your in-character reply in Kiswahili", "reply_en": "English translation of your reply", "correction": null or {"kosa": "the learner's wrong phrase", "sahihi": "corrected phrase", "maelezo": "short English explanation"}}`;
+  try{
+    const j=await ask(prompt);
+    const last=U.chat[U.chat.length-1]; if(j&&j.correction&&(j.correction.kosa||j.correction.sahihi)) last.corr=j.correction;
+    U.chat.push({me:false,t:String(j&&j.reply||"Samahani, sijakusikia vizuri. Rudia tafadhali?"),en:j&&j.reply_en?String(j.reply_en):""});
+    U.chatBusy=false; render(); window.scrollTo(0,document.body.scrollHeight);
+  }catch(e){U.chatBusy=false;U.chat.pop();U.drafts.chatin=t;render();toast("Mwalimu hakupatikana. Jaribu tena.")}
+}
+async function chatEnd(){
+  const s=SCENES.find(x=>x.id===U.scene); if(U.chatBusy) return;
+  U.chatBusy=true; render();
+  const prompt=`${LEARNER}\nHere is a role-play the learner just did. Setting: ${s.setup} Goal: ${s.goal}\n${chatTranscript(s)}\nAssess the LEARNER's lines only. Return ONLY JSON: {"alama": integer 1-5, "nguvu": "one sentence in simple Kiswahili on what they did well", "marekebisho": [{"kosa": "...", "sahihi": "...", "maelezo": "short English"}] (the 3 most useful corrections, [] if none), "maneno": [{"neno": "useful Kiswahili word/phrase for this situation they didn't use", "maana": "English"}] (3 items), "ushauri": "one practical tip in English for next time"}`;
+  try{
+    const j=await ask(prompt); U.chatSummary=j||{alama:"–"}; U.chatBusy=false;
+    if(s.id==="kikao"){S.reads.kikaoDone=true}
+    markActive("mazungumzo",`${s.title} ${j&&j.alama?j.alama+"/5":""}`); render();
+  }catch(e){U.chatBusy=false;render();toast("Imeshindikana kupata tathmini. Jaribu tena.")}
+}
+
+/* ================= INIT ================= */
+(function(){const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))U.tab=h})();
+render();
+(async function initCaps(){
+  if(!window.claude||typeof claude.use!=="function") return;
+  const names=["db","user","dictation","tts","sample"];
+  const got=await Promise.all(names.map(n=>claude.use(n).catch(()=>null)));
+  [cap.db,cap.user,cap.dict,cap.tts,cap.sample]=got;
+  if(cap.dict){try{setupDict(cap.dict)}catch(e){cap.dict=null}}
+  if(cap.db&&cap.user){
+    try{
+      const id=await cap.user.id();
+      if(id){
+        const ref=cap.db.collection("data/users/"+id).doc("kiswahili");
+        const timer=setTimeout(()=>setSync("local"),10000);
+        const snap=await ref.get(); clearTimeout(timer);
+        cap.ref=ref;
+        if(snap.exists){const data=snap.data();if(data&&data.v){S=Object.assign(defaultState(),JSON.parse(JSON.stringify(data)));try{localStorage.setItem("ksw_state",JSON.stringify(S))}catch(e){}}}
+        else if(Object.keys(S.cards).length){save()}
+        setSync("ok");
+      }
+    }catch(e){cap.ref=null;setSync("local")}
+  }
+  render();
+})();
+</script>
+</body>
+</html>

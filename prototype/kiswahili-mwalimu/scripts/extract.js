@@ -1,0 +1,15 @@
+const fs=require('fs');
+const html=fs.readFileSync(process.argv[2],'utf8');
+const js=html.match(/<script>([\s\S]*)<\/script>/)[1];
+const content=js.split('/* ================= STATE')[0].replace(/^const /gm,'var ');
+eval(content);
+const out=new Map();const add=t=>{if(!t)return;const n=speakNorm(t);if(n)out.set(audioId(n),n)};
+DECK.forEach(c=>{ if(c.type==='gap'){add(gapSent(c))} else {add(c.sw);add(introSay(c))} });
+READS.forEach(r=>{add(readText(r));Object.keys(r.gloss).forEach(add)});
+SHADOW.forEach(x=>add(x.s));
+QUICK.forEach(x=>{add(x.q);add(x.model)});
+METHALI.forEach(x=>add(x.m));
+SCENES.forEach(x=>add(x.opener));
+const arr=[...out].map(([id,text])=>({id,text}));
+fs.writeFileSync(process.argv[3],JSON.stringify(arr,null,0));
+console.log(arr.length,'phrases',arr.reduce((a,b)=>a+b.text.length,0),'chars');
