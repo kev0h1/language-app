@@ -1,41 +1,15 @@
 <!DOCTYPE html>
-<html lang="sw">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kiswahili Mwalimu</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
+<title>Mizizi · Learn Kiswahili</title>
+<meta name="theme-color" content="#faf8f2">
+<link rel="preload" href="fonts/Fraunces_700Bold.woff" as="font" type="font/woff" crossorigin>
 <style>
-/* Layout: one narrow phone-first column, sticky kanga-striped header, fixed bottom tab bar. */
-:root{
-  --bg:#EEF2EF; --card:#FFFFFF; --ink:#13201C; --muted:#5B6A64; --line:#D5DDD8;
-  --accent:#0B7A62; --accent-ink:#FFFFFF; --sun:#E8A912; --sun-soft:#FBEFC9;
-  --good:#1D8A4B; --good-soft:#DDF2E4; --bad:#B83E28; --bad-soft:#F8E1DB; --chip:#E3EAE6;
-  --display:"Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
-  --body:"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
-  --r:14px;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#0E1513; --card:#17211E; --ink:#E6EEEA; --muted:#98A8A1; --line:#2A3833;
-    --accent:#33B48F; --accent-ink:#06120E; --sun:#F2BE3E; --sun-soft:#3A3115;
-    --good:#4CC27D; --good-soft:#163323; --bad:#F07A62; --bad-soft:#3A1E18; --chip:#22302B;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#0E1513; --card:#17211E; --ink:#E6EEEA; --muted:#98A8A1; --line:#2A3833;
-  --accent:#33B48F; --accent-ink:#06120E; --sun:#F2BE3E; --sun-soft:#3A3115;
-  --good:#4CC27D; --good-soft:#163323; --bad:#F07A62; --bad-soft:#3A1E18; --chip:#22302B;
-  color-scheme: dark;
-}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;-webkit-tap-highlight-color:transparent}
-.kanga{height:6px;background:repeating-linear-gradient(90deg,var(--accent) 0 18px,var(--sun) 18px 26px,var(--ink) 26px 30px,var(--sun) 30px 38px)}
 .wrap{max-width:640px;margin:0 auto;padding:0 16px 110px}
 h1,h2,h3{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0}
 h1{font-size:2rem;font-weight:800}
@@ -76,19 +50,14 @@ textarea{min-height:84px;resize:vertical}
 .chip{display:inline-block;font-size:.75rem;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--chip);color:var(--muted)}
 .chip.sun{background:var(--sun);color:#1D1600}
 .chip.acc{background:var(--accent);color:var(--accent-ink)}
-.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:20}
-.nav .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
-.nav button{font:inherit;background:none;border:0;color:var(--muted);padding:9px 0 10px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.78rem;font-weight:700;cursor:pointer}
-.nav button[aria-current="page"]{color:var(--accent)}
-.nav svg{width:24px;height:24px}
 /* flash card */
 .flash{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 18px;margin-top:14px;position:relative;overflow:hidden}
 .flash:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--accent)}
 .flash.intro:before{background:var(--sun)}
 .big-word{font-family:var(--display);font-size:2.1rem;font-weight:800;line-height:1.1;margin:8px 0 4px;overflow-wrap:anywhere}
 .prompt-en{font-size:1.4rem;font-weight:700;margin:8px 0 14px}
-.progress{height:6px;background:var(--chip);border-radius:9px;overflow:hidden;margin-top:12px}
-.progress i{display:block;height:100%;background:var(--accent);border-radius:9px}
+.wrap .progress{height:6px;background:var(--chip);border-radius:9px;overflow:hidden;margin-top:12px}
+.wrap .progress i{display:block;height:100%;background:var(--accent);border-radius:9px}
 .fb{border-radius:12px;padding:12px 14px;margin-top:14px}
 .fb.ok{background:var(--good-soft)}
 .fb.close{background:var(--sun-soft)}
@@ -163,14 +132,20 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (max-width:380px){.tiles{gap:6px}.tile b{font-size:1.4rem}h1{font-size:1.7rem}}
 </style>
+<link href="mizizi.css" rel="stylesheet">
 </head>
 <body>
-<div class="kanga" aria-hidden="true"></div>
-<main class="wrap" id="view"></main>
-<nav class="nav" aria-label="Sehemu">
-  <div class="in" id="nav"></div>
-</nav>
+<header id="mast"></header>
+<main id="view" tabindex="-1"></main>
 <div id="overlay"></div>
+<dialog id="panel" aria-labelledby="modal-title"></dialog>
+<script src="stories.js"></script>
+<script src="listening.js"></script>
+<script src="learning.js"></script>
+<script src="icons.js"></script>
+<script src="voices.js"></script>
+<script src="mizizi.js"></script>
+<script src="player.js"></script>
 <script>
 /* ================= CONTENT ================= */
 const DECK = [
@@ -412,15 +387,15 @@ function introSay(c){return c.sw+". "+c.ex}
 function readText(r){return r.lines.map(l=>l.t).join(" ")}
 function speakNorm(t){return String(t).replace(/[\[\]]/g,"").replace(/\s+/g," ").trim()}
 function audioId(t){const b=new TextEncoder().encode(speakNorm(t));let h=0x811c9dc5;for(const x of b){h^=x;h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,"0")}
-/* AUDIO_MANIFEST: ids of bundled Google sw-KE recordings in audio/<id>.mp3 */
-const AUDIO = new Set(["925eb34f", "e3b69896", "a65cafab", "5d9d2bef", "9e94ee60", "4a352e78", "e653f755", "3514acb7", "d01171c3", "4a44d3f9", "0c54f14a", "fdaf7da3", "c09346ee", "afbd5f61", "2ca6a4a4", "116a3639", "21962271", "fc673f5e", "437b2056", "a8ca8666", "d68eee9d", "844e9799", "f3e52b8b", "9233ce1f", "45770bfd", "b040d82a", "e7b3b74e", "26ff2a2b", "3dc35027", "1cf128bf", "e1cf859a", "334e1dec", "3ee28ff0", "8e250657", "fd955f70", "35f2bde2", "d6f2cb14", "0a0dd622", "b04cbeb7", "ee860ab8", "1db3f39c", "79f5a58c", "12d0c1b6", "55a41265", "36992ec0", "fa867567", "83bde35d", "45d3fae0", "7f4c1560", "6901b5bb", "34c305cb", "5a9cc48c", "e8a8c1cc", "745e4be5", "39bb6f86", "bfd8469e", "4a034c40", "fbaab9b0", "91123fe0", "e5cd04c4", "9892a94e", "a01067fb", "1ed675e9", "d688a733", "b08a464a", "7b597232", "00598019", "66d79f1d", "824da1a2", "b0d39c82", "84e4b4ca", "c58224bd", "8e6b4178", "6c731392", "e213292c", "afe64e0a", "defd88d0", "5c8192b1", "3ec3b665", "ace41549", "294f77db", "f7a321e7", "9dd2577b", "a4285afd", "bcc43660", "64b9c460", "f9d9422a", "bbdd0cdf", "697990ab", "937881b5", "16154e5d", "31ad0957", "6223f5f3", "59560cac", "478e7bd6", "240f2939", "d9e6a828", "53dd31f1", "e6fd4040", "6f430b21", "3165d1c8", "ed93ff04", "c2fce5a3", "2af90384", "96a5e12e", "ef32084f", "2c56661a", "27ba7a3c", "0fca7315", "7abcc87a", "c119ab5f", "8d0f2576", "a6d964dd", "0ed807f4", "631e0e88", "5dafc5bd", "d71405bf", "a155ef31", "4b90a2b1", "bf7a1b00", "e9323fa9", "a480e9ba", "7a566928", "2b4e3d56", "8bcaa27c", "d35da7c8", "fcb34d5a", "cdbeba79", "5dae0659", "50ee2b4b", "96a90313", "7ca2f3b5", "41a6e396", "9b608ac9", "11a35326", "e6d80480", "a2b7dfe5", "b67f1a29", "ed772648", "457346ce", "3052b341", "ab48e857", "8406ab15", "d7b9cd90", "be87fb75", "34dd8131", "4bf1f917", "9c47b34f", "824758c1", "b9a5f092", "2f53389a", "e80debc9", "db97e5bd", "bd31e7d6", "a555b7bb", "dcc08989", "3579375c", "56731e0d", "cb3e867c", "0271b749", "edcf9c8f", "25d89c4a", "23c6b0a1", "66e94cb4", "983bd9f8", "142c7b15", "4fbe8f76", "bf630e55", "79c35d69", "4293be3c", "f21c7ad2", "d8f1d84f", "cdd507b6", "886067d3", "920fcc82", "7186c848", "a7ef2f8a", "90671978", "3e88cf48", "e3f26798", "426327f2", "c1553f6d", "c94f16b2", "8c2d3f04"]);
+/* The audio generators build a matching manifest for a local installation. */
+window.MIZIZI_PACK = {"voice":"","ids":[]}; // AUDIO_MANIFEST
 
 /* ================= STATE ================= */
 const NEW_PER_DAY = 8, MAXR = 20, DAY = 864e5;
 const INT = {1:10*60e3, 2:DAY, 3:3*DAY, 4:7*DAY, 5:21*DAY};
 function defaultState(){return {v:1,cards:{},custom:[],gen:[],streak:{last:null,count:0},daily:{date:null,newCount:0,reviews:0},errors:{},log:[],reads:{},shadow:{}}}
 let S = defaultState();
-try{ const raw=localStorage.getItem("ksw_state"); if(raw){ S=Object.assign(defaultState(),JSON.parse(raw)); } }catch(e){}
+try{ const raw=localStorage.getItem(deckKey); if(raw){ S=Object.assign(defaultState(),JSON.parse(raw)); } }catch(e){}
 const cap = {db:null,user:null,dict:null,tts:null,sample:null,ref:null};
 let syncState = "local";
 const U = {tab:"nyumbani",recall:null,read:null,speakSeg:"fuatisha",sh:0,shReps:0,shRes:null,scene:null,chat:[],chatBusy:false,chatSummary:null,quickI:0,quickRes:null,quickBusy:false,drafts:{},sheet:null,methaliOpen:false,genBusy:false,genFmt:FORMATS[0],genMod:MODULES[1]};
@@ -477,7 +452,7 @@ function counts(){
 /* ================= SAVE / SYNC ================= */
 let saveTimer=null, saving=false, dirty=false;
 function save(){
-  try{localStorage.setItem("ksw_state",JSON.stringify(S))}catch(e){}
+  try{localStorage.setItem(deckKey,JSON.stringify(S))}catch(e){}
   if(!cap.ref) return; dirty=true; clearTimeout(saveTimer); saveTimer=setTimeout(flush,900);
 }
 async function flush(){
@@ -490,33 +465,17 @@ function setSync(s){syncState=s;const el=$("#sync");if(el){el.className="sync sm
 function syncLabel(){return `<i></i>${syncState==="ok"?"Maendeleo yamehifadhiwa kwenye akaunti yako":"Maendeleo yamehifadhiwa kwenye kifaa hiki tu"}`}
 
 /* ================= AUDIO & MIC ================= */
-let swVoice=null;
-function pickVoice(){try{const vs=speechSynthesis.getVoices();swVoice=vs.find(v=>/^sw/i.test(v.lang))||null}catch(e){}}
-if("speechSynthesis" in window){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}}
-let curAudio=null;
-async function say(text, slow){
+function say(text, slow){
   const clean=speakNorm(text);
-  try{speechSynthesis&&speechSynthesis.cancel()}catch(e){}
-  if(curAudio){try{curAudio.pause()}catch(e){}curAudio=null}
-  const id=audioId(clean);
-  if(AUDIO.has(id)){
-    const a=new Audio("audio/"+id+".mp3"); a.playbackRate=slow?0.75:1; try{a.preservesPitch=true}catch(e){}
-    curAudio=a;
-    try{await a.play();return}catch(e){
-      try{const r=await fetch("audio/"+id+".mp3");const b=await r.blob();const a2=new Audio(URL.createObjectURL(b));a2.playbackRate=slow?0.75:1;curAudio=a2;await a2.play();return}catch(e2){}
-    }
-  }
-  if(swVoice){try{const u=new SpeechSynthesisUtterance(clean);u.voice=swVoice;u.lang=swVoice.lang;u.rate=slow?0.72:0.95;speechSynthesis.speak(u);return}catch(e){}}
-  audioFallback(clean);
+  Voices.play(clean,learner.voice,slow,null,null,()=>audioFallback(clean));
 }
 function audioFallback(text){
   const url="https://translate.google.com/?sl=sw&tl=en&op=translate&text="+encodeURIComponent(text.slice(0,4000));
   $("#overlay").innerHTML=`<div class="sheet-bg" data-act="closeSheet"><div class="sheet" role="dialog" aria-label="Sikiliza" data-stop="1">
     <div class="row" style="justify-content:space-between"><b style="font-family:var(--display);font-size:1.2rem">Sikiliza kwa Google Translate</b><button class="btn sm ghost" data-act="closeSheet">Funga</button></div>
-    <p class="small muted">Programu ya Claude kwenye simu hii haina sauti. Fungua maandishi haya kwenye Google Translate, kisha gusa alama ya spika.</p>
+    <p class="small muted">Sauti ya Kiswahili haipatikani kwenye kifaa hiki. Fungua maandishi haya kwenye Google Translate, kisha gusa alama ya spika.</p>
     <p style="font-size:1.05rem">${esc(text)}</p>
     <a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener">Fungua na usikilize</a>
-    <p class="small muted">Kwa sauti na maikrofoni ndani ya ukurasa huu, fungua kiungo cha ukurasa kwenye Chrome.</p>
   </div></div>`;
 }
 let micTarget=null, micBtnKey=null, micBase="";
@@ -555,34 +514,19 @@ const corrHTML = c=>!c||!(c.kosa||c.sahihi)?"":`<div class="corr">${c.sahihi?`<d
 function stressHTML(s){return esc(s).replace(/\[([^\]]+)\]/g,'<span class="st">$1</span>')}
 
 /* ================= HOME ================= */
-const SIKU=["Jumapili","Jumatatu","Jumanne","Jumatano","Alhamisi","Ijumaa","Jumamosi"];
-const MWEZI=["Januari","Februari","Machi","Aprili","Mei","Juni","Julai","Agosti","Septemba","Oktoba","Novemba","Desemba"];
-const NAMBA=["","moja","mbili","tatu","nne","tano","sita","saba","nane","tisa","kumi","kumi na moja","kumi na mbili"];
-function swTime(d){const h=d.getHours(),m=d.getMinutes();let s=((h-6)%12+12)%12;if(s===0)s=12;const part=h>=5&&h<12?"asubuhi":h>=12&&h<16?"mchana":h>=16&&h<19?"jioni":"usiku";return `saa ${NAMBA[s]}${m>=30?" na nusu":""} ${part}`}
-function viewHome(){
-  const c=counts(), d=new Date(), mt=METHALI[Math.floor(Date.now()/DAY)%METHALI.length];
+function viewStats(){
+  const c=counts(), mt=METHALI[Math.floor(Date.now()/DAY)%METHALI.length];
   const max=Math.max(1,...c.box);
   const labels=["Mapya","1","2","3","4","5"];
   const errs=Object.keys(ERR).map(k=>{const e=S.errors[k]||{hit:0,miss:0};const tot=e.hit+e.miss;return {k,label:ERR[k],tot,miss:e.miss,acc:tot?Math.round(100*e.hit/tot):null}});
   return `
-  <header class="top">
-    <p class="eyebrow">${SIKU[d.getDay()]}, ${d.getDate()} ${MWEZI[d.getMonth()]} · ${swTime(d)}</p>
-    <h1 style="margin-top:6px">Habari, Kevin.</h1>
-    <p class="lead">${c.session?`Kadi <b>${c.session}</b> zinakusubiri leo.`:"Umemaliza marudio ya leo. Hongera!"}</p>
-  </header>
+  <header class="top"><h1>Maendeleo ya kadi</h1></header>
   <div class="tiles">
     <div class="tile"><b>${c.session}</b><span>Za leo</span></div>
-    <div class="tile"><b>${S.streak.count||0}</b><span>Siku mfululizo</span></div>
+    <div class="tile"><b>${c.due}</b><span>Za kurudia</span></div>
     <div class="tile"><b>${c.mastered}</b><span>Umeyajua</span></div>
   </div>
-  <div class="stack">
-    <button class="btn primary big" data-act="go" data-tab="kumbuka">${I.cards}Anza marudio</button>
-    <div class="row" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      <button class="btn" data-act="go" data-tab="soma">${I.book}Soma</button>
-      <button class="btn" data-act="go" data-tab="ongea">${I.talk}Ongea</button>
-    </div>
-  </div>
-  ${SCENES[0].pending&&!S.reads.kikaoDone?`<div class="card sun" style="margin-top:14px"><p class="small"><b>Haikukamilika:</b> roleplay ya ofisini kutoka somo lililopita, <i>Kuahirisha kikao</i>.</p><button class="btn sm" style="margin-top:8px" data-act="openScene" data-id="kikao">Endelea sasa</button></div>`:""}
+  <button class="btn primary big" data-act="go" data-tab="kumbuka">${I.cards}Anza marudio</button>
   <h3>Masanduku ya kumbukumbu</h3>
   <div class="card">
     <div class="boxes" role="img" aria-label="Idadi ya maneno kwa kila sanduku">
@@ -863,15 +807,7 @@ function addWord(w,m,ex){
 }
 
 /* ================= RENDER & NAV ================= */
-const TABS=[["nyumbani","Nyumbani","home"],["kumbuka","Kumbuka","cards"],["soma","Soma","book"],["ongea","Ongea","talk"]];
-function render(){
-  const v={nyumbani:viewHome,kumbuka:viewRecall,soma:viewRead,ongea:viewSpeak}[U.tab]();
-  $("#view").innerHTML=v;
-  $("#nav").innerHTML=TABS.map(([k,l,ic])=>`<button data-act="go" data-tab="${k}" ${U.tab===k?'aria-current="page"':""}>${I[ic]}<span>${l}</span></button>`).join("");
-  renderSheet();
-}
-function go(tab){U.tab=tab;try{history.replaceState(null,"","#"+tab)}catch(e){}render();window.scrollTo(0,0)}
-window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h)&&h!==U.tab){U.tab=h;render()}});
+function render(){paint()}
 
 document.addEventListener("input",e=>{if(e.target.id)U.drafts[e.target.id]=e.target.value;if(e.target.id==="genFmt")U.genFmt=e.target.value;if(e.target.id==="genMod")U.genMod=e.target.value});
 document.addEventListener("change",e=>{if(e.target.id==="genFmt")U.genFmt=e.target.value;if(e.target.id==="genMod")U.genMod=e.target.value});
@@ -1015,10 +951,22 @@ async function chatEnd(){
 }
 
 /* ================= INIT ================= */
-(function(){const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))U.tab=h})();
-render();
+$("#panel").addEventListener("close",()=>{
+  Voices.clear();
+  $("#panel").replaceChildren();
+});
+go(location.hash.slice(1),false);
+function updateVoiceLabels(){
+  document.querySelectorAll('.sound').forEach(box=>{
+    const model=Voices.source(box.querySelector('.audio-play').dataset.value,learner.voice);
+    box.querySelector('.model-name').textContent=model.label;
+    box.classList.toggle('missing',model.type==='none');
+  });
+}
+Voices.init().then(updateVoiceLabels);
+window.speechSynthesis?.addEventListener?.('voiceschanged',updateVoiceLabels);
 (async function initCaps(){
-  if(!window.claude||typeof claude.use!=="function") return;
+  if(activeId || !window.claude||typeof claude.use!=="function") return;
   const names=["db","user","dictation","tts","sample"];
   const got=await Promise.all(names.map(n=>claude.use(n).catch(()=>null)));
   [cap.db,cap.user,cap.dict,cap.tts,cap.sample]=got;
@@ -1031,13 +979,13 @@ render();
         const timer=setTimeout(()=>setSync("local"),10000);
         const snap=await ref.get(); clearTimeout(timer);
         cap.ref=ref;
-        if(snap.exists){const data=snap.data();if(data&&data.v){S=Object.assign(defaultState(),JSON.parse(JSON.stringify(data)));try{localStorage.setItem("ksw_state",JSON.stringify(S))}catch(e){}}}
+        if(snap.exists){const data=snap.data();if(data&&data.v){S=Object.assign(defaultState(),JSON.parse(JSON.stringify(data)));try{localStorage.setItem(deckKey,JSON.stringify(S))}catch(e){}}}
         else if(Object.keys(S.cards).length){save()}
         setSync("ok");
       }
     }catch(e){cap.ref=null;setSync("local")}
   }
-  render();
+  if(Object.hasOwn(legacy,U.tab))render();
 })();
 </script>
 </body>

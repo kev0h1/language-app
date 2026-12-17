@@ -8,7 +8,7 @@ Teaching and preservation are one loop: every recording that teaches a child als
 
 ## Status
 
-Idea and specification stage. A working single-language prototype (Kiswahili, adult learner) is in [`prototype/kiswahili-mwalimu`](prototype/kiswahili-mwalimu).
+The [adult Kiswahili prototype](prototype/kiswahili-mwalimu) now has eight illustrated Kenyan stories and adaptive practice. Family accounts, child learning paths, remote recording invitations and cloud archiving are still at the specification stage.
 
 ## Documents
 
@@ -25,11 +25,11 @@ Idea and specification stage. A working single-language prototype (Kiswahili, ad
 
 ## Prototype
 
-`prototype/kiswahili-mwalimu/index.html` is a self-contained web app built during Kiswahili tutoring sessions. It includes:
+Open [the app](prototype/kiswahili-mwalimu/index.html) from a local checkout, keeping its assets together. See the [prototype guide](prototype/kiswahili-mwalimu/README.md) for phone testing, audio, sources and tests.
 
-- spaced-repetition flashcards (Leitner boxes) with typed or spoken answers
-- graded Kenyan reading texts with tap-to-translate and read-aloud scoring
-- shadowing with stress marking and pronunciation scoring
-- AI roleplays and feedback (these need the Claude artifact runtime)
+- **Today** recommends a story based on your plan and what you remember.
+- **Practice** brings back speaking, listening, reading and writing separately. The original flashcards, graded texts and shadowing exercises are still here.
+- **Explore** covers modern life, history and communities, from Nairobi’s matatus to Luo nyatiti music and the Mijikenda Kaya forests.
+- **Progress** shows what is ready for review and what you recalled over time.
 
-Audio clips are not committed. Regenerate them with `prototype/kiswahili-mwalimu/scripts/gen_swahili_audio_edge.py` (see that folder's README).
+Original dialogue supports local family recordings, optional Kenyan voice packs and Kiswahili device voices. Listening exercises also offer human-read passages from Storybooks Kenya. Cultural notes link to their sources. Content is awaiting community review.

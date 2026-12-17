@@ -1,15 +1,41 @@
-const fs=require('fs');
-const html=fs.readFileSync(process.argv[2],'utf8');
-const js=html.match(/<script>([\s\S]*)<\/script>/)[1];
-const content=js.split('/* ================= STATE')[0].replace(/^const /gm,'var ');
-eval(content);
-const out=new Map();const add=t=>{if(!t)return;const n=speakNorm(t);if(n)out.set(audioId(n),n)};
-DECK.forEach(c=>{ if(c.type==='gap'){add(gapSent(c))} else {add(c.sw);add(introSay(c))} });
-READS.forEach(r=>{add(readText(r));Object.keys(r.gloss).forEach(add)});
-SHADOW.forEach(x=>add(x.s));
-QUICK.forEach(x=>{add(x.q);add(x.model)});
-METHALI.forEach(x=>add(x.m));
-SCENES.forEach(x=>add(x.opener));
-const arr=[...out].map(([id,text])=>({id,text}));
-fs.writeFileSync(process.argv[3],JSON.stringify(arr,null,0));
+// Refresh the phrase list shared by both audio generators. Keep the classic
+// inline lesson deck usable by opening index.html directly from disk.
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const html = fs.readFileSync(process.argv[2],'utf8');
+const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
+const deck = js.split('/* ================= STATE')[0];
+const stories = require('../stories.js');
+const {DECK, READS, SHADOW, QUICK, METHALI, SCENES, speakNorm, audioId,
+  gapSent, introSay, readText} = vm.runInNewContext(deck + `
+  ;({DECK,READS,SHADOW,QUICK,METHALI,SCENES,speakNorm,audioId,gapSent,introSay,readText})
+`, {TextEncoder, window:{}});
+const out = new Map();
+function add(text) {
+  if (!text) return;
+  const clean = speakNorm(text), id = audioId(clean);
+  if (out.has(id) && out.get(id) !== clean) throw Error('Audio ID collision: '+id);
+  if (clean) out.set(id,clean);
+}
+if (!process.argv.includes('--stories')) {
+  DECK.forEach(c => { if (c.type==='gap') add(gapSent(c)); else {add(c.sw); add(introSay(c));} });
+  READS.forEach(r => {add(readText(r)); Object.keys(r.gloss).forEach(add);});
+  SHADOW.forEach(x => add(x.s));
+  QUICK.forEach(x => {add(x.q);add(x.model);});
+  METHALI.forEach(x => add(x.m));
+  SCENES.forEach(x => add(x.opener));
+}
+for (const story of stories) {
+  story.pages.forEach(page => add(page[1]));
+  Object.keys(story.words).forEach(add);
+  add(story.say[1]);
+  add(story.read[0]);
+  add(story.write[1]);
+  add(story.transfer.say[1]);
+  add(story.transfer.write[1]);
+}
+const arr = [...out].map(([id,text])=>({id,text}));
+fs.writeFileSync(path.resolve(process.argv[3]),JSON.stringify(arr));
 console.log(arr.length,'phrases',arr.reduce((a,b)=>a+b.text.length,0),'chars');
