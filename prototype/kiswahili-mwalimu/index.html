@@ -307,6 +307,103 @@ const METHALI = [
 ];
 const FORMATS = ["Ujumbe wa WhatsApp","Habari fupi","Barua pepe ya ofisini","Tangazo","Ujumbe wa M-Pesa","Hadithi fupi"];
 const MODULES = ["Mitaani & Usafiri","Kazi & Ofisini","Afya & Hospitali","Teknolojia & Mitandao","Nyumbani & Familia","Siasa & Habari","Sanaa & Burudani","Biashara & Benki","Sherehe & Mila","Mazingira & Wanyama"];
+/* ================= CONTENT PACK 2 — Kazi & Ofisini (part 2) + Afya & Hospitali ================= */
+ERR.amba = "Amba- (ambaye / ambayo / ambao)";
+DECK.push(
+ {id:"p2_mahojiano",sw:"mahojiano",en:"interview",ex:"Nina mahojiano ya kazi kesho asubuhi.",exEn:"I have a job interview tomorrow morning.",mod:"Kazi",pri:1},
+ {id:"p2_kuajiri",sw:"kuajiri",en:"to employ / hire",ex:"Kampuni inataka kuajiri wahandisi wawili.",exEn:"The company wants to hire two engineers.",mod:"Kazi",pri:1},
+ {id:"p2_kujiuzulu",sw:"kujiuzulu",en:"to resign",ex:"Meneja amejiuzulu baada ya miaka kumi.",exEn:"The manager has resigned after ten years.",mod:"Kazi"},
+ {id:"p2_kufukuzwa",sw:"kufukuzwa kazi",en:"to be fired",ex:"Alifukuzwa kazi kwa kuchelewa kila siku.",exEn:"He was fired for being late every day.",mod:"Kazi"},
+ {id:"p2_mkataba",sw:"mkataba",en:"contract",ex:"Tafadhali soma mkataba kabla ya kutia sahihi.",exEn:"Please read the contract before signing.",mod:"Kazi",pri:1},
+ {id:"p2_sahihi",sw:"kutia sahihi",en:"to sign (formal)",ex:"Tia sahihi hapa, tafadhali.",exEn:"Sign here, please.",mod:"Kazi"},
+ {id:"p2_ankara",sw:"ankara",en:"invoice",ex:"Nimetuma ankara kwa mteja.",exEn:"I've sent the invoice to the client.",mod:"Kazi",pri:1},
+ {id:"p2_mteja",sw:"mteja",en:"client / customer",ex:"Mteja ameridhika na huduma yetu.",exEn:"The client is satisfied with our service.",mod:"Kazi",pri:1},
+ {id:"p2_ratiba",sw:"ratiba",en:"schedule / timetable",ex:"Ratiba ya wiki hii imebadilika.",exEn:"This week's schedule has changed.",mod:"Kazi"},
+ {id:"p2_kukamilisha",sw:"kukamilisha",en:"to complete",ex:"Tumekamilisha mradi kabla ya tarehe ya mwisho.",exEn:"We've completed the project before the deadline.",mod:"Kazi"},
+ {id:"p2_mwenyekiti",sw:"mwenyekiti",en:"chairperson",ex:"Mwenyekiti alifungua kikao saa tatu.",exEn:"The chair opened the meeting at 9 a.m.",mod:"Kazi"},
+ {id:"p2_kupendekeza",sw:"kupendekeza",en:"to propose / suggest",ex:"Napendekeza tuahirishe uamuzi.",exEn:"I propose we postpone the decision.",mod:"Kazi"},
+ {id:"p2_uamuzi",sw:"uamuzi",en:"decision",ex:"Bodi itafanya uamuzi wiki ijayo.",exEn:"The board will make a decision next week.",mod:"Kazi"},
+ {id:"p2_niaba",sw:"kwa niaba ya",en:"on behalf of",ex:"Naandika kwa niaba ya mkurugenzi.",exEn:"I'm writing on behalf of the director.",mod:"Kazi"},
+ {id:"p2_kiambatisho",sw:"kiambatisho",en:"attachment",ex:"Tafadhali angalia kiambatisho.",exEn:"Please see the attachment.",mod:"Kazi"},
+ {id:"p2_natumaini",sw:"natumaini u mzima",en:"I hope you're well (email opener)",ex:"Habari Bi. Achieng, natumaini u mzima.",exEn:"Hello Ms Achieng, I hope you're well.",mod:"Kazi",pri:1},
+ {id:"p2_mwaminifu",sw:"wako mwaminifu",en:"yours faithfully (email sign-off)",ex:"Wako mwaminifu, Kevin.",exEn:"Yours faithfully, Kevin.",mod:"Kazi"},
+ {id:"p2_uzoefu",sw:"uzoefu",en:"experience",ex:"Nina uzoefu wa miaka mitano.",exEn:"I have five years of experience.",mod:"Kazi"},
+ // Afya & Hospitali
+ {id:"p2_dalili",sw:"dalili",en:"symptoms",ex:"Dalili zako zilianza lini?",exEn:"When did your symptoms start?",mod:"Afya",pri:1},
+ {id:"p2_homa",sw:"homa",en:"fever",ex:"Nina homa tangu jana usiku.",exEn:"I've had a fever since last night.",mod:"Afya",pri:1},
+ {id:"p2_kichwa",sw:"kichwa kinauma",en:"(my) head hurts",ex:"Kichwa kinauma sana leo.",exEn:"My head really hurts today.",mod:"Afya",pri:1},
+ {id:"p2_tumbo",sw:"tumbo linauma",en:"(my) stomach hurts",ex:"Tumbo linauma baada ya kula.",exEn:"My stomach hurts after eating.",mod:"Afya"},
+ {id:"p2_kukohoa",sw:"kukohoa",en:"to cough",ex:"Mtoto amekuwa akikohoa usiku mzima.",exEn:"The child has been coughing all night.",mod:"Afya"},
+ {id:"p2_dawa",sw:"dawa",en:"medicine",ex:"Meza dawa hii mara tatu kwa siku.",exEn:"Take this medicine three times a day.",mod:"Afya",pri:1},
+ {id:"p2_kumeza",sw:"kumeza",en:"to swallow / take (a pill)",ex:"Usimeze dawa bila kula.",exEn:"Don't take the medicine without eating.",mod:"Afya"},
+ {id:"p2_dukaladawa",sw:"duka la dawa",en:"pharmacy / chemist",ex:"Duka la dawa liko karibu na hospitali.",exEn:"The pharmacy is near the hospital.",mod:"Afya"},
+ {id:"p2_kuandikia",sw:"kuandikia dawa",en:"to prescribe (medicine to someone)",ex:"Daktari aliniandikia dawa ya kikohozi.",exEn:"The doctor prescribed me cough medicine.",mod:"Afya"},
+ {id:"p2_muuguzi",sw:"muuguzi",en:"nurse",ex:"Muuguzi atakupima joto.",exEn:"The nurse will take your temperature.",mod:"Afya"},
+ {id:"p2_kupima",sw:"kupima",en:"to test / measure",ex:"Tutakupima damu kwanza.",exEn:"We'll do a blood test first.",mod:"Afya"},
+ {id:"p2_mgonjwa",sw:"mgonjwa",en:"patient / sick person",ex:"Mgonjwa anapumzika wodini.",exEn:"The patient is resting on the ward.",mod:"Afya"},
+ {id:"p2_bima",sw:"bima ya afya",en:"health insurance",ex:"Je, una bima ya afya?",exEn:"Do you have health insurance?",mod:"Afya"},
+ {id:"p2_kulazwa",sw:"kulazwa",en:"to be admitted (to hospital)",ex:"Alilazwa hospitalini kwa siku tatu.",exEn:"She was admitted to hospital for three days.",mod:"Afya"},
+ {id:"p2_kupona",sw:"kupona",en:"to recover / get well",ex:"Natumaini utapona haraka.",exEn:"I hope you'll recover quickly.",mod:"Afya"},
+ {id:"p2_pole",sw:"pole",en:"sorry (sympathy)",ex:"Pole kwa ugonjwa, upone haraka!",exEn:"Sorry you're ill, get well soon!",mod:"Afya",pri:1},
+ {id:"p2_mzio",sw:"mzio",en:"allergy",ex:"Nina mzio wa penisilini.",exEn:"I'm allergic to penicillin.",mod:"Afya"},
+ {id:"p2_sindano",sw:"sindano",en:"injection / needle",ex:"Utapewa sindano moja.",exEn:"You'll be given one injection.",mod:"Afya"},
+ {id:"p2_kizunguzungu",sw:"kizunguzungu",en:"dizziness",ex:"Ninahisi kizunguzungu nikisimama.",exEn:"I feel dizzy when I stand up.",mod:"Afya"},
+ // Grammar
+ {id:"p2_g1",type:"gap",prompt:"Mteja ___ alipiga simu jana amerudi. (amba-)",en:"The client who called yesterday has come back.",sw:"ambaye",note:"Amba- takes the class of the noun: mteja (person, M-WA) → ambaye.",tag:"amba",pri:3,mod:"Sarufi"},
+ {id:"p2_g2",type:"gap",prompt:"Barua pepe ___ ulinitumia imefika. (amba-)",en:"The email (that) you sent me has arrived.",sw:"ambayo",note:"Barua pepe is N class (singular) → ambayo.",tag:"amba",pri:3,mod:"Sarufi"},
+ {id:"p2_g3",type:"gap",prompt:"Mradi ___ tunaufanya ni mkubwa. (amba-)",en:"The project (that) we're doing is big.",sw:"ambao",note:"Mradi is M-MI singular → ambao (u- class).",tag:"amba",pri:2,mod:"Sarufi"},
+ {id:"p2_g4",type:"gap",prompt:"(Wewe) ___ mapema, tutaanza kikao. (kufika — 'if' with -ki-)",en:"If you arrive early, we'll start the meeting.",sw:"ukifika",note:"-ki- makes a condition: u + ki + fika = if you arrive.",tag:"ki",pri:2,mod:"Sarufi"},
+ {id:"p2_g5",type:"gap",prompt:"Lazima (sisi) ___ ankara leo. (kutuma)",en:"We must send the invoice today.",sw:"tutume",note:"Lazima + subjunctive: tu + tum + -e.",tag:"lazima",pri:3,mod:"Sarufi"},
+ {id:"p2_g6",type:"gap",prompt:"Daktari amesema (mimi) ___ dawa mara tatu kwa siku. (kumeza)",en:"The doctor said I should take the medicine three times a day.",sw:"nimeze",note:"A reported instruction takes the subjunctive: ni + mez + -e.",tag:"lazima",pri:3,mod:"Sarufi"},
+ {id:"p2_g7",type:"gap",prompt:"Ni lazima (wewe) ___ kwa siku tatu. (kupumzika)",en:"You must rest for three days.",sw:"upumzike",note:"u + pumzik + -e.",tag:"lazima",pri:2,mod:"Sarufi"},
+ {id:"p2_g8",type:"gap",prompt:"Mgonjwa ___ jana usiku. (kulaza — past passive)",en:"The patient was admitted last night.",sw:"alilazwa",note:"a + li + laz + -wa: was admitted.",tag:"passive",pri:2,mod:"Sarufi"}
+);
+ERR.ki = "-ki- (masharti: ukifika)";
+READS.push(
+ {id:"r5",title:"Mwaliko wa mahojiano",format:"email",fmtLabel:"Barua pepe",mod:"Kazi & Ofisini",
+  lines:[{t:"Kwa: Kevin Maingi"},{t:"Kutoka: Bi. Njeri, Rasilimali Watu"},{t:"Kuhusu: Mwaliko wa mahojiano"},{t:"Habari Kevin, natumaini u mzima."},{t:"Tunafurahi kukujulisha kwamba umechaguliwa kwa mahojiano ya nafasi ya mhandisi wa programu."},{t:"Mahojiano yatafanyika Alhamisi, tarehe 10 Desemba, saa nne asubuhi, katika ofisi zetu Westlands."},{t:"Tafadhali thibitisha kama utahudhuria, na ulete nakala ya kitambulisho chako."},{t:"Wako mwaminifu, Njeri"}],
+  gloss:{"mwaliko":"invitation","rasilimali watu":"human resources","kuhusu":"regarding","natumaini":"I hope","u mzima":"you are well","tunafurahi":"we are happy","kukujulisha":"to inform you","umechaguliwa":"you have been selected","mahojiano":"interview","nafasi":"position / vacancy","mhandisi wa programu":"software engineer","yatafanyika":"will take place","saa nne asubuhi":"10 a.m. (Swahili time)","thibitisha":"confirm","utahudhuria":"you will attend","nakala":"copy","kitambulisho":"ID card","wako mwaminifu":"yours faithfully"},
+  gist:{q:"Wazo kuu ni nini?",options:["Kevin ameitwa kwa mahojiano ya kazi","Kevin amepewa kazi tayari","Mahojiano yameahirishwa"]},
+  questions:[{q:"Mahojiano yatafanyika lini?",model:"Alhamisi, tarehe 10 Desemba, saa nne asubuhi."},{q:"Kevin anatakiwa kuleta nini?",model:"Nakala ya kitambulisho chake."}],
+  respond:"Mjibu Bi. Njeri ukithibitisha kwamba utahudhuria."},
+ {id:"r6",title:"Ujumbe kutoka kwa Wanjiku",format:"chat",fmtLabel:"WhatsApp",mod:"Afya & Hospitali",
+  lines:[{who:"Wanjiku",t:"Kevin, mama hajisikii vizuri tangu jana. Ana homa na kichwa kinamuuma sana."},{who:"Wanjiku",t:"Nimempeleka kliniki asubuhi hii. Daktari amesema ana malaria, lakini si kali."},{who:"Wanjiku",t:"Ameandikiwa dawa za siku tatu, na lazima apumzike nyumbani."},{who:"Wanjiku",t:"Usijali sana. Nitakupigia simu jioni kukueleza anavyoendelea."}],
+  gloss:{"hajisikii vizuri":"isn't feeling well","homa":"fever","kinamuuma":"is hurting him/her","nimempeleka":"I have taken her","kliniki":"clinic","si kali":"not severe","ameandikiwa":"she has been prescribed","apumzike":"(that) she rests — subjunctive after lazima","usijali":"don't worry","nitakupigia simu":"I'll call you","kukueleza":"to explain to you","anavyoendelea":"how she is doing"},
+  gist:{q:"Wazo kuu ni nini?",options:["Mama ni mgonjwa lakini anapata matibabu","Mama amelazwa hospitalini","Wanjiku anaenda kliniki kesho"]},
+  questions:[{q:"Daktari amesema mama ana nini?",model:"Ana malaria, lakini si kali."},{q:"Mama anatakiwa kufanya nini?",model:"Kumeza dawa kwa siku tatu na kupumzika nyumbani."}],
+  respond:"Mjibu Wanjiku: onyesha huruma na uulize swali moja."},
+ {id:"r7",title:"Kliniki ya Afya Bora",format:"notice",fmtLabel:"Tangazo",mod:"Afya & Hospitali",
+  lines:[{t:"KLINIKI YA AFYA BORA"},{t:"Saa za kazi: Jumatatu hadi Ijumaa, saa mbili asubuhi hadi saa kumi na mbili jioni."},{t:"Huduma: kupima damu, chanjo za watoto, na ushauri wa lishe."},{t:"Wagonjwa wenye bima ya afya wanaombwa kuleta kadi zao."},{t:"Kwa dharura, piga simu wakati wowote."}],
+  gloss:{"saa za kazi":"opening hours","saa mbili asubuhi":"8 a.m. (Swahili time)","kumi na mbili":"twelve — saa kumi na mbili jioni = 6 p.m.","huduma":"services","kupima damu":"blood tests","chanjo":"vaccinations","ushauri":"advice","lishe":"nutrition","wagonjwa":"patients","bima ya afya":"health insurance","wanaombwa":"are requested","dharura":"emergency","wakati wowote":"any time"},
+  gist:{q:"Wazo kuu ni nini?",options:["Taarifa kuhusu huduma na saa za kliniki","Kliniki itafungwa wiki ijayo","Chanjo ni bure kwa wote"]},
+  questions:[{q:"Kliniki inafunguliwa saa ngapi asubuhi?",model:"Saa mbili asubuhi."},{q:"Wagonjwa wenye bima wanaombwa kufanya nini?",model:"Kuleta kadi zao za bima."}],
+  respond:"Andika ujumbe mfupi kwa kliniki ukiomba miadi."}
+);
+SHADOW.push(
+ {s:"Natuma[i]ni u m[zi]ma.",en:"I hope you're well.",tip:"In natumaini, a and i are separate beats: na-tu-ma-I-ni."},
+ {s:"[Ni]na mahoji[a]no ya [ka]zi [ke]sho.",en:"I have a job interview tomorrow.",tip:"ji-a are two syllables: ma-ho-ji-A-no. Don't blur them into 'jya'."},
+ {s:"[Ki]chwa kina[u]ma [sa]na.",en:"My head really hurts.",tip:"ki-na-U-ma: the u carries the stress, and every vowel is said."},
+ {s:"[Me]za [da]wa [hi]i [ma]ra [ta]tu kwa [si]ku.",en:"Take this medicine three times a day.",tip:"hii has two i's: HI-i, not a short 'hee'."},
+ {s:"[Po]le [sa]na, u[po]ne ha[ra]ka!",en:"So sorry, get well soon!",tip:"upone is a subjunctive wish: 'may you recover'."},
+ {s:"Napende[ke]za tuahi[ri]she ua[mu]zi.",en:"I propose we postpone the decision.",tip:"Another subjunctive: tuahirishe ends in -e after napendekeza."}
+);
+QUICK.push(
+ {q:"Jitambulishe kwenye mahojiano ya kazi.",en:"Introduce yourself in a job interview.",model:"Habari, jina langu ni Kevin. Mimi ni mhandisi wa programu na nina uzoefu wa miaka kadhaa katika sekta ya fedha. Napenda kutatua matatizo kwa kutumia teknolojia."},
+ {q:"Mweleze daktari dalili zako.",en:"Describe your symptoms to the doctor.",model:"Daktari, nimekuwa na homa tangu juzi, na kichwa kinauma sana. Pia ninahisi kizunguzungu nikisimama."},
+ {q:"Anza barua pepe rasmi kwa mteja kuhusu ankara.",en:"Start a formal email to a client about an invoice.",model:"Habari Bw. Otieno, natumaini u mzima. Naandika kuhusu ankara ya mwezi uliopita, ambayo nimeiambatisha kwenye barua pepe hii."},
+ {q:"Mpe pole rafiki aliyelazwa hospitalini.",en:"Comfort a friend who has been admitted to hospital.",model:"Pole sana rafiki yangu. Nimesikia kwamba ulilazwa jana. Upone haraka, na ukihitaji chochote, niambie."}
+);
+SCENES.push(
+ {id:"mahojiano",title:"Mahojiano ya kazi",mod:"Kazi & Ofisini",role:"Bi. Njeri, an HR manager at a Nairobi fintech company conducting a job interview",learner:"a software engineer interviewing for a role",setup:"A job interview in an office in Westlands, Nairobi.",opener:"Karibu Kevin, keti. Asante kwa kuja. Hebu tuanze: tueleze kidogo kuhusu wewe na uzoefu wako.",goal:"Jitambulishe, eleza uzoefu wako na uulize swali moja kuhusu kazi."},
+ {id:"dawa",title:"Duka la dawa",mod:"Afya & Hospitali",role:"a helpful pharmacist at a chemist in Nairobi CBD",learner:"a customer with a cough and sore throat who wants medicine and asks how to take it",setup:"A pharmacy (chemist) counter in Nairobi.",opener:"Karibu! Nikusaidie na nini leo?",goal:"Eleza dalili zako, nunua dawa na uelewe jinsi ya kuitumia."}
+);
+METHALI.push(
+ {m:"Kinga ni bora kuliko tiba.",en:"Prevention is better than cure.",mean:"Look after your health before problems start."},
+ {m:"Afya ni bora kuliko mali.",en:"Health is better than wealth.",mean:"No amount of money matters more than being well."},
+ {m:"Kazi mbi si mchezo mwema.",en:"Bad work is not good play.",mean:"Even an unpleasant job is better than idleness."},
+ {m:"Mchumia juani hulia kivulini.",en:"Who earns in the sun eats in the shade.",mean:"Work hard now and you'll enjoy the rewards later."}
+);
+
 const LEARNER = "The learner is Kevin, an intermediate English-speaking learner of Kenyan Kiswahili Sanifu (Nairobi context). Known recurring errors: forgetting the subjunctive -e after lazima/inabidi (tumaliza instead of tumalize), mixing tenses in past narration, demonstrative word order (hiyo barua pepe instead of barua pepe hiyo), English words slipping in. Input may come from speech-to-text, so ignore missing punctuation, capitalisation and apostrophes.";
 
 /* Text helpers shared with the audio generator: these build the exact strings that get spoken. */
