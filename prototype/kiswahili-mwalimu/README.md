@@ -1,10 +1,24 @@
 # Mizizi · Kiswahili for adults
 
-Open [index.html](index.html) with the adjacent JS, CSS, artwork and fonts in place. There are no packages to install for the app. For microphone testing, serve this directory on localhost or HTTPS. From this folder, run `python3 -m http.server 8000 --bind 127.0.0.1` and visit [the local app](http://127.0.0.1:8000/).
+## Run the narrated edition
+
+For the private adult prototype, start in this directory with Node.js, Python 3.10+ and internet access. Generate the audio once on the build machine.
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install edge-tts==7.4.2
+python3 scripts/narrate.py audio --build build-ke
+python3 -m http.server 8000 --bind 127.0.0.1 --directory build-ke
+```
+
+Open [the local app](http://127.0.0.1:8000/). For mobile, serve the contents of `build-ke` over HTTPS. Use a new output folder on each build. The generator can resume using the same `audio` directory. Add `--include-deck` to the generator to include the older study tools.
+
+The default build embeds all 11 illustrations, fonts, code and 124 Kiswahili clips in the page. The 25 illustrated scenes include word timings. A phone can play them without a system voice or a follow-up request. The optional classic deck loads additional MP3s on demand. The source [index.html](index.html) can also be opened with the adjacent assets for development. It needs a device voice or a saved note for speech until a pack is built. Audio and generated builds stay out of Git.
 
 ## A first visit
 
-1. Start **Matatu to town**. Follow Juma from the stage to the market. Tap a marked word to hear it when a voice is available, or save it to the original flashcard deck.
+1. Start **Matatu to town**. Select **Play whole story** to follow Juma from the stage to the market. Use **Listen** or **0.75×** to hear one line. Tap an underlined word to hear it or save it to the flashcard deck.
 2. Read the note about Nairobi matatu art. Practise listening, speaking, reading and writing. Use **Read instead** when audio is unavailable. Transcript use leaves listening progress unchanged.
 3. Mark a speaking attempt **Needs practice**. Check **Progress** for the next review. **Today** recommends a different story once you finish.
 4. Try **My plan** with Immersion, Speaking and History. With no prior progress this recommends the Fort Jesus story in Mombasa. You can always pick any story in **Explore**.
@@ -20,29 +34,18 @@ Each story has a separate memory record for each skill. After an error or hint t
 
 ## Audio and privacy
 
-- For original lines, playback prefers a saved family recording, a packaged clip, then a Kiswahili system voice. Automatic selection prefers `sw-KE`. Where these are absent, the app offers recording and an explicit link to Google Translate. Device voices may use the device provider's online service.
-- **Listening** includes eight separate narrated excerpts. [listening.js](listening.js) records the work, author, translator, reader, page, source MP3 and per-story Creative Commons licence. The app streams the unmodified recordings from [Global Storybooks](https://globalstorybooks.net/) only on request. The player links to the relevant [Storybooks Kenya](https://global-asp.github.io/storybooks-kenya/stories/sw/) page and licence. These passages are separate from Juma’s and the other original stories’ dialogue.
-- Speaking practice takes stay in memory. The app drops the take when leaving the exercise. An adult can explicitly save a model line in IndexedDB after confirming permission. Use **Kiswahili → Saved recordings** to replay or remove it. Recordings are shared by profiles on this browser. There is no upload or cross-device family archive. Browser storage can be cleared and is not an account or a privacy boundary.
-- The legacy reader, shadowing drills, spaced cards and proverbs are in **Practice** and **Progress**. Generated lessons, AI roleplay and optional legacy sync require the original `window.claude` runtime. Story records are local.
+- **Listening** uses the exact scene indexed by `story.listen[0]`. Replaying a saved session from a previous version also uses the current story. Choices unlock after playback ends or when the learner chooses **Read instead**.
+- [narrate.py](scripts/narrate.py) sends only the fixed course text to the speech service at build time. It uses Microsoft’s synthetic Kenyan Kiswahili voices Rafiki and Zuri through the unofficial `edge-tts` client for the private prototype. Use a licensed speech provider for production and reviewed human voices for children’s stories and community languages.
+- Playback tries a saved note for the same line, course audio, then a Kiswahili device voice. The default device preference is `sw-KE`. Device voices may use a network connection. Highlighting uses the timestamps of the packaged voice only.
+- **Voice note** lets an adult record after confirming permission. **Choose audio** opens a local audio file, including a note from a phone recorder. Use up to 30 seconds and 8 MB. File support depends on the browser. **Recording help** offers phone capture and a link to the same line for Chrome or Safari if the embedded browser blocks recording or file selection.
+- Preview a take before saving. A saved note overrides the line’s narration for all profiles in this browser. **Kiswahili → Saved recordings** lets you play or remove notes. IndexedDB stays local to this browser and origin. Clearing site data deletes saved notes. There is no voice upload, cross-device sync or private boundary between profiles. Speaking exercise takes are temporary.
+- The legacy reading room, shadowing drills, spaced cards and proverbs are in **Practice** and **Progress**. Generated lessons, AI roleplay and optional legacy sync require the original `window.claude` runtime.
 
-## Prepare an optional Kenyan voice pack
+## Rebuild with other voices
 
-MP3s are excluded from Git. To prepare a local build with the existing generators, start in this directory. The checked-in phrase list covers the original study tools and the new scenes. Regenerate the list after content edits.
+Run `node scripts/extract.js index.html scripts/phrases.json` after content changes. The regular list contains all 445 prompts. Add `--stories` and write to a separate file for just the story prompts.
 
-```bash
-node scripts/extract.js index.html scripts/phrases.json
-python3 -m venv .venv
-. .venv/bin/activate
-python3 -m pip install edge-tts
-cd scripts
-python3 gen_swahili_audio_edge.py --sample
-VOICE=sw-KE-ZuriNeural python3 gen_swahili_audio_edge.py
-python3 voice_pack.py audio ../build-zuri
-```
-
-Open the new build’s index file or host the whole output directory. The packer validates IDs and clip presence, copies the runtime assets and injects the matching manifest into the copy. Use a new output directory each time. Add `--stories` to the extraction command for a smaller recording run and regenerate the full list before committing. Human excerpts are kept separate.
-
-The Edge generator is unofficial and intended for personal prototyping. `sw-KE-RafikiNeural` is another option. Run a different speaker in a clean working directory to avoid mixing cached voices. For Google Cloud, use the existing `gen_swahili_audio.py --voices` and `--sample` options with an authorised project, then run the generator and packer. Google usage may incur charges. Keep credentials outside the app and Git. Use reviewed human recordings for children’s content and community languages.
+The existing single-voice or Google Cloud generators can still produce an `audio/manifest.json` and matching MP3s. Use `python3 scripts/voice_pack.py audio build-other --embed` to package a complete set. Omit `--embed` for a partial pack with separate asset files. Keep provider credentials out of the app and Git.
 
 ## Checks
 

@@ -140,7 +140,7 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 <div id="overlay"></div>
 <dialog id="panel" aria-labelledby="modal-title"></dialog>
 <script src="stories.js"></script>
-<script src="listening.js"></script>
+<script src="recording.js"></script>
 <script src="learning.js"></script>
 <script src="icons.js"></script>
 <script src="voices.js"></script>
@@ -470,12 +470,10 @@ function say(text, slow){
   Voices.play(clean,learner.voice,slow,null,null,()=>audioFallback(clean));
 }
 function audioFallback(text){
-  const url="https://translate.google.com/?sl=sw&tl=en&op=translate&text="+encodeURIComponent(text.slice(0,4000));
   $("#overlay").innerHTML=`<div class="sheet-bg" data-act="closeSheet"><div class="sheet" role="dialog" aria-label="Sikiliza" data-stop="1">
-    <div class="row" style="justify-content:space-between"><b style="font-family:var(--display);font-size:1.2rem">Sikiliza kwa Google Translate</b><button class="btn sm ghost" data-act="closeSheet">Funga</button></div>
-    <p class="small muted">Sauti ya Kiswahili haipatikani kwenye kifaa hiki. Fungua maandishi haya kwenye Google Translate, kisha gusa alama ya spika.</p>
-    <p style="font-size:1.05rem">${esc(text)}</p>
-    <a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener">Fungua na usikilize</a>
+    <div class="row" style="justify-content:space-between"><b>Sikiliza</b><button class="btn sm ghost" data-act="closeSheet">Funga</button></div>
+    <p class="small muted">Sauti ya sentensi hii haipatikani kwa sasa. Jaribu tena.</p>
+    <p>${esc(text)}</p>
   </div></div>`;
 }
 let micTarget=null, micBtnKey=null, micBase="";
@@ -507,7 +505,7 @@ const I = {
  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5a2 2 0 0 1 2-2h6v18H5a2 2 0 0 1-2-2z"/><path d="M21 5a2 2 0 0 0-2-2h-6v18h6a2 2 0 0 0 2-2z"/></svg>',
  talk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>'
 };
-const listenBtns = (text,label)=>`<button class="btn sm" data-act="say" data-t="${esc(text)}">${I.speak}${label||"Sikiliza"}</button><button class="btn sm ghost" data-act="saySlow" data-t="${esc(text)}" aria-label="Sikiliza polepole">0.7×</button>`;
+const listenBtns = (text,label)=>`<button class="btn sm" data-act="say" data-t="${esc(text)}">${I.speak}${label||"Sikiliza"}</button><button class="btn sm ghost" data-act="saySlow" data-t="${esc(text)}" aria-label="Sikiliza polepole">0.75×</button>`;
 const micBtn = id=>`<button class="btn iconbtn mic" data-act="mic" data-target="${id}" aria-label="Ongea (maikrofoni)">${I.mic}</button>`;
 const ta = (id,ph,rows)=>`<textarea id="${id}" rows="${rows||2}" placeholder="${esc(ph||"Andika au ongea…")}" autocomplete="off" autocapitalize="off" spellcheck="false">${esc(U.drafts[id]||"")}</textarea>`;
 const corrHTML = c=>!c||!(c.kosa||c.sahihi)?"":`<div class="corr">${c.sahihi?`<div><span class="k">Sahihi:</span> ${esc(c.sahihi)}</div>`:""}${c.kosa?`<div><span class="k">Kosa:</span> <s>${esc(c.kosa)}</s></div>`:""}${c.maelezo?`<div><span class="k">Maelezo:</span> ${esc(c.maelezo)}</div>`:""}</div>`;
@@ -963,7 +961,7 @@ function updateVoiceLabels(){
     box.classList.toggle('missing',model.type==='none');
   });
 }
-Voices.init().then(updateVoiceLabels);
+Voices.init().then(()=>{ updateVoiceLabels(); openVoiceLink(); });
 window.speechSynthesis?.addEventListener?.('voiceschanged',updateVoiceLabels);
 (async function initCaps(){
   if(activeId || !window.claude||typeof claude.use!=="function") return;

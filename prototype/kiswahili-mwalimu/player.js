@@ -18,19 +18,36 @@ function startSession(kind, id, replace=false) {
 function fullText(text, words) {
   return text.split(/(\p{L}+)/u).map(part=>{
     const word = part.toLowerCase();
-    return Object.hasOwn(words,word) ? `<button class="term" data-do="term" data-value="${esc(word)}">${esc(part)}</button>` : esc(part);
+    if (!/^\p{L}+$/u.test(part)) return esc(part);
+    return Object.hasOwn(words,word) ? `<button data-word class="term" data-do="term" data-value="${esc(word)}">${esc(part)}</button>` : `<span data-word>${esc(part)}</span>`;
   }).join('');
 }
 function speechTools(text, listening=false) {
   const t = esc(text);
   const source = Voices.source(text,learner.voice);
   return `<div class="sound ${source.type==='none'?'missing':''}"><div class="controls">
-    <button class="audio-play" data-do="play" data-value="${t}">${icon('voice')} ${listening?'Play clip':'Listen'}</button>
-    <button class="slow" data-do="slow" data-value="${t}" aria-label="Listen slowly">0.75×</button>
-    <button class="round" data-do="model" data-value="${t}" aria-label="Record a familiar voice" title="Record a familiar voice">${icon('speak')}<span>Record line</span></button>
-    <a class="external-audio" target="_blank" rel="noopener noreferrer" href="https://translate.google.com/?sl=sw&amp;tl=en&amp;op=translate&amp;text=${encodeURIComponent(text)}">Google Translate ↗</a></div>
-    <small class="model-name">${esc(source.label)}</small>
+    <button class="audio-play" data-do="play" data-value="${t}" aria-pressed="false">${icon('voice')} <span>${listening?'Play line':'Listen'}</span><span>Stop</span></button>
+    <button class="slow" data-do="slow" data-value="${t}" aria-label="Listen slowly" aria-pressed="false">0.75×</button>
+    ${listening?'':`<button class="note-button" data-do="model" data-value="${t}">${icon('speak')} Voice note</button>`}
+    </div><small class="model-name">${esc(source.label)}</small>
     <p class="audio-error" role="status"></p></div>`;
+}
+function storyControl(page, total) {
+  return `<button class="link story-play" data-do="play-story" aria-pressed="false" ${page===total-1?'hidden data-last-scene':''}>
+    ${icon('listen')}<span>${page?'Play from here':'Play whole story'}</span><span>Stop story</span></button>`;
+}
+function playStory(button) {
+  if (button.classList.contains('playing')) return Voices.stop();
+  const session = learner.session;
+  const story = byId(session.id);
+  const text = story.pages[session.page][1];
+  button.hidden = false;
+  Voices.play(text,learner.voice,false,button,()=>{
+    if (session.page === story.pages.length-1) return;
+    session.page++;
+    refreshStep();
+    playStory($('.story-play'));
+  },()=>{ $('.audio-error').textContent='Playback stopped here. Tap Listen to try this line again.'; });
 }
 function scene(story, page) {
   const [speaker,text,en] = story.pages[page];
@@ -40,7 +57,7 @@ function scene(story, page) {
     <p class="line-sw" lang="sw">${fullText(text,story.words)}</p>
     ${guided?`<p class="translation">${en}</p>`:`<details class="translation"><summary>Show translation</summary>${en}</details>`}
     ${speechTools(text)}
-    ${page===0?`<button class="link companion" data-do="companion" data-value="${story.id}">${icon('listen')} Hear a related story excerpt</button>`:''}
+    ${storyControl(page, story.pages.length)}
     ${page===0?'<p class="small muted">Tap an underlined word to hear it or save it to your flashcards.</p>':''}
     <div class="player-actions">
       ${page?`<button class="round" aria-label="Previous scene" data-do="previous">${icon('back')}</button>`:''}
@@ -56,14 +73,7 @@ function note(story) {
 }
 function question(task,story) {
   if (task.skill==='read') return story.read;
-  return task.excerpt ? EXCERPTS[story.id].q : [story.pages[story.listen[0]][1], ...story.listen.slice(1)];
-}
-function credit(story) {
-  const clip = EXCERPTS[story.id];
-  return `<details class="credit"><summary>Storybooks Kenya · ${esc(clip.name)}</summary>
-    <p>From <a href="https://global-asp.github.io/storybooks-kenya/stories/sw/${clip.id}/#text${clip.page}" target="_blank" rel="noopener noreferrer">African Storybook via Storybooks Kenya ↗</a>.
-    Written by ${esc(clip.author)}, translated by ${esc(clip.translator)}, read by ${esc(clip.reader)}.
-    Unmodified excerpt · <a href="${clip.lic}" target="_blank" rel="noopener noreferrer">CC BY ${clip.lic.split('/').at(-2)}</a>.</p></details>`;
+  return [story.pages[story.listen[0]][1], ...story.listen.slice(1)];
 }
 function options(task, story) {
   const q = question(task,story);
@@ -71,13 +81,11 @@ function options(task, story) {
   const options = shuffle(q.slice(2));
   return `<h2>${q[1]}</h2>
     ${listen?`${speechTools(q[0],true)}
-      ${task.excerpt?credit(story):''}
-      <div class="switch-clip"><button class="link" data-do="transcript">Read instead</button>
-        <button class="link" data-do="switch">${task.excerpt?'Use scene dialogue':'Try a narrated excerpt'}</button></div>
+      <button class="link" data-do="transcript">Read instead</button>
       <p id="transcript" hidden lang="sw">${esc(q[0])}</p>`:
-      `<p lang="sw" class="line-sw compact">${q[0]}</p>`}
+      `<p lang="sw" class="line-sw compact">${q[0]}</p>${speechTools(q[0])}`}
     <div class="choices">${options.map(opt => `<button class="option" data-do="answer" data-value="${esc(opt)}" ${listen?'disabled':''}>${esc(opt)} ${icon('right')}</button>`).join('')}</div>
-    ${listen?'<p class="small muted" id="listen-status" role="status">Play the clip or read the line to unlock the choices.</p>':''}`;
+    ${listen?'<p class="small muted" id="listen-status" role="status">Listen to the line or read it to unlock the choices.</p>':''}`;
 }
 function writing(task, story) {
   const [cue, sentence, gap, hint] = story.write;
@@ -90,14 +98,32 @@ function writing(task, story) {
       <button class="btn primary">Check answer ${icon('arrow')}</button></div></form>
     <button class="link muted" data-do="reveal">Show me the answer</button>`;
 }
-function micBox() {
-  return `<div class="mic-box"><div class="controls"><button class="btn" data-do="record">${icon('speak')} Record</button>
-    <button class="btn" data-do="stop" hidden>Stop recording</button></div>
-    <div class="play-take"></div><small class="rec-status" role="status">Up to 30 seconds. Your take stays in this browser.</small></div>`;
+function micBox(text) {
+  const reason = Recorder.limitation();
+  const address = location.origin + location.pathname + (text?'#record-'+audioId(text):'#practice');
+  const onPhone = `<button class="btn" data-do="capture">${icon('speak')} Phone recorder</button>`;
+  return `<div class="mic-box">
+    <div class="controls mic-actions">
+      ${reason ? onPhone : `<button class="btn" data-do="record">${icon('speak')} Record</button>`}
+      <button class="btn" data-do="stop" hidden>Stop recording</button>
+      <button class="btn" data-do="choose">Choose audio</button>
+    </div>
+    <input type="file" accept="audio/*" capture="user" data-file="capture" aria-label="Open phone recorder" hidden>
+    <input type="file" accept="audio/*,.m4a,.mp3,.ogg,.opus,.wav,.webm,.aac,.3gp,.flac" data-file="choose" aria-label="Choose voice note" hidden>
+    <div class="play-take"></div>
+    <small class="rec-status" role="status">${reason || 'Up to 30 seconds. Audio stays in this browser.'}</small>
+    <details class="mic-help" ${reason?'open':''}><summary>Recording help</summary>
+      <p>Save a short note in your phone’s recorder, then tap <b>Choose audio</b>. Use up to 30 seconds and 8 MB.</p>
+      ${reason?'':onPhone}
+      <p>If this view blocks the mic or file picker, paste this link into Chrome or Safari. Progress and recordings stay in the browser you use.</p>
+      <button class="link" data-do="copy-app">Copy ${text?'line':'app'} link</button>
+      <input class="app-url" type="text" readonly hidden aria-label="App link" value="${esc(address)}">
+    </details>
+  </div>`;
 }
 function immersiveSpeaking(immersive,story) {
   return immersive
-    ? `<h2 lang="sw">${story.cue}</h2><details class="translation"><summary>Show task in English</summary>${story.say[0]}</details>`
+    ? `<h2 lang="sw">${story.cue}</h2>${speechTools(story.cue)}<details class="translation"><summary>Show task in English</summary>${story.say[0]}</details>`
     : `<h2>${story.say[0]}</h2>`;
 }
 function speaking(task, story) {
@@ -117,11 +143,11 @@ function feedback(session, task, story) {
   const skipped = result==='skip';
   const title = {pass:task.skill==='speak'?'You felt confident':'Sahihi! · Correct', miss:'Let’s revisit this', assisted:'With a little help', skip:'Read with support'}[result];
   const line = {listen:question(task,story)[0],read:story.read[0],write:story.write[1],speak:story.say[1]}[task.skill];
-  const tip = {listen:task.excerpt ? question(task,story)[2] : story.pages[story.listen[0]][2],read:story.read[2],write:story.write[3],speak:story.say[2]}[task.skill];
+  const tip = {listen:story.pages[story.listen[0]][2],read:story.read[2],write:story.write[3],speak:story.say[2]}[task.skill];
   const next = stateWhen(learner.memory[Learning.key(task)]?.due);
   return `<div role="status"><h2>${title}</h2>
     ${given && result==='miss'?`<p class="muted">Your answer · ${esc(given)}</p>`:''}
-    <p class="line-sw compact" lang="sw">${line}</p><p>${tip}</p>${task.excerpt ? credit(story) : ''}
+    <p class="line-sw compact" lang="sw">${line}</p><p>${tip}</p>
     ${speechTools(line)}<p class="muted small">${skipped?'This counted as reading support. Listening progress is unchanged.':`Next review · ${next}`}</p></div>
     ${example?'<p class="muted small">This is one model answer. Other phrasings may work.</p>':''}
     <div class="player-actions"><button class="btn primary" data-do="next-task">${session.index===session.tasks.length-1?'See recap':'Continue'} ${icon('arrow')}</button></div>`;
@@ -138,11 +164,6 @@ function exercise(session, task, story) {
   if (session.feedback) return heading + feedback(session,task,story);
   if (task.skill==='speak') return heading + speaking(task,story);
   if (task.skill==='write') return heading + writing(task,story);
-  if (task.skill==='listen' && task.excerpt===undefined) {
-    const model = Voices.source(story.pages[story.listen[0]][1],learner.voice);
-    task.excerpt = model.type==='none' || (session.kind==='listen' && model.type!=='family');
-    persist();
-  }
   return heading + options(task,story);
 }
 function recap(session, story) {
@@ -166,7 +187,7 @@ function player() {
   const step = inStory?a.page:pages+a.index;
   const total = pages+a.tasks.length;
   const image = (inStory && main.pages[a.page]?.[3]) || story.id;
-  const art = `<img src="art/${image}.webp" class="scene-image art-${image}" alt="">`;
+  const art = artwork(image,'scene-image');
   let content;
   if (inStory) content = a.page===pages-1 ? note(main) : scene(main,a.page);
   else if (task) content = exercise(a,task,Learning.material(story,task));
@@ -226,27 +247,15 @@ function playerClick(cmd, value, el) {
     case 'finish': learner.session=null; persist(); go(value); break;
     case 'previous': a.page--; refreshStep(); break;
     case 'forward': a.page++; refreshStep(); break;
-    case 'companion': {
-      const s = byId(value), clip = EXCERPTS[value];
-      modal('Related listening',`<p class="muted">A passage from another story, read by ${esc(clip.reader)}.</p>
-        <p lang="sw" class="line-sw compact">${esc(clip.q[0])}</p>
-        ${speechTools(clip.q[0])}${credit(s)}`);
-      $('#panel .audio-play').click();
-      break;
-    }
+    case 'play-story': playStory(el); break;
     case 'term': {
+      Voices.stop();
       const story = byId(a.id);
       const line = story.pages[a.page][1];
       const meaning = story.words[value];
       modal(esc(value),`<p>${esc(meaning)}</p>${speechTools(value)}
         <button class="btn primary" data-do="save-word">Add to flashcards</button>`);
       $('[data-do="save-word"]').onclick = () => { $('#panel').close(); addWord(value,meaning,line); };
-      break;
-    }
-    case 'switch': {
-      const task = a.tasks[a.index];
-      task.excerpt = !task.excerpt;
-      refreshStep();
       break;
     }
     case 'transcript':
@@ -278,109 +287,181 @@ function playerClick(cmd, value, el) {
 function voiceSettings() {
   const available = Voices.available();
   modal('Kiswahili voices',`<div class="stack">
-    <p>Record a familiar voice for any line. Mizizi plays it first, followed by any installed course audio, then your selected Kiswahili voice.</p>
-    <label>Device voice<select id="voice-select">${selectOptions([['auto','Automatic · prefer Kenya'],...available.map(v=>[v.voiceURI,v.name+' · '+v.lang])],learner.voice)}</select></label>
-    ${available.length?'':'<p class="muted small">No Kiswahili voice detected. Install a Kiswahili speech voice in your device settings or record the lines below. You can read every scene and stream human narration in listening practice.</p>'}
-    <h3>Record story lines</h3>
-    <p class="muted small">Choose a story to record your voice or a relative’s, with permission.</p>
+    ${window.MIZIZI_PACK?.speakers?'<p>Rafiki and Zuri narrate the stories in Kenyan Kiswahili. Both voices are AI-generated. Your saved voice notes take priority.</p>':'<p>Mizizi plays your saved voice first, then course audio or a Kiswahili voice on your device.</p>'}
+    ${available.length?`<label>Fallback device voice<select id="voice-select">${selectOptions([['auto','Automatic · prefer Kenya'],...available.map(v=>[v.voiceURI,v.name+' · '+v.lang])],learner.voice)}</select></label>`:''}
+    <h3>Voice notes</h3>
+    <p class="muted small">Choose a line to record or import a familiar voice.</p>
     <select aria-label="Story to record" id="voice-story">${selectOptions(STORIES.map(s=>[s.id,s.title]),learner.session?.id || 'matatu')}</select>
     <div id="voice-lines"></div>
     ${Voices.stored().length?`<details><summary>Saved recordings (${Voices.stored().length})</summary>${Voices.stored().map(text=>lineButton(text)).join('')}</details>`:''}
     </div>`);
   const select = $('#voice-select');
-  select.onchange = () => {learner.voice=select.value; persist();};
+  if (select) select.onchange = () => {learner.voice=select.value; persist();};
   const story = $('#voice-story');
   story.onchange = () => {
     const s = byId(story.value);
-    $('#voice-lines').innerHTML = [...new Set([...s.pages.map(p=>p[1]),s.say[1],s.read[0],s.write[1],s.transfer.say[1],s.transfer.write[1]])].map(lineButton).join('');
+    $('#voice-lines').innerHTML = [...new Set([...s.pages.map(p=>p[1]),s.say[1],s.read[0],s.write[1],s.transfer.say[1],s.transfer.write[1],s.transfer.cue])].filter(Boolean).map(lineButton).join('');
   };
   story.onchange();
 }
 function lineButton(line) {
   return `<button class="voice-line" data-do="model" data-value="${esc(line)}" lang="sw">${icon(Voices.has(line)?'check':'speak')} ${esc(line)}</button>`;
 }
+function openVoiceLink() {
+  const id = location.hash.match(/^#record-([a-f0-9]{8})$/)?.[1];
+  if (!id) return;
+  for (const story of STORIES) {
+    const lines = [...story.pages.map(p=>p[1]), ...Object.keys(story.words),
+      story.say[1], story.read[0], story.write[1], story.transfer.say[1],
+      story.transfer.write[1], story.transfer.cue];
+    const line = lines.find(t=>t && audioId(t)===id);
+    if (line) {
+      history.replaceState(null,'','#nyumbani');
+      modelDialog(line,false);
+      break;
+    }
+  }
+}
 function modelDialog(text, back) {
   Voices.clear();
-  modal('A familiar voice',`<div class="stack">
+  modal('Voice note',`<div class="stack voice-editor">
     <p lang="sw" class="line-sw compact">${esc(text)}</p>
-    ${Voices.has(text)?`<div class="controls"><button class="btn" data-do="play" data-value="${esc(text)}">${icon('play')} Listen</button>
-      <button class="link" data-do="delete-model">Remove recording</button></div><p class="audio-error" role="status"></p>`:''}
-    <label class="check"><input type="checkbox" id="consent"> I’m an adult recording my own voice or I have the adult speaker’s permission to save it on this device.</label>
-    ${micBox()}
-    <p class="muted small">Anyone using this browser can play saved recordings. Remove them here or in voice settings.</p>
-    <button class="btn primary" id="store-clip" disabled>${Voices.has(text)?'Replace recording':'Save recording'}</button>
+    <div class="controls">
+      ${Voices.source(text,learner.voice).type==='none'?'':`<button class="link" data-do="play" data-value="${esc(text)}">${icon('voice')} ${Voices.has(text)?'Play saved note':'Hear the line'}</button>`}
+      ${Voices.has(text)?'<button class="link" data-do="delete-model">Remove note</button>':''}
+    </div><p class="audio-error" role="status"></p>
+    <label class="check"><input type="checkbox" id="consent"> I’m an adult using my own voice or have the adult speaker’s permission to save this recording here.</label>
+    ${micBox(text)}
+    <p class="muted small">Saving replaces the narration for this line in this browser. Anyone using it can play or remove your note.</p>
+    <button class="btn primary" id="store-clip" disabled>${Voices.has(text)?'Replace voice note':'Save voice note'}</button>
     ${back?'<button class="link" data-do="voices">Back to voices</button>':''}</div>`);
-  const consent = $('#consent'), saveButton = $('#store-clip'), record = $('#panel [data-do="record"]');
-  record.disabled = true;
+  const consent = $('#consent'), saveButton = $('#store-clip'), box = $('#panel .mic-box');
   consent.onchange = () => {
-    record.disabled = !consent.checked;
-    saveButton.disabled = !consent.checked || !Voices.take();
+    box.querySelectorAll('button:not([data-do="copy-app"]),input[type="file"]').forEach(el=>el.disabled=!consent.checked);
+    saveButton.disabled = !consent.checked || !Recorder.take();
   };
+  consent.onchange();
   const update = async blob => {
+    saveButton.disabled = true;
     try {
       await Voices.save(text,blob);
-      if (back) { Voices.clear(); voiceSettings(); }
-      else $('#panel').close();
+      if (box.isConnected) {
+        if (back) { Voices.clear(); voiceSettings(); }
+        else $('#panel').close();
+      }
       updateVoiceLabels();
-    } catch { $('#panel .rec-status').textContent='Couldn’t save in this browser. Check site storage permissions.'; }
+    } catch {
+      box.querySelector('.rec-status').textContent='Couldn’t update recordings here. Allow site storage in your browser and try again.';
+      consent.onchange();
+    }
   };
-  saveButton.onclick = () => {if (consent.checked && Voices.take()) update(Voices.take());};
+  saveButton.onclick = () => {if (consent.checked && Recorder.take()) update(Recorder.take());};
   const remove = $('#panel [data-do="delete-model"]');
   if (remove) remove.onclick = () => {
     remove.textContent='Confirm removal';
     remove.onclick = () => update(null);
   };
 }
-function startRecording(el) {
-  const box = el.closest('.mic-box');
+function takeInput(box, file) {
+  const root = box.closest('.voice-editor, .script');
   const stop = box.querySelector('[data-do="stop"]');
   const info = box.querySelector('.rec-status');
   const preview = box.querySelector('.play-take');
-  const saveButton = $('#store-clip');
-  if (saveButton) saveButton.disabled=true;
-  el.disabled=true;
-  preview.innerHTML='';
-  info.textContent='Waiting for microphone permission…';
-  function reset() {
-    el.hidden=false; el.disabled=false; stop.hidden=true;
-    const consent = $('#consent');
-    if (consent) consent.disabled=false;
-  }
-  Voices.record(()=>{
-    el.hidden=true;
-    stop.hidden=false;
-    if ($('#consent')) $('#consent').disabled=true;
-    info.textContent='Recording · Stops automatically after 30 seconds';
-  }, url=>{
-    reset();
+  const help = box.querySelector('.mic-help');
+  const consent = root.querySelector('#consent');
+  if (consent && !consent.checked) return;
+  Voices.stop();
+  preview.replaceChildren();
+  help.open = false;
+  const lock = busy => {
+    root.querySelectorAll('button:not([data-do="stop"],[data-do="copy-app"]),#consent').forEach(el=>el.disabled=busy);
+    if (!busy) consent?.onchange();
+    stop.hidden = !busy || !!file;
+    box.querySelector('.mic-actions [data-do="record"]')?.toggleAttribute('hidden',busy);
+  };
+  lock(true);
+  const fail = message => {
+    lock(false);
+    info.textContent=message;
+    help.open=true;
+  };
+  const done = url => {
+    lock(false);
     const audio = document.createElement('audio');
-    audio.controls=true; audio.src=url; audio.onplay=Voices.stop;
+    audio.controls=true;
+    audio.setAttribute('aria-label','Your voice note');
+    audio.onplay=Voices.stop;
+    audio.onerror=()=>{
+      if (!audio.isConnected) return;
+      Recorder.clear();
+      preview.replaceChildren();
+      fail('This browser couldn’t play the note. Choose an M4A, MP3 or WAV file.');
+    };
+    audio.src=url;
     preview.replaceChildren(audio);
-    info.textContent='Play it back or record again.';
-    el.innerHTML=icon('speak')+' Record again';
-    if (saveButton) saveButton.disabled=!$('#consent')?.checked;
-  }, ()=>{
-    reset();
-    info.textContent='Microphone unavailable. Check site permissions or practise aloud.';
-  });
+    info.textContent='Play it back or try another take.';
+  };
+  if (file) {
+    info.textContent='Checking the voice note…';
+    Recorder.importNote(file,done,fail);
+    return;
+  }
+  stop.textContent='Cancel';
+  stop.onclick=()=>{
+    Recorder.clear();
+    lock(false);
+    info.textContent='Recording cancelled. You can also choose an audio file.';
+  };
+  info.textContent='Waiting for microphone permission…';
+  Recorder.record(()=>{
+    stop.textContent='Stop recording';
+    stop.onclick=()=>{
+      stop.hidden=true;
+      info.textContent='Preparing playback…';
+      Recorder.endCapture();
+    };
+    info.textContent='Recording · Stops automatically after 30 seconds';
+  },done,fail);
+}
+document.addEventListener('change',e=>{
+  const input = e.target;
+  if (!input.matches('.mic-box input[type="file"]') || !input.files.length) return;
+  const file = input.files[0];
+  input.value='';
+  takeInput(input.closest('.mic-box'),file);
+});
+async function copyApp(button) {
+  const address = button.parentElement.querySelector('.app-url');
+  try {
+    await navigator.clipboard.writeText(address.value);
+    button.textContent='Copied';
+  } catch {
+    address.hidden=false;
+    address.select();
+    button.textContent='Select and copy this link';
+  }
 }
 function voiceClick(cmd, value, el) {
   switch (cmd) {
     case 'voices': Voices.clear(); voiceSettings(); break;
     case 'model': modelDialog(value,!!$('#voice-story')); break;
-    case 'record': startRecording(el); break;
-    case 'stop': Voices.endCapture(); break;
+    case 'record': takeInput(el.closest('.mic-box')); break;
+    case 'capture': case 'choose': {
+      const box = el.closest('.mic-box');
+      box.querySelector('.mic-help').open=true;
+      box.querySelector('[data-file="'+cmd+'"]').click();
+      break;
+    }
+    case 'copy-app': copyApp(el); break;
     case 'play': case 'slow': {
       if (el.classList.contains('playing')) return Voices.stop();
       document.querySelectorAll('audio').forEach(a=>a.pause());
       const message = el.closest('.sound')?.querySelector('.audio-error') || $('#panel .audio-error');
-      if (message) message.innerHTML='';
+      if (message) message.textContent='';
       Voices.play(value,learner.voice,cmd==='slow',el,()=>{
         if (!$('#panel').open && $('#transcript')) enableChoices();
       },()=>{
-        if (message && Object.values(EXCERPTS).some(c => c.q[0]===value)) {
-          message.textContent='Couldn’t stream this recording. Check your connection or use the transcript.';
-        } else if (message) message.innerHTML=`Audio unavailable. Record a familiar voice or <a target="_blank" rel="noopener noreferrer" href="https://translate.google.com/?sl=sw&amp;tl=en&amp;op=translate&amp;text=${encodeURIComponent(value)}">listen on Google Translate ↗</a>.`;
+        if (message) message.textContent='Couldn’t play this line. Try again or use the text.';
       });
       break;
     }

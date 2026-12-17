@@ -5,21 +5,16 @@ const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 const L = require('../learning.js');
 const stories = require('../stories.js');
-const clips = require('../listening.js');
 const start = Date.UTC(2026,10,8,12), day = 864e5;
 const first = stories[0], write = {id:first.id,skill:'write'};
 const root = path.resolve(__dirname,'..');
 
-test('each original story has artwork, four exercises, a cited note and a credited recording',()=>{
+test('each original story has artwork, four exercises, a cited note and a scene to listen to',()=>{
   assert.equal(new Set(stories.map(s=>s.id)).size,8);
   for (const story of stories) {
-    const clip = clips[story.id];
-    assert.equal(new URL(clip.url).hostname,'globalstorybooks.net');
-    assert.ok(clip.reader && clip.translator && clip.author);
-    assert.match(clip.lic,/^https:\/\/creativecommons.org\/licenses\/by\//);
     assert.ok(story.pages[story.listen[0]] && story.pages.length>=3);
     assert.ok(story.source[1].startsWith('https://'));
-    for (const q of [story.read,story.listen,clip.q]) {
+    for (const q of [story.read,story.listen]) {
       assert.equal(q.length,5);
       assert.equal(new Set(q.slice(2)).size,3);
     }
@@ -116,7 +111,7 @@ test('the checked-in audio list can be rebuilt and covers every original prompt'
     const known=new Set(phrases.map(p=>p.text));
     assert.equal(phrases.find(p=>p.text==='matatu').id,'925eb34f');
     for (const s of stories) {
-      for (const t of [...s.pages.map(p=>p[1]),...Object.keys(s.words),s.read[0],s.say[1],s.write[1],s.transfer.say[1],s.transfer.write[1]]) assert.ok(known.has(t),t);
+      for (const t of [...s.pages.map(p=>p[1]),...Object.keys(s.words),s.read[0],s.say[1],s.write[1],s.transfer.cue,s.transfer.say[1],s.transfer.write[1]]) assert.ok(known.has(t),t);
     }
   } finally { fs.rmSync(dir,{recursive:true}); }
 });

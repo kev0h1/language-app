@@ -31,6 +31,27 @@ const dueNow = () => Learning.due(learner,Date.now());
 const duration = story => story.pages.length + 2;
 const minutes = story => `${icon('clock')} ${duration(story)} min`;
 const action = (tab, title) => `<button class="link" data-act="go" data-tab="${tab}">${title} ${icon('arrow')}</button>`;
+// The mobile build includes full-resolution artwork in the page itself.
+// Keep the unpacked source usable on disk and retry transient asset failures.
+function artwork(id, classes='', loading='') {
+  const src = window.MIZIZI_ART?.[id] || 'art/'+id+'.webp';
+  return `<img alt="" data-art="${id}" class="${classes} art-${id}" src="${src}" ${loading}>`;
+}
+document.addEventListener('error', e=>{
+  const img = e.target;
+  const id = img.dataset?.art;
+  if (!id || !(img instanceof HTMLImageElement)) return;
+  if (!img.dataset.retried && !window.MIZIZI_ART?.[id]) {
+    img.dataset.retried = 'yes';
+    img.src = 'art/'+id+'.webp?retry=1';
+  } else if (['stage','market','fare'].includes(id)) {
+    img.dataset.art = 'matatu';
+    img.src = window.MIZIZI_ART?.matatu || 'art/matatu.webp';
+  } else {
+    img.hidden = true;
+    img.parentElement.classList.add('art-offline');
+  }
+},true);
 function navBar() {
   const here = U.tab === 'stats' ? 'progress' : legacy[U.tab] ? 'practice' : U.tab;
   const nav = sections.map(([id,name,ic]) => `<button data-act="go" data-tab="${id}" ${here===id?'aria-current="page"':''}>${icon(ic)}${name}</button>`).join('');
@@ -39,7 +60,7 @@ function navBar() {
     <nav class="course-nav" aria-label="Main">${nav}</nav>
     <div class="profile">
       <button class="language" data-do="voices" aria-label="Kiswahili voice settings">${kenya}Kiswahili${icon('down')}</button>
-      <button class="avatar" data-do="profiles" aria-label="Switch learner">${activeId?esc([...learner.name][0]?.toLocaleUpperCase()||"M"):'<img src="art/stage.webp" alt="">'}</button>
+      <button class="avatar" data-do="profiles" aria-label="Switch learner">${activeId?esc([...learner.name][0]?.toLocaleUpperCase()||"M"):artwork('stage')}</button>
     </div></div>`;
 }
 function planLink() {
@@ -59,7 +80,7 @@ function storyCard(story) {
   const saved = learner.saved.includes(story.id);
   return `<article class="story">
     <button class="cover" data-do="start" data-value="${story.id}">
-      <div class="picture"><img alt="" src="art/${story.id}.webp" loading="lazy"><span class="time">${minutes(story)}</span></div>
+      <div class="picture">${artwork(story.id,'','loading="lazy"')}<span class="time">${minutes(story)}</span></div>
       <span class="story-copy"><span class="category">${story.topic} <i>·</i> ${story.region}</span>
         <strong>${story.title} ${learner.completed[story.id]?icon('check'):''}</strong></span>
     </button>
@@ -84,7 +105,7 @@ function home() {
   return `${intro(`<span lang="sw">Habari${learner.name?', '+esc(learner.name):''}!</span><svg class="rays" aria-hidden="true" viewBox="0 0 36 35"><path d="m5 17 6-14M13 23 30 10m-13 21 15-1"/></svg>`,planLink())}
   ${resume && !midLesson ? resumeRow() : ''}
   <section class="hero ${story.id==='matatu'?'ride':''}">
-    <img class="landscape" src="art/${story.id}.webp" fetchpriority="high" alt="">
+    ${artwork(story.id,'landscape','fetchpriority="high"')}
     ${story.id==='matatu'?birds():''}
     <div class="hero-copy">
       <div class="kicker">${icon('book')} ${heading}</div>

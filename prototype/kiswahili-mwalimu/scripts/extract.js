@@ -33,6 +33,7 @@ for (const story of stories) {
   add(story.say[1]);
   add(story.read[0]);
   add(story.write[1]);
+  add(story.transfer.cue);
   add(story.transfer.say[1]);
   add(story.transfer.write[1]);
 }
