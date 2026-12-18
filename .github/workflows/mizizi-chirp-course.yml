@@ -1,16 +1,16 @@
-name: Mizizi course narration
+name: Mizizi story and grammar narration
 
 on:
   push:
     branches: [codex/mizizi-voice-samples]
-    paths: [.github/mizizi-course.crt]
+    paths: [.github/mizizi-stories.crt]
 
 permissions:
   contents: read
 
 jobs:
   course:
-    if: github.repository == 'kev0h1/language-app' && github.event.head_commit.message == 'Generate approved Mizizi course recordings'
+    if: github.repository == 'kev0h1/language-app' && github.event.head_commit.message == 'Record the new Mizizi story and grammar lines'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -24,12 +24,12 @@ jobs:
 
       - name: Check the recipient and fixed course script
         run: |
-          openssl x509 -in "$GITHUB_WORKSPACE/.github/mizizi-course.crt" -checkend 1800 -noout
-          echo '94ac344af17d6f3599cea574e1ea273acab3bc537e6172ecb86549bb6cf2b550  scripts/phrases.json' | sha256sum -c -
-          node scripts/extract.js index.html "$RUNNER_TEMP/lines.json"
-          cmp scripts/phrases.json "$RUNNER_TEMP/lines.json"
+          openssl x509 -in "$GITHUB_WORKSPACE/.github/mizizi-stories.crt" -checkend 1800 -noout
+          echo '2c377e4b73ce9e0e1fd087adf2031d37bde23cbd19b0ab6473ac6554eb72983f  scripts/story-delta.json' | sha256sum -c -
+          echo 'b95122d784645670c26c1c11ebac8423dedc1d76394c8ab0e2942d34f50448f6  scripts/gen_swahili_audio.py' | sha256sum -c -
+          echo "bc4d507dd1e50190c3c80c66881326385d860211b20423a4108c4ea69c14ebff  $GITHUB_WORKSPACE/.github/mizizi-stories.crt" | sha256sum -c -
 
-      - name: Record remaining lines in Kenyan Kiswahili
+      - name: Record new lines in Kenyan Kiswahili
         env:
           GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
         run: |
@@ -37,14 +37,17 @@ jobs:
           PYTHONPATH=scripts python3 -u - <<'PY'
           import concurrent.futures, os, time, threading
           from pathlib import Path
-          from voice_pack import phrases
-          from gen_swahili_audio import (DEFAULT_VOICES, SAMPLE_IDS, cli_request,
-                                         discovery, select_voices, synth, signature)
-          # The audition covers four prompts in both voices. Reuse them locally.
-          lines = [p for p in phrases() if p['id'] not in SAMPLE_IDS]
-          assert len(lines) == 492 and sum(len(p['text']) for p in lines) == 14732
+          import json
+          from gen_swahili_audio import (DEFAULT_VOICES, cli_request, discovery, select_voices, synth, signature)
+          batch = json.loads(Path('scripts/story-delta.json').read_text())
+          lines = batch['lines']
+          nia = [p for p in lines if p['id'] in batch['nia']]
+          assert len(lines) == 55 and sum(len(p['text']) for p in lines) == 1259 and len(nia) == 5
           request = cli_request()
-          speakers = select_voices(discovery(request), list(DEFAULT_VOICES))
+          available = discovery(request)
+          speakers = select_voices(available, list(DEFAULT_VOICES))
+          candidates = ['sw-KE-Chirp3-HD-' + n for n in ('Leda','Zephyr','Callirrhoe')]
+          print("Kenyan Kiswahili options", available)
           lock = threading.Lock()
           last = 0
           def take(pair):
@@ -65,6 +68,7 @@ jobs:
               (directory / (key + '.sha256')).write_text(signature(voice, text, data))
               return True
           work = [(v, p) for v in speakers for p in lines]
+          work.extend((v, p) for v in candidates if v in available for p in nia)
           done = 0
           with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
               for i in range(0,len(work),41):
@@ -80,28 +84,19 @@ jobs:
       - name: Encrypt only generated MP3s and their checksums
         if: always()
         run: |
-          for name in Charon Kore; do
+          for name in Charon Kore Leda Zephyr Callirrhoe; do
             folder="$RUNNER_TEMP/sw-KE-Chirp3-HD-$name"
             if [ -d "$folder" ]; then
               (cd "$folder" && tar -czf - -- *.mp3 *.sha256) | openssl cms -encrypt -binary -aes256 \
-                -outform DER -out "$RUNNER_TEMP/$name.cms" "$GITHUB_WORKSPACE/.github/mizizi-course.crt"
+                -outform DER -out "$RUNNER_TEMP/$name.cms" "$GITHUB_WORKSPACE/.github/mizizi-stories.crt"
             fi
           done
-
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always()
-        with:
-          name: mizizi-charon
-          path: ${{ runner.temp }}/Charon.cms
-          retention-days: 1
-          if-no-files-found: error
-          compression-level: 0
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: mizizi-kore
-          path: ${{ runner.temp }}/Kore.cms
+          name: mizizi-two-stories
+          path: ${{ runner.temp }}/*.cms
           retention-days: 1
           if-no-files-found: error
           compression-level: 0
