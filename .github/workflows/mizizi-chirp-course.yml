@@ -1,0 +1,107 @@
+name: Mizizi course narration
+
+on:
+  push:
+    branches: [codex/mizizi-voice-samples]
+    paths: [.github/mizizi-course.crt]
+
+permissions:
+  contents: read
+
+jobs:
+  course:
+    if: github.repository == 'kev0h1/language-app' && github.event.head_commit.message == 'Generate approved Mizizi course recordings'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: prototype/kiswahili-mwalimu
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Check the recipient and fixed course script
+        run: |
+          openssl x509 -in "$GITHUB_WORKSPACE/.github/mizizi-course.crt" -checkend 1800 -noout
+          echo '94ac344af17d6f3599cea574e1ea273acab3bc537e6172ecb86549bb6cf2b550  scripts/phrases.json' | sha256sum -c -
+          node scripts/extract.js index.html "$RUNNER_TEMP/lines.json"
+          cmp scripts/phrases.json "$RUNNER_TEMP/lines.json"
+
+      - name: Record remaining lines in Kenyan Kiswahili
+        env:
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+        run: |
+          test -n "$GOOGLE_TTS_API_KEY"
+          PYTHONPATH=scripts python3 -u - <<'PY'
+          import concurrent.futures, os, time, threading
+          from pathlib import Path
+          from voice_pack import phrases
+          from gen_swahili_audio import (DEFAULT_VOICES, SAMPLE_IDS, cli_request,
+                                         discovery, select_voices, synth, signature)
+          # The audition covers four prompts in both voices. Reuse them locally.
+          lines = [p for p in phrases() if p['id'] not in SAMPLE_IDS]
+          assert len(lines) == 492 and sum(len(p['text']) for p in lines) == 14732
+          request = cli_request()
+          speakers = select_voices(discovery(request), list(DEFAULT_VOICES))
+          lock = threading.Lock()
+          last = 0
+          def take(pair):
+              global last
+              voice, line = pair
+              key, text = line['id'], line['text']
+              directory = Path(os.environ['RUNNER_TEMP']) / voice
+              directory.mkdir(exist_ok=True)
+              with lock:
+                  time.sleep(max(0, last + 0.36 - time.monotonic()))
+                  last = time.monotonic()
+              try:
+                  data = synth(request, text, voice)
+              except (OSError, ValueError, KeyError, SystemExit) as error:
+                  print('Could not record', voice, key, str(error) if isinstance(error, SystemExit) else type(error).__name__)
+                  return False
+              (directory / (key + '.mp3')).write_bytes(data)
+              (directory / (key + '.sha256')).write_text(signature(voice, text, data))
+              return True
+          work = [(v, p) for v in speakers for p in lines]
+          done = 0
+          with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+              for i in range(0,len(work),41):
+                  completed = sum(pool.map(take, work[i:i+41]))
+                  done += completed
+                  print('Completed', done, 'of',len(work),'recordings')
+                  if completed == 0:
+                      break
+          if done != len(work):
+              raise SystemExit('Some recordings are missing. Keep completed audio for a targeted retry.')
+          PY
+
+      - name: Encrypt only generated MP3s and their checksums
+        if: always()
+        run: |
+          for name in Charon Kore; do
+            folder="$RUNNER_TEMP/sw-KE-Chirp3-HD-$name"
+            if [ -d "$folder" ]; then
+              (cd "$folder" && tar -czf - -- *.mp3 *.sha256) | openssl cms -encrypt -binary -aes256 \
+                -outform DER -out "$RUNNER_TEMP/$name.cms" "$GITHUB_WORKSPACE/.github/mizizi-course.crt"
+            fi
+          done
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: mizizi-charon
+          path: ${{ runner.temp }}/Charon.cms
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: mizizi-kore
+          path: ${{ runner.temp }}/Kore.cms
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
