@@ -142,10 +142,11 @@ const Voices = (() => {
       ? preference : {voice:preference};
     const result = [];
     if (family.has(text) && useNotes) result.push(note());
-    // Story-only words and examples have no synthetic takes. Saved adult
+    // Some new course words also appear on story cards. The card player
+    // requests the original explicitly. Respect the lesson cast here. Saved adult
     // notes still come first when revisiting them in the spaced deck.
     const original = typeof Lauwo !== 'undefined' && Lauwo.recording(text,false);
-    if (original) return [...result,original];
+    if (original && (preference?.original || !window.MIZIZI_PACK?.ids?.includes(audioId(text)))) return [...result,original];
     const voices = available();
     const chosen = voices.find(v => v.voiceURI === voice);
     const device = chosen || voices[0];

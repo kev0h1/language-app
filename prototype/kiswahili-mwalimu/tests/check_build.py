@@ -75,7 +75,7 @@ def check(build, kenya, tanzania, alternates=None, voca=None, chirp=None, nia=No
         assert set(google['ids']) == set(phrases)
         model = pack.get('chirpPacks', {}).get(voice.rsplit('-', 1)[-1])
         if model:
-            external = {k for k, text in phrases.items() if k not in core and len(text)>150}
+            external = {k for k, text in phrases.items() if k not in core and len(text)>30}
             assert model['voice'] == voice and set(model['audio']) == set(phrases) - external
             assert {p.stem for p in files.glob('*.mp3')} == external
             assert set(model['pending']) == set(model['audio']) - set(pack['timings'])
@@ -92,7 +92,7 @@ def check(build, kenya, tanzania, alternates=None, voca=None, chirp=None, nia=No
                 cue = json.loads((directory / 'cues.json').read_text())[key]
                 assert cue['digest'] == expected and cue['ms'] == model['timings'][key]
                 assert len(cue['ms']) == len(pack['timings'][key])
-                assert 0 <= cue['ms'][0] < cue['ms'][-1] < length
+                assert sorted(set(cue['ms'])) == cue['ms'] and 0 <= cue['ms'][0] and cue['ms'][-1] < length, key
 
         with ThreadPoolExecutor(max_workers=4) as pool:
             list(pool.map(verify_google, phrases))
@@ -110,7 +110,7 @@ def check(build, kenya, tanzania, alternates=None, voca=None, chirp=None, nia=No
             ms = guest['timings'][key]
             assert cues[key] == {'digest':expected,'ms':ms}
             assert sorted(set(ms)) == ms and len(ms) == len(pack['timings'][key])
-            assert 0 <= ms[0] < ms[-1] < decode(raw)
+            assert 0 <= ms[0] and ms[-1] < decode(raw), key
         print('Verified',len(ids),'guest lines with Leda.')
     for region, folder, model, extra in packs:
         assert set(model['ids']) == set(phrases)
@@ -145,7 +145,7 @@ def check(build, kenya, tanzania, alternates=None, voca=None, chirp=None, nia=No
             length = decode(raw)
             if key in model['timings']:
                 times = model['timings'][key]
-                assert len(times) == len(re.findall(r'[^\W\d_]+', text.lower())), key
+                assert len(times) == len(re.findall(r"[^\W\d_]+(?:[’'][^\W\d_]+)*", text.lower())), key
                 assert sorted(set(times)) == times and 0 <= times[0] and times[-1] < length, key
 
         with ThreadPoolExecutor(max_workers=4) as pool:

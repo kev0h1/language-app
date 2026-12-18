@@ -44,7 +44,11 @@ test('every story card uses a single original illustrated page and its own recor
     assert.equal(c.book.reader,'Lauwo George');
     assert.equal(narrator.recording(c.ex,false).url,'books/'+key+'.mp3');
     assert.equal(narrator.recording(c.sw,false).url,'books/'+c.file);
-    assert.ok(!phrases.some(p=>p.text===c.sw || p.text===c.ex));
+    assert.ok(!phrases.some(p=>p.text===c.ex));
+    if(phrases.some(p=>p.text===c.sw)) {
+      assert.ok(require('../nyumbani.js').days.some(d=>Object.hasOwn(d.words,c.sw)));
+      assert.equal(narrator.recording(c.sw,false).speaker,'lauwo');
+    }
   }
 });
 

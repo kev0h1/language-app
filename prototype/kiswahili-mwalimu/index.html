@@ -154,6 +154,9 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 <script src="lauwo.js"></script>
 <script src="story-cards.js"></script>
 <script src="placement.js"></script>
+<script src="mwongozo.js"></script>
+<script src="replies.js"></script>
+<script src="mtaani.js"></script>
 <script src="nyumbani.js"></script>
 <script src="visit.js"></script>
 <script src="chapter-ui.js"></script>
@@ -603,7 +606,7 @@ function overrideRight(){
   S.daily.reviews--; grade(p.id,true); R.fb={res:"ok",given:R.fb&&R.fb.given,overridden:true};
 }
 function cardAudio(text, label="Listen", compact=false) {
-  const source = Voices.source(text,courseVoice());
+  const source = Voices.source(text,courseVoice(text));
   const t = esc(text);
   return `<div class="sound card-sound ${compact?'compact':''} ${source.type==='none'?'missing':''}" lang="en">
     <div class="controls">
@@ -1000,7 +1003,7 @@ async function chatEnd(){
 $("#panel").addEventListener("close",()=>{
   // A previous dialog can finish closing after the next one has opened.
   if ($("#panel").open) return;
-  Voices.clear();
+  Replies.clear();Voices.clear();
   $("#panel").replaceChildren();
   updateVoiceLabels();
 });
@@ -1008,7 +1011,8 @@ learner.voice = Voices.preferred(learner.voice);
 go(location.hash.slice(1),false);
 function updateVoiceLabels(){
   document.querySelectorAll('.sound').forEach(box=>{
-    const model=Voices.source(box.querySelector('.audio-play').dataset.value,courseVoice());
+    const text=box.querySelector('.audio-play').dataset.value;
+    const model=Voices.source(text,courseVoice(text));
     box.querySelector('.model-name').textContent=model.label;
     box.classList.toggle('missing',model.type==='none');
   });

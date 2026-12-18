@@ -41,7 +41,7 @@ const JourneyUI = (() => {
       seen.add(stop);
       const name=stop===s.tasks.length?'Finish the lesson':time===2?'A short visit':'A little longer';
       return `<button class="pace-option" data-do="${action}" data-value="${story.id}/${time}">
-        <span class="pace-min">${time}<small>min</small></span>
+        <span class="pace-min">${icon(time===2?'voice':time===5?'listen':'book')}</span>
         <span><strong>${name}</strong><small>${paceText(s,story,time)}</small></span>${icon('right')}</button>`;
     }).join('')+'</div>';
   }
@@ -49,10 +49,10 @@ const JourneyUI = (() => {
     const s=current || Learning.lesson(learner,story,Date.now());
     const inPlayer=U.tab==='lesson' && s===learner.session;
     Voices.stop();
-    modal('How long have you got?',`<div class="pace-intro">${artwork(story.id)}
+    modal('Choose your practice',`<div class="pace-intro">${artwork(story.id)}
       <div><strong>${story.title}</strong><small>${current?next(s):topic(story).group}</small></div></div>
       ${paces(s,story,inPlayer?'set-pace':'begin-story')}
-      <p class="pace-fine">Approximate times. You decide when to stop, and your place is saved on this device.</p>
+      <p class="pace-fine">You decide when to stop, and your place is saved on this device.</p>
       ${inPlayer?`<button class="link" data-do="catch-up">${icon('review')} Remind me where I was</button>`:''}`);
   }
   function enter(s) {
@@ -120,7 +120,7 @@ const JourneyUI = (() => {
       <p class="up-next">${icon('bookmark')} <span><small>Up next</small><strong>${next(s)}</strong></span></p>
       <div class="player-actions">${stop?
         `<button class="link" data-do="keep-going">Keep going</button><button class="btn primary" data-do="pause-here">Save for later</button>`:
-        `<button class="link" data-do="change-pace">${icon('clock')} Change time</button><button class="btn primary" data-do="return-now" data-value="${time}">Continue</button>`}
+        `<button class="link" data-do="change-pace">${icon('plan')} Change practice</button><button class="btn primary" data-do="return-now" data-value="${time}">Continue</button>`}
       </div>`;
   }
   function answerMarkup(id, state, sheet=false) {

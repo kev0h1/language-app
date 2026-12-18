@@ -42,7 +42,7 @@ async function check() {
   }
   for (const {id,text} of phrases) {
     const heard = new Set();
-    const clip = narrator.words.find(x=>x.sw===text);
+    const clip = [...narrator.words,...narrator.cards].find(x=>x.sw===text);
     playing=null;
     await router.play(text,{voice:'lauwo'},false,null,assert.fail,assert.fail);
     const isNia = pack.nia && niaLines.has(text);
@@ -119,7 +119,8 @@ async function check() {
     for (const [text,file] of [[c.sw,c.file],[c.ex,c.page+'.mp3']]) {
       for (const voice of ['lauwo','auto','cast-ke','cast-tz',...voices,...(pack.chirp || [])]) {
         playing=null;
-        await router.play(text,{voice},true,null,assert.fail,assert.fail);
+        // A card saved from a story explicitly requests its human reading.
+        await router.play(text,{voice,original:true},true,null,assert.fail,assert.fail);
         assert.ok(playing && playing===books[file],'Wrong story recording for '+text);
         assert.equal(playbackRate,.75);
       }

@@ -1,0 +1,185 @@
+// A short utterance is an answer to a specific question. Match words, never grade
+// the sound of a learner’s accent. A transcript only lives in the current form.
+const Replies=(()=>{
+  const norm=s=>String(s||'').normalize('NFC').toLowerCase().replace(/[’']/g,'')
+    .replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\b80\b/g,'themanini').replace(/\b20\b/g,'ishirini')
+    .replace(/\b100\b/g,'mia moja').replace(/\b2\b/g,'mbili').replace(/\b1\b/g,'moja');
+  const plain=s=>norm(s).replace(/\b(tafadhali|asante|samahani)\b/g,' ').replace(/\s+/g,' ').trim();
+  const accepted=[
+    [/^niko nyumbani$/, /^(?:mimi )?niko (nyumbani|shuleni|sokoni|kazini|hapa|mjini|sebuleni|nairobi|lamu|mombasa)$/],
+    [/^ninaitwa amani$/, /^(?:mimi )?(?:ninaitwa|naitwa|jina langu ni) [\p{L}]+(?: [\p{L}]+)?$/u],
+    [/^ninapenda kunywa chai$/, /^(?:mimi )?(?:ni)?napenda (?:kunywa )?(?:chai|maji|kahawa|maziwa|juisi)(?: ya (maziwa|tangawizi))?$/],
+    [/^jana nilicheza mpira$/, /^(?:jana )?nili(?:cheza mpira|soma|pika|fanya kazi|enda (?:sokoni|kazini|shuleni)|panda matatu|lala)(?: jana)?$/],
+    [/^tutacheza sebuleni$/, /^(?:mvua ikinyesha )?tutacheza (?:nyumbani|ndani|sebuleni)$/],
+    [/^karibu bibi utakunywa chai$/, /^karibu(?: bibi)? (?:utakunywa|ungependa|unataka) (?:kunywa )?chai$/],
+    [/^karibu unapenda chai gani$/, /^karibu(?: bibi)? (?:unapenda|ungependa|unataka) (?:kunywa )?chai (?:ya aina )?gani$/],
+    [/^ni shilingi themanini$/, /^(?:nauli )?(?:ni )?(?:shilingi )?themanini$/],
+    [/^utashuka wapi$/, /^(?:wewe )?utashuka wapi$/],
+    [/^nitashuka sokoni$/, /^(?:mimi )?nitashuka (?:pale )?sokoni$/],
+    [/^nishushe sokoni$/, /^(?:naomba )?(?:uni|ni)shushe (?:pale )?sokoni$/],
+    [/^bibi utakunywa maji$/, /^(?:bibi )?(?:utakunywa|ungependa|unataka) (?:kunywa )?maji(?: bibi)?$/],
+    [/^huyu ni baba yangu yuko sebuleni$/, /^(?:huyu ni |huyu ndiye )(?:baba yangu|baba|kipa(?: wetu)?)(?: na)? (?:yuko|ako) (?:sebuleni|nyumbani|hapa|uwanjani)$/],
+    [/^baba mvua ikinyesha tutacheza wapi$/, /^(?:baba )?(?:mvua ikinyesha tutacheza wapi|tutacheza wapi mvua ikinyesha)$/],
+    [/^ninaitwa amani uko wapi leo$/, /^(?:mimi )?(?:ninaitwa|naitwa|jina langu ni) [\p{L}]+(?: [\p{L}]+)? (?:na )?(?:wewe |nia )?uko wapi(?: leo)?$/u],
+    [/^karibu bibi utakunywa chai au maji$/, /^karibu(?: bibi)? (?:utakunywa|ungependa|unataka) (?:kunywa )?(?:chai au maji|maji au chai)$/],
+    [/^basi nipe embe moja ni shilingi ngapi$/, /^(?:basi )?(?:nipe|naomba|niletee|ningependa|ninataka|nataka) (?:lile )?embe moja(?: tu)? (?:bei (?:yake )?ni (?:ngapi|gani)|(?:ni )?(?:shilingi )?ngapi|linauzwa (?:shilingi )?ngapi)$/],
+    [/^ninataka maembe matatu ni shilingi ngapi$/, /^(?:nipe|naomba|ningependa|niletee|ninataka|nataka) maembe matatu (?:bei (?:yake )?ni (?:ngapi|gani)|(?:ni )?(?:shilingi )?ngapi)$/],
+    [/^umesema shilingi themanini sivyo$/, /^umesema (?:ni )?(?:shilingi )?themanini(?: sivyo| au siyo| si ndiyo)?$/],
+    [/^nirudishie shilingi ishirini$/, /^(?:naomba )?(?:nirudishie|unirudishie|nipe|naomba) (?:chenji (?:ya )?)?shilingi ishirini$/],
+    [/^mlango wa katikati ni wa babu$/, /^(?:(?:ule )?(?:mlango )?wa katikati ni wa babu|mlango wa babu ni (?:ule )?wa katikati)$/],
+    [/^geuka kulia mlango wa bluu uko kushoto$/, /^(?:pinda|geuka) (?:upande wa )?kulia (?:kisha )?(?:mlango wa bluu uko|utaona mlango wa bluu) (?:upande wa )?kushoto(?: kwako)?$/],
+    [/^pita soko kisha geuka kulia$/, /^(?:kwanza )?(?:pita soko|ukipita soko) (?:kisha )?(?:u?geuk[ae]|pinda) kulia$/],
+    [/^nitakusubiri sokoni karibu na mlango wa bluu$/, /^(?:mimi )?nitaku(?:subiri|ngojea) (?:sokoni karibu na mlango wa bluu|karibu na mlango wa bluu sokoni)$/],
+    [/^tukutane sokoni badala ya shuleni$/, /^(?:tukutane|tutakutana) (?:sokoni badala ya shuleni|sokoni si shuleni)$/],
+    [/^ngombe alilipa kwanza$/, /^(?:ni )?ngombe (?:ndiye )?(?:alilipa|aliyelipa)(?: nauli(?: yake)?)? kwanza$/]
+  ];
+  function matches(input,model){
+    const a=plain(input),m=plain(model);
+    if(!a||!m)return false;
+    if(a===m)return true;
+    const offer=m.match(/^bibi utakunywa chai ya (maziwa|tangawizi)$/);
+    if(offer)return new RegExp('^(?:bibi )?(?:utakunywa|ungependa|unataka) (?:kunywa )?chai ya '+offer[1]+'(?: bibi)?$').test(a);
+    const order=m.match(/^(?:nipe|niletee|leta|ninataka|naomba) (vikombe viwili|vijiko viwili|maembe mawili)$/);
+    if(order)return ['nipe','niletee','leta','ninataka','nataka','naomba','ningependa','naomba uniletee','naomba unipe'].some(v=>a===v+' '+order[1]);
+    const fare=m.match(/^nauli ya kwenda (mjini|sokoni) ni shilingi ngapi$/);
+    if(fare)return new RegExp('^nauli (?:ya )?(?:kwenda )?'+fare[1]+' (?:ni )?(?:shilingi )?ngapi$').test(a);
+    return accepted.some(([q,r])=>q.test(m)&&r?.test(a));
+  }
+  function check(input,target,sw=false) {
+    const a=plain(input),m=plain(target.model);
+    const say=(en,ks)=>sw?ks:en;
+    if(!a)return {ok:false,tip:say('Try a few words in Kiswahili.','Jaribu kusema maneno machache.')};
+    if([target.model,...target.also||[]].some(s=>matches(input,s)))return {ok:true,tip:say('That fits this exchange.','Jibu lako linafaa hapa.')};
+    if(target.lines?.length===2){
+      const [first,second]=target.lines,words=a.split(' ');
+      for(let i=1;i<words.length;i++){
+        if(!matches(words.slice(0,i).join(' '),first))continue;
+        if(matches(words.slice(i).join(' '),second))return {ok:true,tip:say('Both parts of the message came through.','Umetaja mambo yote mawili.')};
+        return {ok:false,tip:say('The first part works. Check what the person needs to hear next.','Sehemu ya kwanza ni sahihi. Angalia kinachofuata.')};
+      }
+      if(matches(a,first)||matches(a,second))return {ok:false,tip:say('Include both parts of the message in one reply.','Unganisha sehemu zote mbili katika jibu moja.')};
+    }
+    const two=m.match(/\b(vikombe|vijiko|maembe|watu) (viwili|mawili|wawili)\b/);
+    if(two&&a.includes(two[1])&&!a.includes(two[2]))return {ok:false,tip:say(
+      'For two, use “'+two[0]+'”. Match the number to the noun.',
+      'Sema “'+two[0]+'”. Linganisha idadi na ngeli.')};
+    if(m.includes('nishushe')&&a.includes('nitashuka')&&!a.includes('nishushe'))return {ok:false,tip:say(
+      'Nitashuka states a plan. Ask the conductor directly with nishushe.',
+      'Nitashuka ni mpango wako. Mwombe kondakta akushushe kwa kusema nishushe.')};
+    if(m.includes('embe moja')&&a.includes('maembe'))return {ok:false,tip:say(
+      'Only one is ripe. Try embe moja, then ask the price.','Limeiva moja tu. Sema embe moja, kisha uliza bei.')};
+    if(m.includes('ngapi')&&a.includes('wapi'))return {ok:false,tip:say('Wapi asks where. For an amount, ask ngapi.','Wapi huuliza mahali. Uliza bei kwa kutumia ngapi.')};
+    if(m.includes('themanini')&&!a.includes('themanini'))return {ok:false,tip:say('The fare is eighty. Try themanini.','Nauli ni shilingi themanini. Sikiliza tena.')};
+    if(m.includes('alilipa')&&a.includes('atalipa'))return {ok:false,tip:say('Payment is in the past. Change -ta- to -li-.','Malipo yalifanyika. Badili -ta- kuwa -li-.')};
+    if(m.includes('sokoni')&&!a.includes('sokoni'))return {ok:false,tip:say('The destination here is the market. Include sokoni.','Unakoenda ni sokoni. Taja kituo hicho.')};
+    if(m.includes('kulia')&&!a.includes('kulia')&&a.includes('kushoto'))return {ok:false,tip:say(
+      'The turn is to the right. Use kulia.','Mgeni anatakiwa kugeuka kulia.')};
+    const missing=m.split(' ').filter(w=>!a.split(' ').includes(w));
+    const hint=missing.length&&missing.length<=2? say('Check this part','Angalia sehemu hii')+' · '+missing.join(' '):'';
+    return {ok:false,tip:hint||say('I couldn’t match that wording. Check the transcript or compare with the example.','Sikutambua jibu hilo. Hakiki maandishi au linganisha na mfano.')};
+  }
+
+  // No microphone session is created by rendering the widget or typing.
+  function listen(Engine,events,clock=globalThis){
+    let recognition,active=true,finished=false,timer;
+    const end=()=>{
+      if(!active)return;
+      active=false;clock.clearTimeout(timer);events.end();
+    };
+    const cancel=()=>{if(!active)return;end();try{recognition?.abort();}catch{}};
+    if(!Engine){events.error('unsupported');end();return {cancel,stop:cancel};}
+    try{
+      recognition=new Engine();
+      recognition.lang='sw-KE';
+      recognition.continuous=false;
+      recognition.interimResults=true;
+      recognition.maxAlternatives=1;
+      recognition.onresult=e=>{
+        if(!active||finished)return;
+        const parts=Array.from(e.results);
+        const value=parts.map(x=>x[0]?.transcript||'').join(' ').trim().slice(0,280);
+        if(!value)return;
+        finished=parts.every(x=>x.isFinal);
+        events.text(value,finished);
+        if(finished){end();try{recognition.stop();}catch{}}
+      };
+      recognition.onerror=e=>{if(active&&!finished)events.error(e.error);end();};
+      recognition.onend=()=>{if(active&&!finished)events.error('no-speech');end();};
+      recognition.onstart=()=>{if(active)events.start();};
+      timer=clock.setTimeout(()=>{if(active)events.error('timeout');cancel();},26000);
+      recognition.start();
+    }catch(e){events.error(e.name==='NotAllowedError'?'not-allowed':'unsupported');end();}
+    return {cancel,stop(){if(active)try{recognition.stop();}catch{cancel();}}};
+  }
+  let live=null;
+  function clear(){const r=live;live=null;r?.cancel();}
+  function widget(sw=false){
+    const t=(en,ks)=>sw?ks:en;
+    return `<form id="spoken-answer" class="answer-form" autocomplete="off">
+      <div class="answer-modes"><button type="button" class="btn primary" data-mic>${icon('speak')} <span>${t('Speak','Zungumza')}</span></button>
+      <button type="button" class="btn" data-type>${icon('write')} ${t('Type instead','Andika')}</button></div>
+      <div class="answer-message" role="status"></div>
+      <label>${t('Your reply','Jibu lako')}<textarea lang="sw-KE" rows="2" maxlength="280" autocapitalize="sentences" autocorrect="off" spellcheck="false" placeholder="${t('Speak or type in Kiswahili','Jibu kwa Kiswahili')}"></textarea></label>
+      <p class="answer-notice">${t('Your browser may send speech to its recognition service. Mizizi doesn’t save your voice here.','Kivinjari kinaweza kutuma sauti kwa huduma ya utambuzi. Mizizi haihifadhi sauti yako hapa.')}</p>
+      <button class="btn primary answer-check" type="submit" disabled>${t('Check reply','Hakiki jibu')}</button>
+      <div class="answer-review" aria-live="polite" hidden></div>
+    </form>`;
+  }
+  function mount(target,sw,finish){
+    const form=document.getElementById('spoken-answer');
+    if(!form||!target)return;
+    const field=form.querySelector('textarea'),mic=form.querySelector('[data-mic]'),type=form.querySelector('[data-type]');
+    const send=form.querySelector('[type=submit]'),result=form.querySelector('.answer-review'),message=form.querySelector('.answer-message');
+    const t=(en,ks)=>sw?ks:en;
+    const Engine=window.SpeechRecognition||window.webkitSpeechRecognition;
+    const idle=t('Speak','Zungumza');
+    let fromMic=false,running=false,aided=false;
+    const fallback=t('Type below or tap the microphone on your keyboard with Kiswahili selected.','Andika hapa au tumia maikrofoni ya kibodi ya Kiswahili.');
+    const explain=code=>{
+      const issue=['not-allowed','service-not-allowed'].includes(code)?t('Mic access is blocked. Allow it in your browser settings.','Ruhusu maikrofoni kwenye mipangilio ya kivinjari.'):
+        code==='no-speech'||code==='timeout'?t('I didn’t catch that. Try speaking again.','Sikusikia vizuri. Jaribu tena.'):
+        code==='network'?t('The speech service couldn’t connect.','Huduma ya sauti haipatikani.'):
+        t('Speech recognition is unavailable here.','Utambuzi wa sauti haupatikani hapa.');
+      message.textContent=issue+' '+fallback;
+      message.hidden=false;
+    };
+    function reset(){result.hidden=true;send.disabled=!field.value.trim()||running;send.hidden=false;}
+    function checkReply(){
+      if(!field.value.trim()||running)return;
+      const r=check(field.value,target,sw);
+      result.hidden=false;result.classList.toggle('valid',r.ok);send.hidden=true;
+      result.innerHTML=`<strong>${r.ok?'Sahihi!':t('Check again','Jaribu tena')}</strong><p>${esc(r.tip)}</p>
+        <button type="button" class="btn ${r.ok?'primary':''}" data-reply-next>${r.ok?t('Continue','Endelea'):t('See an example','Ona mfano')}</button>`;
+      result.querySelector('button').onclick=()=>{clear();finish({ok:r.ok,fromMic,aided});};
+      if(!r.ok)aided=true;
+      result.scrollIntoView({block:'nearest'});
+    }
+    field.oninput=()=>{fromMic=false;reset();if(Engine)message.textContent='';};
+    form.onsubmit=e=>{e.preventDefault();checkReply();};
+    type.onclick=()=>{clear();field.focus();if(!Engine)message.textContent=fallback;};
+    if(!Engine){mic.disabled=true;mic.hidden=type.hidden=true;form.querySelector('.answer-notice').hidden=true;explain('unsupported');}
+    mic.onclick=()=>{
+      if(running){live?.stop();return;}
+      clear(); Voices.stop();fromMic=false;running=true;
+      reset();field.readOnly=true;mic.setAttribute('aria-pressed','true');
+      mic.querySelector('span').textContent=t('Stop','Acha');
+      message.textContent=t('Starting the mic…','Maikrofoni inawashwa…');
+      const events={
+        start(){message.textContent=t('Listening in Kiswahili…','Nasikiliza…');},
+        text(value,done){
+          field.value=value;fromMic=done;
+          message.textContent=done?t('Here’s what I heard. Edit any misheard words.','Nimesikia hivi. Sahihisha nilipokosea.'):t('Listening…','Nasikiliza…');
+        },
+        error:explain,
+        end(){
+          running=false;field.readOnly=false;
+          mic.setAttribute('aria-pressed','false');mic.querySelector('span').textContent=idle;
+          reset();if(fromMic&&form.isConnected)checkReply();
+        }
+      };
+      live=listen(Engine,events);
+    };
+  }
+  return {widget,mount,clear,listen,check,matches};
+})();
+if(typeof module!=='undefined')module.exports=Replies;

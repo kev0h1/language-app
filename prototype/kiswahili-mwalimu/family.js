@@ -93,5 +93,5 @@ const Family = (() => {
       $('.audio-error').textContent = 'This page couldn’t play. Try again or take a turn reading aloud.';
     }, {type:'book', url:media(key+'.mp3')});
   }
-  return {feature, bookFor, library, reader, handle};
+  return {art, credits, media, feature, bookFor, library, reader, handle};
 })();

@@ -17,7 +17,7 @@ const sections = [
 ];
 const legacy = {kumbuka:'Flashcards', soma:'Reading room', ongea:'Speaking studio', stats:'Deck progress'};
 const topics = ['All', ...new Set(STORIES.map(s => s.topic))];
-const levels = ['', 'Guided', 'Independent', 'Immersion'];
+const levels = ['', 'Guided', 'Intermediate', 'Immersion'];
 try {
   Object.assign(learner, JSON.parse(localStorage.getItem(stateKey) || '{}'));
 } catch { storeOK = false; }
@@ -27,7 +27,11 @@ function persist() {
     storeOK = true;
   } catch { storeOK = false; }
 }
-const courseVoice = () => ({voice:learner.voice, useNotes:learner.useNotes !== false});
+const courseVoice = text => {
+  // The same word may have been saved from a human page or a course scene.
+  const original=!!text&&U.tab==='kumbuka'&&S.custom.some(c=>c.sw===text&&Lauwo.cards.some(k=>k.sw===text&&k.ex===c.ex));
+  return {voice:learner.voice,useNotes:learner.useNotes!==false,original};
+};
 const dueNow = () => Learning.due(learner,Date.now());
 const action = (tab, title) => `<button class="link" data-act="go" data-tab="${tab}">${title} ${icon('arrow')}</button>`;
 // The mobile build includes full-resolution artwork in the page itself.
@@ -54,10 +58,10 @@ document.addEventListener('error', e=>{
 function languageButton() {
   const tz = learner.voice === 'cast-tz' || learner.voice?.startsWith('sw-TZ-');
   const mark = learner.voice==='lauwo' || learner.voice?.startsWith('sw-voca-') ? icon('voice') : tz ? tanzania : kenya;
-  return `${mark}Kiswahili${icon('down')}`;
+  return `${mark}Kiswahili`;
 }
 function navBar() {
-  const here = U.tab==='karibu'?'nyumbani':U.tab === 'grammar'?'practice':U.tab === 'together' ? 'explore' : U.tab === 'stats' ? 'progress' : legacy[U.tab] ? 'practice' : U.tab;
+  const here = ['karibu','mtaani'].includes(U.tab)?'nyumbani':U.tab === 'grammar'?'practice':U.tab === 'together' ? 'explore' : U.tab === 'stats' ? 'progress' : legacy[U.tab] ? 'practice' : U.tab;
   const nav = sections.map(([id,name,ic]) => `<button data-act="go" data-tab="${id}" ${here===id?'aria-current="page"':''}>${icon(ic)}${name}</button>`).join('');
   return `<div class="shell mast-inner">
     <button data-act="go" data-tab="nyumbani" class="brand">${brand}Mizizi</button>
@@ -84,7 +88,7 @@ function storyCard(story) {
   const saved = learner.saved.includes(story.id);
   return `<article class="story">
     <button class="cover" data-do="start" data-value="${story.id}">
-      <div class="picture">${artwork(story.id,'','loading="lazy"')}<span class="time">${JourneyUI.find(story.id)?icon('bookmark')+'Continue':icon('clock')+'2–10 min'}</span></div>
+      <div class="picture">${artwork(story.id,'','loading="lazy"')}<span class="time">${JourneyUI.find(story.id)?icon('bookmark')+'Continue':icon('book')+story.pages.length+' scenes'}</span></div>
       <span class="story-copy"><span class="category">${story.topic} <i>·</i> ${story.region}</span>
         <strong>${story.title} ${learner.completed[story.id]?icon('check'):''}</strong></span>
     </button>
@@ -100,7 +104,7 @@ function birds() {
     `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-16 -6Q-6 -7 0 0 7 -10 16 -8Q6 -5 0 4Q-6 -3-16 -6"/></g>`).join('')}</svg>`;
 }
 function levelOptions(value) {
-  return selectOptions([[1,'Guided · hints and short answers'],[2,'Independent · full sentences'],[3,'Immersion · Kiswahili first']],value);
+  return selectOptions([[1,'Guided · hints and short answers'],[2,'Intermediate · full sentences'],[3,'Immersion · Kiswahili first']],value);
 }
 function levelLink() {
   return `<button class="link level-link" data-do="check-level">${icon('plan')} Find my starting point ${icon('arrow')}</button>`;
@@ -124,12 +128,13 @@ function home() {
       <p>${midLesson?JourneyUI.next(resume):story.goal}</p>
       <div class="hero-actions">
         <button class="start" data-do="${midLesson?'resume':'start'}" data-value="${story.id}">${midLesson?'Continue':'Start lesson'}${icon('arrow')}</button>
-        ${midLesson?`<button class="hero-remind" data-do="hero-remind">${icon('review')} Catch up</button>`:`<span>${icon('clock')} 2, 5 or 10 min</span>`}
+        ${midLesson?`<button class="hero-remind" data-do="hero-remind">${icon('review')} Catch up</button>`:`<span>${icon('book')} Choose your pace</span>`}
       </div>
     </div>
     ${region}
   </section>`}
   ${featured ? Chapter.strip() : Chapter.banner()}
+  ${Visits.next(Visits.chapter(learner))>8?'':Chapter.banner(true)}
   ${!learner.planChosen && !resume ? `<div class="start-check"><span>Unsure where to start?</span>${levelLink()}</div>` : ''}
   ${featured?rowButton('data-do="start" data-value="'+story.id+'"','book',story.title,story.goal):JourneyUI.saturday()}
   <section><div class="section-title"><h2>Practise by skill</h2>${action('practice','All practice')}</div>
@@ -191,7 +196,7 @@ function progress() {
       const evidence = Learning.evidence(learner,k);
       const kept = evidence.filter(m=>m.box>=2).length;
       return rowButton(`data-do="practice" data-value="${k}"`,k==='read'?'book':k,labels[k],
-        `${evidence.length} practised · ${kept} recalled on a later review${k==='speak'?' · self-assessed':''}`);
+        `${evidence.length} practised · ${kept} recalled on a later review`);
     }).join('')}</div>
     <div class="section-title"><h2>More from your studies</h2></div>
     ${rowButton('data-act="go" data-tab="stats"','progress','Flashcard progress and proverbs','Review your Leitner boxes, grammar gaps and tutor summary.')}
@@ -199,18 +204,19 @@ function progress() {
     <p class="subtitle">Story progress and family recordings stay in this browser.</p>`;
 }
 function paint() {
+  Replies.clear();
   const tab = U.tab;
   const isLegacy = Object.hasOwn(legacy, tab);
   const book = Family.bookFor(tab);
   const immersive = tab==='pamoja' || tab==='visit' || tab==='lesson' || tab==='lauwo' || !!book;
-  const screen = book ? ()=>Family.reader(book) : {karibu:Chapter.index,visit:Chapter.player,pamoja:Chapter.player,grammar:JourneyUI.grammar,lauwo:StoryCards.view, together:Family.library, nyumbani:home, explore, practice:practiceHub, progress, lesson:player,
+  const screen = book ? ()=>Family.reader(book) : {karibu:Chapter.index,mtaani:Chapter.index,visit:Chapter.player,pamoja:Chapter.player,grammar:JourneyUI.grammar,lauwo:StoryCards.view, together:Family.library, nyumbani:home, explore, practice:practiceHub, progress, lesson:player,
     stats:viewStats, kumbuka:viewRecall, soma:viewRead, ongea:viewSpeak}[tab];
   document.documentElement.dataset.motion = learner.motion ? 'on':'off';
   $('#mast').hidden = immersive;
   $('#mast').innerHTML = immersive?'':navBar();
   const view = $('#view');
   view.className = isLegacy ? 'wrap' : immersive?(tab==='lauwo'?'player story-cards':'player'):'shell page '+tab;
-  view.lang = isLegacy?'sw':'en';
+  view.lang = isLegacy||tab==='visit'&&Chapter.isSw()?'sw':'en';
   const back = tab==='stats'?'progress':'practice';
   view.innerHTML = (storeOK?'':'<p role="alert">Storage is unavailable. Progress will only last for this visit.</p>')
     + (isLegacy ? `<button class="link return" lang="en" data-act="go" data-tab="${back}">${icon('back')} Back to ${back}</button>`:'') + screen();
@@ -222,7 +228,7 @@ function go(tab, push=true) {
   Voices.clear();
   U.sheet = null;
   if (tab==='visit' && !Chapter.available()) tab='karibu';
-  if (tab!=='pamoja' && tab!=='karibu' && tab!=='visit' && tab!=='grammar' && tab!=='lauwo' && tab!=='together' && !Family.bookFor(tab) && !sections.some(([id])=>id===tab) && !Object.hasOwn(legacy,tab) && !(tab==='lesson' && learner.session)) tab='nyumbani';
+  if (tab!=='pamoja' && tab!=='karibu' && tab!=='mtaani' && tab!=='visit' && tab!=='grammar' && tab!=='lauwo' && tab!=='together' && !Family.bookFor(tab) && !sections.some(([id])=>id===tab) && !Object.hasOwn(legacy,tab) && !(tab==='lesson' && learner.session)) tab='nyumbani';
   Chapter.onRoute(tab);
   U.tab = tab;
   JourneyUI.onRoute(tab);
@@ -234,9 +240,11 @@ function go(tab, push=true) {
   window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',()=>go(location.hash.slice(1),false));
-window.addEventListener('pagehide',()=>Voices.clear());
+window.addEventListener('pagehide',()=>{Replies.clear();Voices.clear();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden) Replies.clear();});
 window.addEventListener('pageshow',e=>{if(e.persisted) paint();});
 function modal(title, body) {
+  Replies.clear();
   const d = $('#panel');
   d.innerHTML = `<div class="modal-head"><h2 id="modal-title">${title}</h2>
     <button data-do="close" class="round" aria-label="Close">${icon('close')}</button></div>${body}`;
@@ -294,7 +302,7 @@ function editPlan() {
     <label>Skill to practise first<select name="focus">${selectOptions([['auto','Adapt to my answers'],...Object.entries(labels)],learner.focus)}</select></label>
     <label>Stories to prioritise<select name="interest">${selectOptions(topics.map(t=>[t,t==='All'?'Mix all topics':t]),learner.interest)}</select></label>
     <label class="check"><input type="checkbox" name="motion" ${learner.motion?'checked':''}> Animate scenes</label>
-    <p class="muted small">With adaptation on, past successes can move you up. Switch it off to keep your chosen support. You can open any story and retake the check anytime.</p>
+    <p class="muted small">With adaptation on, past successes can move you up. Choose Adaptive on the chapter map to follow this plan. You can open any day and retake the check anytime.</p>
     <button class="btn primary">Save plan</button></form>`);
   $('#plan-form').onsubmit = e => {
     e.preventDefault();

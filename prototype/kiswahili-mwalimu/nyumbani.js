@@ -218,6 +218,9 @@ const Nyumbani = ((stories) => {
   ];
   const gaps=['Ninaitwa','Yuko','ikinyesha','vitatu','Utakunywa','Ninapenda','viwili','viwili'];
   days.forEach((d,i)=>{d.gap=gaps[i];d.recap=recaps[i];});
+  const extend=typeof module!=='undefined'?require('./mtaani.js'):Mtaani;
+  const landmarks=extend({stories,days,talk,actors,pick,ask,grammar,line});
+  (typeof module!=='undefined'?require('./mwongozo.js'):Mwongozo)(days);
   const prompts=new Set(actors.map(row=>row[1]));
   for(const d of days) {
     for(const w of Object.keys(d.words)) prompts.add(w);
@@ -226,6 +229,6 @@ const Nyumbani = ((stories) => {
   }
   for(const row of drinks) row.slice(1).forEach(v=>prompts.add(v));
   for(const turns of talk) for(const [cue,,model] of turns) { prompts.add(cue); prompts.add(model); }
-  return {days,call,drinks,talk,actors,prompts:[...prompts]};
+  return {days,call,drinks,talk,actors,landmarks,prompts:[...prompts]};
 })(typeof module!=='undefined' ? require('./stories.js') : STORIES);
 if(typeof module!=='undefined') module.exports=Nyumbani;

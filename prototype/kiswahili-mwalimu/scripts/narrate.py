@@ -57,7 +57,7 @@ async def generate(directory, lines):
         marks = path.with_suffix(".timing.json")
         signature = hashlib.sha256((voice + "\n" + text).encode()).hexdigest()
         if (path.exists() and path.stat().st_size and marker.exists()
-                and marker.read_text() == signature and (not scene or marks.exists())):
+                and marker.read_text() == signature and (not scene or (marks.exists() and json.loads(marks.read_text())))):
             if scene:
                 timings[key] = json.loads(marks.read_text())
             return
@@ -73,7 +73,7 @@ async def generate(directory, lines):
                         cues = [json.loads(line) for line in meta.read_text().splitlines()]
                         meta.unlink()
                         # Never highlight mismatched words if provider tokenization changes.
-                        words = re.findall(r"[^\W\d_]+", text.lower())
+                        words = re.findall(r"[^\W\d_]+(?:[’'][^\W\d_]+)*", text.lower())
                         spoken = [c["text"].lower() for c in cues]
                         if words != spoken:
                             print("No alignment", key, flush=True)

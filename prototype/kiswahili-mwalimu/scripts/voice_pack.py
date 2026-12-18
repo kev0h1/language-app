@@ -239,11 +239,11 @@ def assemble(directory, output, embed=False, tz=None, alternates=None, voca=None
             packs.append((voca / name, extra, "audio-" + name, "." + name))
     if chirp and not alternates:
         raise ValueError("Add Google voices to a complete regional build.")
-    # Keep every story, word and card inline. Only long legacy studio readings
+    # Keep every word and card inline. Only standalone studio and reading passages
     # can use a same-origin MP3, keeping the HTML under the static file limit.
     external = set()
     if hd:
-        external = {p['id'] for p in phrases() if len(p['text']) > 150} - core_ids(True)
+        external = {p['id'] for p in phrases() if len(p['text']) > 30} - core_ids(True)
     for folder in chirp or []:
         model = google_pack(folder, package["ids"], packs)
         voice = model["voice"]

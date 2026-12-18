@@ -28,36 +28,40 @@ function restoreExercise() {
     $('[data-do="transcript"]').hidden=!!a.transcript;
     enableChoices();
   }
-  if ($('#model') && a.comparing) {
-    $('#model').hidden=false;
-    $('[data-do="compare"]').hidden=true;
+  if ($('#spoken-answer')) {
+    const task=a.tasks[a.index],story=Learning.material(byId(task.id),task);
+    Replies.mount({model:story.say[1]},Learning.level(learner)===3,({ok,fromMic,aided})=>{
+      if(!ok){a.comparing=true;refreshStep();return;}
+      score(fromMic?(a.comparing||aided?'assisted':'pass'):'skip');
+    });
   }
 }
 document.addEventListener('input',event=>{
   if (event.target.closest('#writing')) saveDraft();
 });
 function fullText(text, words) {
-  return text.split(/(\p{L}+)/u).map(part=>{
+  return text.split(/(\p{L}+(?:[’']\p{L}+)*)/u).map(part=>{
     const word = part.toLowerCase();
-    if (!/^\p{L}+$/u.test(part)) return esc(part);
+    if (!/^\p{L}+(?:[’']\p{L}+)*$/u.test(part)) return esc(part);
     return Object.hasOwn(words,word) ? `<button data-word class="term" data-do="term" data-value="${esc(word)}">${esc(part)}</button>` : `<span data-word>${esc(part)}</span>`;
   }).join('');
 }
 function voiceLabel(text,model,changeable=true) {
   const name = `<small class="model-name">${esc(model.label)}</small>`;
-  if (changeable && Lauwo.recording(text,false)) {
+  if (changeable && Lauwo.recording(text,false) && (courseVoice(text).original || !Voices.course(text,'auto'))) {
     return `<button class="voice-link" data-act="go" data-tab="lauwo">${name} ${icon('book')}</button>`;
   }
   if (!changeable || !window.MIZIZI_PACK?.speakers || !Voices.course(text,'auto')) return name;
-  return `<button class="voice-link" type="button" data-do="line-voices" data-value="${esc(text)}">${name} ${icon('down')}</button>`;
+  return `<button class="voice-link" type="button" data-do="line-voices" data-value="${esc(text)}">${name}</button>`;
 }
 function speechTools(text, listening=false, compact=false, allowSwitch=true) {
   const t = esc(text);
+  const useSw=typeof Chapter!=='undefined' && U.tab==='visit' && Chapter.isSw();
   const source = Voices.source(text,courseVoice());
   return `<div class="sound ${source.type==='none'?'missing':''}"><div class="controls">
-    <button class="audio-play" data-do="play" data-value="${t}" aria-pressed="false">${icon('voice')} <span>${listening?'Play line':'Listen'}</span><span>Stop</span></button>
+    <button class="audio-play" data-do="play" data-value="${t}" aria-pressed="false">${icon('voice')} <span>${useSw?'Sikiliza':listening?'Play line':'Listen'}</span><span>${useSw?'Acha':'Stop'}</span></button>
     <button class="slow" data-do="slow" data-value="${t}" aria-label="Listen slowly" aria-pressed="false">0.75×</button>
-    ${listening || compact?'':`<button class="note-button" data-do="model" data-value="${t}">${icon('speak')} Voice note</button>`}
+    ${listening || compact?'':`<button class="note-button" data-do="model" data-value="${t}">${icon('speak')} ${useSw?'Rekodi':'Voice note'}</button>`}
     </div>${voiceLabel(text,source,allowSwitch && !listening && !$("#panel").open)}
     <p class="audio-error" role="status"></p></div>`;
 }
@@ -108,6 +112,7 @@ function options(task, story) {
   const q = question(task,story);
   const listen = task.skill==='listen';
   const s=learner.session;
+  if (listen && learner.nyumbani?.quiet)s.transcript=true;
   if (!s.order) { s.order=shuffle(q.slice(2)); persist(); }
   const options=s.order;
   return `<h2>${q[1]}</h2>
@@ -159,28 +164,26 @@ function immersiveSpeaking(immersive,story) {
     : `<h2>${story.say[0]}</h2>`;
 }
 function speaking(task, story) {
-  const immersive = story.cue && Learning.level(learner)===3;
-  return immersiveSpeaking(immersive,story) + `
+  const immersive = Learning.level(learner)===3;
+  const shown = learner.session.comparing;
+  return immersiveSpeaking(immersive && story.cue,story) + `
     ${Learning.scaffold(learner,task)?`<p class="translation">Try starting with “${story.say[1].split(' ')[0]}…”</p>`:''}
-    ${micBox()}<p class="small muted">You can also practise aloud without the mic. Recordings are discarded when you leave this exercise.</p>
-    <button class="btn primary compare" data-do="compare">I’ve said it · Compare ${icon('arrow')}</button>
-    <div id="model" hidden><p class="line-sw compact" lang="sw">${story.say[1]}</p>
-      ${speechTools(story.say[1])}<p>${story.say[2]}</p>
-      <p class="muted small">Self-check · Could you say it without help?</p>
-      <div class="controls"><button class="btn" data-do="rate" data-value="miss">Needs practice</button>
-        <button class="btn primary" data-do="rate" data-value="pass">Yes, on my own</button></div></div>`;
+    ${shown?`<div class="ch-recap"><p class="line-sw compact" lang="sw">${story.say[1]}</p>
+      ${speechTools(story.say[1],false,true)}<p>${story.say[2]}</p></div>`:''}
+    ${Replies.widget(immersive)}
+    <button class="link" data-do="speaking-example">${shown?(immersive?'Endelea kwa msaada':'Move on with help'):(immersive?'Ona mfano':'See an example')}</button>`;
 }
 function feedback(session, task, story) {
   const {result, given, example} = session.feedback;
   const skipped = result==='skip';
-  const title = {pass:task.skill==='speak'?'You felt confident':'Sahihi! · Correct', miss:'Let’s revisit this', assisted:'With a little help', skip:'Read with support'}[result];
+  const title = {pass:'Sahihi! · Correct', miss:'Let’s revisit this', assisted:'With a little help', skip:task.skill==='speak'?'Practice reply':'Read with support'}[result];
   const line = {listen:question(task,story)[0],read:story.read[0],write:story.write[1],speak:story.say[1]}[task.skill];
   const tip = {listen:story.pages[story.listen[0]][2],read:story.read[2],write:story.write[3],speak:story.say[2]}[task.skill];
   const next = stateWhen(learner.memory[Learning.key(task)]?.due);
   return `<div role="status"><h2>${title}</h2>
     ${given && result==='miss'?`<p class="muted">Your answer · ${esc(given)}</p>`:''}
     <p class="line-sw compact" lang="sw">${line}</p><p>${tip}</p>
-    ${speechTools(line)}<p class="muted small">${skipped?'This counted as reading support. Listening progress is unchanged.':`Next review · ${next}`}</p></div>
+    ${speechTools(line)}<p class="muted small">${skipped?(task.skill==='speak'?'Speaking progress is unchanged.':'This counted as reading support. Listening progress is unchanged.'):`Next review · ${next}`}</p></div>
     ${example?'<p class="muted small">This is one model answer. Other phrasings may work.</p>':''}
     <div class="player-actions"><button class="btn primary" data-do="next-task">${session.index===session.tasks.length-1?'See recap':'Continue'} ${icon('arrow')}</button></div>`;
 }
@@ -206,7 +209,7 @@ function recap(session, story) {
     <p>${story?.home || 'Try using one of these lines in a conversation today.'}</p>
     ${story?.id==='rain' && !learner.completed.cups?`<button class="episode-link" data-do="start" data-value="cups">${artwork('cups')}<span>Join Nia for tea<strong>The third cup</strong></span>${icon('right')}</button>`:''}
     ${toRevisit.length?`<div class="reminder"><b>For your next review</b>${toRevisit.map(t=>`<p>${labels[t.skill]} · ${byId(t.id).title}</p>`).join('')}</div>`:'<p class="muted">Check Progress to see when your next review is ready.</p>'}
-    ${skipped?'<p class="muted small">Transcript-only exercises didn’t change your listening record.</p>':''}
+    ${skipped?'<p class="muted small">Reading and typing alternatives leave listening and speaking progress unchanged.</p>':''}
     <div class="player-actions"><button class="link" data-do="finish" data-value="progress">View progress</button>
       <button class="btn primary" data-do="finish" data-value="nyumbani">Done ${icon('check')}</button></div>`;
 }
@@ -236,7 +239,7 @@ function player() {
       <button class="round" data-do="exit" aria-label="Save and exit">${icon('close')}</button>
       <div class="lesson-track"><strong>${main?.title || labels[a.kind] || 'Spaced review'}</strong>
         <div class="track">${Array.from({length:total},(_,i)=>`<i class="${i<step?'complete':i===step?'active':''}"></i>`).join('')}</div></div>
-      ${change?`<button class="lesson-pace" data-do="change-pace" aria-label="Change time, ${a.minutes} minutes">${icon('clock')} ${a.minutes} min</button>`:''}
+      ${change?`<button class="lesson-pace" data-do="change-pace" aria-label="Change practice">${icon('plan')} ${a.minutes===2?'Brief':a.minutes===5?'Short':'Full'}</button>`:''}
       <span class="lesson-count">${Math.min(step+1,total)} / ${total}</span></div>
     <section class="stage ${returning?'rejoin':where==='pattern'?'in-grammar':''}"><div class="frame">
       ${art}${image==='rain'?'<div class="shower" aria-hidden="true"></div>':''}${image==='matatu'||image==='lamu'?birds():''}
@@ -323,8 +326,10 @@ function playerClick(cmd, value, el) {
     }
     case 'hint': a.usedHint=true;persist();$('#hint').hidden=false; el.hidden=true; break;
     case 'reveal': score('miss'); break;
-    case 'compare': a.comparing=true;persist();$('#model').hidden=false; el.hidden=true; $('#model').scrollIntoView({block:'nearest'}); break;
-    case 'rate': score(value); break;
+    case 'speaking-example':
+      if(a.comparing)score('skip');
+      else {a.comparing=true;refreshStep();}
+      break;
     case 'next-task':
       Journey.nextTask(learner,Date.now());
       refreshStep();
@@ -673,11 +678,12 @@ function voiceClick(cmd, value, el) {
     }
     case 'copy-app': copyApp(el); break;
     case 'play-note': case 'play': case 'slow': {
+      Replies.clear();
       if (el.classList.contains('playing')) return Voices.stop();
       document.querySelectorAll('audio').forEach(a=>a.pause());
       const message = el.closest('.sound')?.querySelector('.audio-error') || $('#panel .audio-error');
       if (message) message.textContent='';
-      Voices.play(value,courseVoice(),cmd==='slow',el,()=>{
+      Voices.play(value,courseVoice(value),cmd==='slow',el,()=>{
         if (U.tab==='visit' && !$('#panel').open && el.closest('[data-hearing]')) Chapter.heard();
         if (!$('#panel').open && $('#transcript') && el.closest('.script')) {
           learner.session.heard=true;
