@@ -42,6 +42,14 @@ const Voices = (() => {
     'sw-TZ-RehemaNeural':'Rehema', 'sw-voca-neema':'Neema',
     'sw-KE-RafikiNeural':'Rafiki', 'sw-KE-ZuriNeural':'Zuri'
   };
+  const google = /^sw-KE-Chirp3-HD-([A-Za-z0-9]+)$/;
+  // The pack manifest loads after this script. Only list speakers in this build.
+  function googleVoices() {
+    return (window.MIZIZI_PACK?.chirp || []).filter(id=>google.test(id));
+  }
+  function nameOf(id) {
+    return Object.hasOwn(names,id) ? names[id] : google.exec(id)?.[1];
+  }
   function course(text, variant) {
     // The human option is a collection of exact takes with a disclosed Kenyan cast.
     if (variant === 'lauwo') {
@@ -50,6 +58,12 @@ const Voices = (() => {
       variant = 'auto';
     }
     const main = window.MIZIZI_PACK;
+    if (google.test(variant)) {
+      const id = audioId(text);
+      if (!googleVoices().includes(variant) || !main.ids.includes(id)) return;
+      return {type:'pack', speaker:variant, id, url:'audio-'+variant+'/'+id+'.mp3',
+        label:nameOf(variant)+' · Kenyan Kiswahili · Google AI'};
+    }
     const pinned = Object.hasOwn(names, variant);
     const tz = variant === 'cast-tz' || (pinned && variant.startsWith('sw-TZ-'));
     const independent = pinned && variant.startsWith('sw-voca-');
@@ -68,6 +82,10 @@ const Voices = (() => {
   // Audition the same words with two independent models, leaving preferences
   // and any exact-line voice note untouched. Resolve a cast to this line's role.
   function comparison(text, variant) {
+    if (google.test(variant)) {
+      const candidate = course(text,variant), original = course(text,'auto');
+      return candidate && original ? [candidate,original] : [];
+    }
     if (!Object.hasOwn(names,variant) && variant !== 'auto' && variant !== 'cast-tz') return [];
     const first = course(text, variant);
     const other = {
@@ -93,7 +111,7 @@ const Voices = (() => {
     const chosen = voices.find(v => v.voiceURI === voice);
     const device = chosen || voices[0];
     const model = course(text,voice);
-    const explicit = Object.hasOwn(names,voice) || voice === 'cast-tz';
+    const explicit = Object.hasOwn(names,voice) || google.test(voice) || voice === 'cast-tz';
     if (chosen && !explicit) {
       result.push({type:'speech', device, label:device.name+' · '+device.lang});
     } else if (model) {
@@ -245,6 +263,6 @@ const Voices = (() => {
     Recorder.clear();
     stop();
   }
-  return {init, available, source, course, comparison, note, names, play, stop, clear, save,
+  return {init, available, source, course, comparison, note, names, nameOf, googleVoices, play, stop, clear, save,
     has:text => family.has(text), stored:() => [...family.keys()]};
 })();

@@ -147,7 +147,26 @@ def defer_deck(html, packs):
     return html.replace("</body>", "\n".join(chunks) + "\n</body>")
 
 
-def assemble(directory, output, embed=False, tz=None, alternates=None, voca=None):
+def google_pack(folder, ids, existing):
+    """Only expose a complete set of distinct, verified sw-KE recordings."""
+    from gen_swahili_audio import CHIRP, signature
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    voice = manifest["voice"]
+    if not CHIRP.fullmatch(voice) or any(pack.get("voice") == voice for _, pack, _, _ in existing):
+        raise ValueError("Expected a distinct sw-KE Chirp 3 HD voice.")
+    lines = {p["id"]: p["text"] for p in phrases()}
+    if set(ids) != set(lines) or set(manifest["ids"]) != set(lines) or len(manifest["ids"]) != len(lines):
+        raise ValueError("Google voices need the full course, including every flashcard.")
+    for key, text in lines.items():
+        raw = (folder / (key + ".mp3")).read_bytes()
+        if not raw or signature(voice, text, raw) != manifest.get("digests", {}).get(key):
+            raise ValueError(f"Wrong or changed audio for {voice} / {key}")
+        if any(raw == (other / (key + ".mp3")).read_bytes() for other, *_ in existing):
+            raise ValueError(f"Duplicated speaker audio for {voice} / {key}")
+    return {"voice": voice, "ids": ids}
+
+
+def assemble(directory, output, embed=False, tz=None, alternates=None, voca=None, chirp=None):
     if output.exists():
         raise FileExistsError(f"Choose a new output directory instead of {output}.")
     if voca and not alternates:
@@ -185,6 +204,14 @@ def assemble(directory, output, embed=False, tz=None, alternates=None, voca=None
                 raise ValueError(f"Missing or mismatched audio for {name}.")
             package[name] = extra
             packs.append((voca / name, extra, "audio-" + name, "." + name))
+    if chirp and not alternates:
+        raise ValueError("Add Google voices to a complete regional build.")
+    for folder in chirp or []:
+        # Share the index, never the audio. These MP3s load on demand so that
+        # choosing another speaker costs no additional media on first load.
+        model = google_pack(folder, package["ids"], packs)
+        package.setdefault("chirp", []).append(model["voice"])
+        packs.append((folder, model, "audio-" + model["voice"], ""))
     for _, model, dest, _ in packs:
         model["folder"] = dest
     if embed:
@@ -225,5 +252,6 @@ if __name__ == "__main__":
     parser.add_argument("--alternates", type=Path, nargs=2, metavar=("KENYA", "TANZANIA"),
                         help="Complementary takes for individual speaker selection. Embedding uses ffmpeg.")
     parser.add_argument("--voca", type=Path, help="Folder of Jabali and Neema clips from narrate_voca.py")
+    parser.add_argument("--chirp", type=Path, action="append", help="Complete Google sw-KE speaker folder. Repeat per voice.")
     args = parser.parse_args()
-    assemble(args.directory, args.output, args.embed, args.tz, args.alternates, args.voca)
+    assemble(args.directory, args.output, args.embed, args.tz, args.alternates, args.voca, args.chirp)

@@ -301,6 +301,7 @@ function voiceChoices(line, currentLine) {
       ${art}<span class="choice-mark">${icon('play')}${icon('check')}${icon('voice')}</span>
       <span><strong>${name}</strong><small>${detail}</small></span>
     </button>`;
+  const chirp = Voices.googleVoices().filter(id=>Voices.course(line,id));
   const kenya = single.filter(([id])=>id.startsWith('sw-KE-'));
   const more = single.filter(([id])=>!id.startsWith('sw-KE-'));
   const taxi = Lauwo.cards[0];
@@ -318,24 +319,26 @@ function voiceChoices(line, currentLine) {
     ${main?.speakers?`<div class="category">Kenya · AI voices</div>
       <div class="voice-grid">
         ${kenya.map(([key,name])=>choice(key,name,'Solo')).join('')}
+        ${chirp.map(id=>choice(id,Voices.nameOf(id),'Google HD')).join('')}
         ${choice('auto','Rafiki & Zuri','By character')}
       </div>`:''}
     <div class="listen-sample" hidden><small class="category" role="status" id="audition-label"></small>
       <p lang="sw" id="audition-text"></p></div>
     <p class="audio-error" role="status"></p>
+    ${extra || chirp.length?`<button id="compare-voices" type="button" aria-pressed="false" class="link" hidden>${icon('listen')}<span></span></button>`:''}
     ${main?.tz || more.length?`<details class="voice-credits more-voices"><summary>More AI voices</summary>
       <div class="voice-grid">
         ${more.map(([id,name])=>choice(id,name,id.startsWith('sw-TZ-')?'Tanzania':'Experimental')).join('')}
         ${main.tz?choice('cast-tz','Daudi & Rehema','By character'):''}
       </div>
-      ${extra?`<button id="compare-voices" type="button" aria-pressed="false" class="link" hidden>${icon('listen')}<span></span></button>`:''}
       <p class="voice-hint">Rafiki and Daudi can sound alike, as can Zuri and Rehema. In a pair, Zuri or Rehema reads the flashcard words.</p>
     </details>`:''}
     ${Lauwo.credits()}
-    ${extra?`<details class="voice-credits"><summary>AI voice credits</summary>
-      <p>Kenya and Tanzania are Microsoft’s voice settings. Differences in accent can be subtle.</p>
-      <p>Jabali and Neema are Mizizi names for two other AI voices. Their pronunciation needs speaker review. We haven’t assigned either a regional accent.</p>
-      <p>Generated with <a href="https://huggingface.co/adoamesh/tiny-voca-swahili" target="_blank" rel="noopener noreferrer">tiny-voca Kiswahili by adoamesh</a>, trained on <a href="https://huggingface.co/datasets/google/WaxalNLP" target="_blank" rel="noopener noreferrer">Google WAXAL</a>. These two audio sets are trimmed and encoded for playback under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p></details>`:''}</section>`;
+    ${extra || chirp.length?`<details class="voice-credits"><summary>AI voice credits</summary>
+      <p>Rafiki and Zuri use Microsoft’s Kenyan setting. Daudi and Rehema use its Tanzanian setting. Differences in accent can be subtle.</p>
+      ${chirp.length?'<p>Google HD voices use Google Cloud Chirp 3 HD for Kenyan Kiswahili. Clips load when you tap play.</p>':''}
+      ${extra?`<p>Jabali and Neema are Mizizi names for two other AI voices. Their pronunciation needs speaker review. We haven’t assigned either a regional accent.</p>
+      <p>Generated with <a href="https://huggingface.co/adoamesh/tiny-voca-swahili" target="_blank" rel="noopener noreferrer">tiny-voca Kiswahili by adoamesh</a>, trained on <a href="https://huggingface.co/datasets/google/WaxalNLP" target="_blank" rel="noopener noreferrer">Google WAXAL</a>. These two audio sets are trimmed and encoded for playback under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p>`:''}</details>`:''}</section>`;
 }
 function voiceSettings(currentLine) {
   const available = Voices.available();
@@ -373,7 +376,7 @@ function voiceSettings(currentLine) {
     if (compare) {
       const pair = comparison();
       compare.hidden = pair.length !== 2;
-      compare.querySelector('span').textContent = 'Compare '+pair.map(v=>Voices.names[v.speaker]).join(' & ');
+      compare.querySelector('span').textContent = 'Compare '+pair.map(v=>Voices.nameOf(v.speaker)).join(' & ');
     }
   }
   function showChoice(saved=false) {
@@ -381,9 +384,10 @@ function voiceSettings(currentLine) {
     for (const button of buttons) button.setAttribute('aria-pressed',String(button.dataset.voiceChoice===active));
     const system = available.find(v=>v.voiceURI===active);
     if (select) select.value = system?.voiceURI || '';
-    const name = (active==='lauwo' && 'Lauwo George') || Voices.names[active] || system?.name ||
+    const expired = active?.startsWith('sw-KE-Chirp3-HD-') && !Voices.googleVoices().includes(active);
+    const name = (active==='lauwo' && 'Lauwo George') || Voices.nameOf(active) || system?.name ||
       (active==='cast-tz' && pack?.tz ? 'Daudi & Rehema' : pack?.speakers?'Rafiki & Zuri':'Automatic');
-    const prefix = saved ? (storeOK?'Saved':'This visit only') : 'In use';
+    const prefix = saved ? (storeOK?'Saved':'This visit only') : expired?'Unavailable':'In use';
     $('#voice-saved').textContent = prefix+' · '+name+(notes?.checked?' · Notes first':'');
   }
   function choose(voice) {
@@ -428,7 +432,7 @@ function voiceSettings(currentLine) {
         else resetSample();
       },failed,model,playing=>{
         const suffix = sequence.length > 1 ? ' · '+(i+1)+' of '+sequence.length : ' · Tap again to stop';
-        const who = playing.speaker==='lauwo' ? 'Lauwo George' : Voices.names[playing.speaker];
+        const who = playing.speaker==='lauwo' ? 'Lauwo George' : Voices.nameOf(playing.speaker);
         label.textContent = 'Playing · '+who+suffix;
       });
     }
@@ -446,7 +450,7 @@ function voiceSettings(currentLine) {
         const line = Lauwo.preview(currentLine);
         return audition(button,[{line,model:Lauwo.recording(line)}]);
       }
-      const lines = Voices.names[choice] ? [samples[0]] : samples;
+      const lines = Voices.nameOf(choice) ? [samples[0]] : samples;
       audition(button,lines.map(line=>({line,model:Voices.course(line,choice)})));
     };
   }

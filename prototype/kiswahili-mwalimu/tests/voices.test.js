@@ -343,3 +343,43 @@ test('the playing label only follows audio that starts and has not been interrup
   await second;
   assert.deepEqual(started,['sw-voca-jabali']);
 });
+
+test('Chirp is opt-in and keeps Google, human and Kenyan AI sources separate',async()=>{
+  const {voices,context,audio}=setup();
+  fourVoices(context);
+  const speaker='sw-KE-Chirp3-HD-Charon', other='sw-KE-Chirp3-HD-Kore';
+  const pack=context.window.MIZIZI_PACK;
+  assert.equal(voices.googleVoices().length,0);
+  assert.equal(voices.source('word',speaker).type,'none');
+  pack.chirp=[speaker,other,'sw-TZ-DaudiNeural','sw-KE-Chirp3-HD-../wrong'];
+  assert.deepEqual([...voices.googleVoices()],[speaker,other]);
+  for(const voice of [speaker,other]) {
+    for (const text of ['word','juma']) {
+      const take=voices.source(text,{voice});
+      assert.equal(take.speaker,voice);
+      assert.match(take.label,/Kenyan Kiswahili · Google AI/);
+      assert.equal(take.timings,undefined);
+      await voices.play(text,voice,true);
+      assert.equal(audio().src,'audio-'+voice+'/'+text+'.mp3');
+      assert.equal(audio().playbackRate,.75);
+      const [first,second]=voices.comparison(text,voice);
+      assert.equal(first.speaker,voice);
+      assert.equal(second.speaker,pack.speakers[text]);
+      assert.equal(first.id,second.id);
+    }
+  }
+  assert.equal(voices.source('not-a-prompt',speaker).type,'none');
+  assert.equal(voices.source('word','auto').speaker,pack.speakers.word);
+});
+
+test('a failed Chirp request cannot play a default speaker under its label',async()=>{
+  const {voices,context,audio}=setup();
+  fourVoices(context);
+  const voice='sw-KE-Chirp3-HD-Kore';
+  context.window.MIZIZI_PACK.chirp=[voice];
+  let failures=0;
+  await voices.play('word',voice,false,null,assert.fail,()=>failures++);
+  audio().onerror();
+  assert.equal(failures,1);
+  assert.equal(audio().src,'audio-'+voice+'/word.mp3');
+});

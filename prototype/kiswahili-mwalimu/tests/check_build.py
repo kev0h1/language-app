@@ -27,7 +27,7 @@ def decode(raw):
     return len(samples) / 24
 
 
-def check(build, kenya, tanzania, alternates=None, voca=None):
+def check(build, kenya, tanzania, alternates=None, voca=None, chirp=None):
     src = (build / 'index.html').read_text(encoding='utf-8')
     pack = json.loads(re.search(r'^window\.MIZIZI_PACK = (.*?); // AUDIO_MANIFEST$', src, re.M)[1])
     for suffix, contents in re.findall(r'Object.assign\(window\.MIZIZI_PACK((?:\.tz)?(?:\.alternate)?|\.jabali|\.neema)\.audio,(\{.*?\})\);', src):
@@ -68,6 +68,24 @@ def check(build, kenya, tanzania, alternates=None, voca=None):
         packs.extend([('KE', alternates[0], pack['alternate'], 'audio-alt'),
                       ('TZ', alternates[1], pack['tz']['alternate'], 'audio-tz-alt')])
         subprocess.run(['node', ROOT / 'tests/check_voices.js', build], check=True)
+    planned = [json.loads((folder / 'manifest.json').read_text()) for folder in chirp or []]
+    assert pack.get('chirp', []) == [g['voice'] for g in planned]
+    for directory, google in zip(chirp or [], planned):
+        voice = google['voice']
+        assert re.fullmatch(r'sw-KE-Chirp3-HD-[A-Za-z0-9]+', voice)
+        files = build / ('audio-' + voice)
+        assert set(google['ids']) == set(phrases) == {p.stem for p in files.glob('*.mp3')}
+
+        def verify_google(key):
+            raw = (files / (key + '.mp3')).read_bytes()
+            assert raw == (directory / (key + '.mp3')).read_bytes()
+            expected = sha256((voice + '\n' + phrases[key] + '\n').encode() + raw).hexdigest()
+            assert expected == google['digests'][key], key
+            decode(raw)
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(verify_google, phrases))
+        print(voice, 'verified', len(phrases), 'on-demand MP3s', flush=True)
     for region, folder, model, extra in packs:
         assert set(model['ids']) == set(phrases)
         assert set(model['audio']) == core
@@ -112,5 +130,6 @@ if __name__ == '__main__':
         parser.add_argument(arg, type=Path)
     parser.add_argument("--alternates", type=Path, nargs=2)
     parser.add_argument("--voca", type=Path)
+    parser.add_argument("--chirp", type=Path, action="append")
     args = parser.parse_args()
-    check(args.build, args.kenya, args.tanzania, args.alternates, args.voca)
+    check(args.build, args.kenya, args.tanzania, args.alternates, args.voca, args.chirp)

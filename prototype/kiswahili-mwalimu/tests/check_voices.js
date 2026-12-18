@@ -59,6 +59,17 @@ async function check() {
       }
       heard.add(playing);
     }
+    for (const voice of pack.chirp || []) {
+      playing=null;
+      await router.play(text,{voice},true,null,assert.fail,assert.fail);
+      assert.equal(playing,'audio-'+voice+'/'+id+'.mp3');
+      assert.equal(playbackRate,.75);
+      assert.equal(router.source(text,{voice}).speaker,voice);
+      const pair=router.comparison(text,voice);
+      assert.equal(pair[0].speaker,voice);
+      assert.equal(pair[1].speaker,pack.speakers[id]);
+      assert.equal(pair[0].id,pair[1].id);
+    }
     assert.equal(heard.size,voices.length,'Duplicate recording on '+id);
     for (const [voice,model] of [['auto',pack],['cast-tz',pack.tz]]) {
       playing=null;
@@ -68,7 +79,7 @@ async function check() {
   }
   for (const c of narrator.cards) {
     for (const [text,file] of [[c.sw,c.file],[c.ex,c.page+'.mp3']]) {
-      for (const voice of ['lauwo','auto',...voices]) {
+      for (const voice of ['lauwo','auto',...voices,...(pack.chirp || [])]) {
         playing=null;
         await router.play(text,{voice},true,null,assert.fail,assert.fail);
         assert.ok(playing && playing===books[file],'Wrong story recording for '+text);
@@ -77,6 +88,6 @@ async function check() {
     }
   }
   console.log('Verified',narrator.words.length,'course words and',narrator.cards.length,'story cards with full pages.');
-  console.log(voices.length,'individual voices and two regional pairs verified for',phrases.length,'phrases.');
+  console.log(voices.length+(pack.chirp?.length||0),'individual voices and two regional pairs verified for',phrases.length,'phrases.');
 }
 check().catch(error=>{ console.error(error); process.exitCode=1; });

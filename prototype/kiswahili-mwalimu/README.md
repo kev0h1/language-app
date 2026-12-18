@@ -78,12 +78,39 @@ Each story has a separate memory record for each skill. After an error or hint t
 
 Run `node scripts/extract.js index.html scripts/phrases.json` after content changes. The regular list contains 496 prompts. Write to a separate file with `--stories` for the 124 story phrases or `--cards` for the 432 embedded phrases.
 
-The existing single-voice or Google Cloud generators can still produce an `audio/manifest.json` and matching MP3s. Use `python3 scripts/voice_pack.py audio build-other --embed` to package a complete set. Omit `--embed` for a partial pack with separate asset files. Keep provider credentials out of the app and Git.
+An existing single-voice build can use `python3 scripts/voice_pack.py audio build-other --embed` with a complete `audio/manifest.json` and matching MP3s. Omit `--embed` for a partial pack with separate asset files. Keep provider credentials out of the app and Git.
+
+### Try Google Chirp 3 HD for Kenyan Kiswahili
+
+These recordings are optional. Generation uses the fixed [prompt list](scripts/phrases.json) on a build machine. The learner’s browser only requests audio files. Keep Google credentials, generated audio and model caches out of version control.
+
+1. Choose a Google Cloud project with billing and [enable Cloud Text-to-Speech](https://console.cloud.google.com/apis/library/texttospeech.googleapis.com). Check [pricing](https://cloud.google.com/text-to-speech/pricing) and usage for that billing account. Authenticate locally with `gcloud auth login` and select the project with `gcloud config set project YOUR_PROJECT_ID`. A restricted `GOOGLE_TTS_API_KEY` from a secret store is also supported and takes precedence.
+2. Run the commands below. Dry runs work offline. Discovery checks which [Google voices](https://cloud.google.com/text-to-speech/docs/chirp3-hd) the project offers for `sw-KE`. The two sample candidates are Charon and Kore. If unavailable, choose an exact name from discovery using `--voice`.
+
+```bash
+python3 scripts/gen_swahili_audio.py --dry-run --sample
+python3 scripts/gen_swahili_audio.py --voices
+python3 scripts/gen_swahili_audio.py --sample
+```
+
+Listen to the same question, reply, single word *nauli* and longer matatu introduction in `samples/<voice>/`. The eight samples use 322 characters. Check the rhythm of the question, the pronunciation of *themanini* and the pauses between sentences with Kenyan Kiswahili speakers. Only generate a full pack for a voice you want to evaluate in the app.
+
+```bash
+python3 scripts/gen_swahili_audio.py --voice sw-KE-Chirp3-HD-Charon --directory audio/charon
+python3 scripts/gen_swahili_audio.py --voice sw-KE-Chirp3-HD-Kore --directory audio/kore
+python3 scripts/voice_pack.py audio/ke build-google --embed --tz audio/tz --alternates audio/ke-alt audio/tz-alt --voca audio/voca --chirp audio/charon --chirp audio/kore
+python3 tests/check_build.py build-google audio/ke audio/tz --alternates audio/ke-alt audio/tz-alt --voca audio/voca --chirp audio/charon --chirp audio/kore
+```
+
+For one choice, omit the other generation command and its `--chirp` argument in both commands. If importing a generated ZIP, point each `--chirp` at the extracted voice directory containing `manifest.json`. A complete voice currently takes 496 requests and 14,893 characters. Resume by rerunning the same command. A cached clip is reusable only when the voice, exact prompt and file bytes match.
+
+The app only offers a Google voice after a full build with verified clips. The phone downloads the chosen MP3 on demand, so include all `audio-sw-KE-Chirp3-HD-*` directories when deploying. Select the speaker in **Kiswahili → Kenya**, then compare it to the original Kenyan cast on that same line. Slow playback works on the same file. These recordings have no word timing data, so the app omits word highlighting for them. Human book readings, story-only cards and saved voice notes keep their usual behaviour.
 
 ## Checks
 
 ```bash
 node --test tests/*.test.js
+python3 -m unittest discover -s tests -p 'test_*.py'
 python3 -m py_compile scripts/*.py tests/check_build.py
 # After the full build, with ffmpeg installed
 python3 tests/check_build.py build-full audio/ke audio/tz --alternates audio/ke-alt audio/tz-alt --voca audio/voca
