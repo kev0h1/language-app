@@ -6,7 +6,7 @@ const Learning = (() => {
   const clean = text => text.toLowerCase().normalize('NFC').replace(/[’']/gu,'')
     .replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   function initial() {
-    return {name: 'Kevin', level: 1, focus: 'auto', interest: 'All', saved: [],
+    return {name: 'Kevin', level: 1, adaptive: true, focus: 'auto', interest: 'All', saved: [],
       completed: {}, memory: {}, session: null, voice: 'auto', motion: true};
   }
   function evidence(state, skill) {
@@ -16,12 +16,14 @@ const Learning = (() => {
     const records = evidence(state, skill);
     const ease = records.reduce((n, m) => n + Math.min(3, m.box), 0);
     // Start unexplored skills between recent misses and confident recall.
-    return (ease + 0.6) / (records.length + 1) - (state.focus === skill ? 4 : 0);
+    const focus = state.focus === 'auto' ? state.suggestedSkill : state.focus;
+    return (ease + 0.6) / (records.length + 1) - (focus === skill ? 4 : 0);
   }
   function order(state) {
     return [...skills].sort((a,b) => priority(state, a) - priority(state, b));
   }
   function level(state) {
+    if (state.adaptive === false) return state.level;
     const practiced = skills.filter(k => evidence(state, k).filter(m => m.box > 0).length >= 2);
     const retained = skills.filter(k => evidence(state, k).filter(m => m.box >= 2).length >= 2);
     return Math.max(state.level, retained.length >= 3 ? 3 : practiced.length >= 3 ? 2 : 1);
@@ -48,6 +50,7 @@ const Learning = (() => {
     const box = hit ? Math.min(old.box + 1, intervals.length - 1) : 0;
     const record = {id:task.id, skill:task.skill, attempts:old.attempts + 1,
       hits:old.hits + Number(hit), last:result, transfer:!!task.transfer, box, due:now + intervals[box]};
+    if (state.suggestedSkill === task.skill) delete state.suggestedSkill;
     state.memory[key(task)] = record;
     return record;
   }

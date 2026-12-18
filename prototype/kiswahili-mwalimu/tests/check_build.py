@@ -1,0 +1,88 @@
+"""Audit a complete dual-region embedded build against both generated source packs."""
+import argparse
+from array import array
+from base64 import b64decode
+from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def unpack(data):
+    return b64decode(data.split(',', 1)[1], validate=True)
+
+
+def decode(raw):
+    result = subprocess.run([
+        'ffmpeg', '-threads', '1', '-v', 'error', '-xerror', '-nostdin', '-i', 'pipe:0',
+        '-ac', '1', '-ar', '24000', '-f', 's16le', '-'
+    ], input=raw, capture_output=True, check=True)
+    samples = array('h', result.stdout)
+    assert len(samples) > 3600 and max(samples) > 128, 'Empty or silent audio'
+    return len(samples) / 24
+
+
+def check(build, kenya, tanzania):
+    src = (build / 'index.html').read_text(encoding='utf-8')
+    pack = json.loads(re.search(r'^window\.MIZIZI_PACK = (.*?); // AUDIO_MANIFEST$', src, re.M)[1])
+    for suffix, contents in re.findall(r'Object.assign\(window\.MIZIZI_PACK(\.tz)?\.audio,(\{.*?\})\);', src):
+        target = pack['tz'] if suffix else pack
+        rest = json.loads(contents)
+        assert set(target['pending']) == set(rest)
+        target['audio'].update(rest)
+    assert '<script src=' not in src
+    for tag, folder in [('ART', 'art'), ('BOOKS', 'books')]:
+        embedded = json.loads(re.search(r'window\.MIZIZI_'+tag+r'=(.*?);</script>', src)[1])
+        for path in (ROOT / folder).iterdir():
+            if path.suffix not in ('.webp', '.jpg', '.mp3'):
+                continue
+            key = path.stem if tag == 'ART' else path.name
+            raw = unpack(embedded[key])
+            assert raw == path.read_bytes(), path
+            if path.suffix == '.mp3':
+                decode(raw)
+        print('Verified', len(embedded), tag, 'assets', flush=True)
+    phrases = {p['id']: p['text'] for p in json.loads((ROOT / 'scripts/phrases.json').read_text())}
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / 'cards.json'
+        subprocess.run(['node', ROOT / 'scripts/extract.js', ROOT / 'index.html',
+                        path, '--cards'], check=True)
+        core = {p['id'] for p in json.loads(path.read_text())}
+    for region, folder, model, extra in [('KE', kenya, pack, 'audio'),
+                                         ('TZ', tanzania, pack['tz'], 'audio-tz')]:
+        assert set(model['ids']) == set(phrases)
+        assert set(model['audio']) == core
+        assert {p.stem for p in (build / extra).glob('*.mp3')} == set(phrases) - core
+        assert len(model['timings']) == 25
+
+        def verify(key):
+            speaker = model['speakers'][key]
+            assert speaker.startswith('sw-'+region+'-'), speaker
+            text = phrases[key]
+            signature = sha256((speaker + '\n' + text).encode()).hexdigest()
+            assert signature == (folder / f'{key}.key').read_text(), key
+            raw = (unpack(model['audio'][key]) if key in core else
+                   (build / extra / f'{key}.mp3').read_bytes())
+            assert (folder / f'{key}.mp3').read_bytes() == raw, key
+            length = decode(raw)
+            if key in model['timings']:
+                times = model['timings'][key]
+                assert len(times) == len(re.findall(r'[^\W\d_]+', text.lower())), key
+                assert sorted(set(times)) == times and 0 <= times[0] and times[-1] < length, key
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(verify, model['ids']))
+        print(region, 'verified', len(phrases), 'clips,', len(core), 'embedded', flush=True)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    for arg in ('build', 'kenya', 'tanzania'):
+        parser.add_argument(arg, type=Path)
+    args = parser.parse_args()
+    check(args.build, args.kenya, args.tanzania)

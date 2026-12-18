@@ -8,7 +8,7 @@ Teaching and preservation are one loop: every recording that teaches a child als
 
 ## Status
 
-The [adult Kiswahili prototype](prototype/kiswahili-mwalimu) now has eight illustrated Kenyan stories and adaptive practice. Family accounts, child learning paths, remote recording invitations and cloud archiving are still at the specification stage.
+The [Kiswahili prototype](prototype/kiswahili-mwalimu) includes eight illustrated Kenyan lessons, adaptive practice, an optional starting check and two human-narrated picture books for shared reading. Family accounts, child learning paths, remote recording invitations and cloud archiving are still at the specification stage.
 
 ## Documents
 
@@ -22,6 +22,8 @@ The [adult Kiswahili prototype](prototype/kiswahili-mwalimu) now has eight illus
 | [Architecture](docs/06-architecture.md) | Proposed stack, data model, audio and AI services |
 | [Privacy and safety](docs/07-privacy-and-safety.md) | Children's data, consent, community ownership |
 | [Roadmap and validation](docs/08-roadmap.md) | Phases, experiments, success metrics, open questions |
+| [Design language](docs/09-design-language.md) | Screen references, typography, colour, artwork, interactions and code map |
+| [Cultural story board](docs/10-cultural-board.md) | Eleven briefs, editorial stages and review checklist |
 
 ## Prototype
 
@@ -31,5 +33,6 @@ Open [the app](prototype/kiswahili-mwalimu/index.html) from a local checkout, ke
 - **Practice** brings back speaking, listening, reading and writing separately. The original flashcards, graded texts and shadowing exercises are still here.
 - **Explore** covers modern life, history and communities, from Nairobi’s matatus to Luo nyatiti music and the Mijikenda Kaya forests.
 - **Progress** shows what is ready for review and what you recalled over time.
+- **Read together** offers illustrated family stories, human narration by Lauwo George, bilingual prompts and page bookmarks. See [credits and licences](prototype/kiswahili-mwalimu/books/README.md).
 
-Original dialogue supports local family recordings, optional Kenyan voice packs and Kiswahili device voices. Listening exercises also offer human-read passages from Storybooks Kenya. Cultural notes link to their sources. Content is awaiting community review.
+Adult lessons and flashcards support Kenyan and Tanzanian AI voices, saved adult recordings and Kiswahili device voices. Narration stays with the exact line or page. Cultural notes link to their sources. Original content is awaiting community review.

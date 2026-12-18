@@ -100,7 +100,8 @@ function writing(task, story) {
 }
 function micBox(text) {
   const reason = Recorder.limitation();
-  const address = location.origin + location.pathname + (text?'#record-'+audioId(text):'#practice');
+  const linkable = text && recordableLines().includes(text);
+  const address = location.origin + location.pathname + (linkable?'#record-'+audioId(text):'#practice');
   const onPhone = `<button class="btn" data-do="capture">${icon('speak')} Phone recorder</button>`;
   return `<div class="mic-box">
     <div class="controls mic-actions">
@@ -116,7 +117,7 @@ function micBox(text) {
       <p>Save a short note in your phone’s recorder, then tap <b>Choose audio</b>. Use up to 30 seconds and 8 MB.</p>
       ${reason?'':onPhone}
       <p>If this view blocks the mic or file picker, paste this link into Chrome or Safari. Progress and recordings stay in the browser you use.</p>
-      <button class="link" data-do="copy-app">Copy ${text?'line':'app'} link</button>
+      <button class="link" data-do="copy-app">Copy ${linkable?'line':'app'} link</button>
       <input class="app-url" type="text" readonly hidden aria-label="App link" value="${esc(address)}">
     </details>
   </div>`;
@@ -284,11 +285,31 @@ function playerClick(cmd, value, el) {
   }
 }
 
+function voiceComparison() {
+  const ke = ['auto','Kenya','Rafiki','Zuri'];
+  const tz = ['cast-tz','Tanzania','Daudi','Rehema'];
+  const casts = window.MIZIZI_PACK?.tz ? [ke,tz] : [ke];
+  const samples = STORIES[0].pages.slice(1,3);
+  if (!window.MIZIZI_PACK?.speakers) return '';
+  return `<div class="audition">
+    <span class="category">Compare the same lines</span>
+    ${samples.map(([,text],i)=>`<p lang="sw">${esc(text)}</p>
+      <div class="controls">${casts.map(([id,region,...names])=>`<button class="audio-play" data-do="sample" data-value="${id}" data-line="${i+1}" aria-pressed="false">${icon('voice')}<span>${names[i]} · ${region}</span><span>Stop</span></button>`).join('')}</div>`).join('')}
+    <p class="audio-error" role="status"></p>
+  </div>`;
+}
 function voiceSettings() {
   const available = Voices.available();
   modal('Kiswahili voices',`<div class="stack">
-    ${window.MIZIZI_PACK?.speakers?'<p>Rafiki and Zuri narrate the stories in Kenyan Kiswahili. Both voices are AI-generated. Your saved voice notes take priority.</p>':'<p>Mizizi plays your saved voice first, then course audio or a Kiswahili voice on your device.</p>'}
-    ${available.length?`<label>Fallback device voice<select id="voice-select">${selectOptions([['auto','Automatic · prefer Kenya'],...available.map(v=>[v.voiceURI,v.name+' · '+v.lang])],learner.voice)}</select></label>`:''}
+    <p>Choose the voices for your lessons and flashcards. Saved notes take priority for their exact lines.</p>
+    ${voiceComparison()}
+    <label>My course voices<select id="voice-select">${selectOptions([
+      ['auto', window.MIZIZI_PACK?.speakers?'Kenya · Rafiki & Zuri · AI':'Automatic'],
+      ...(window.MIZIZI_PACK?.tz?[['cast-tz','Tanzania · Daudi & Rehema · AI']]:[]),
+      ...available.map(v=>[v.voiceURI,v.name+' · '+v.lang+' · device'])
+    ],learner.voice)}</select></label>
+    <small id="voice-saved" role="status" class="muted">${available.length?'Device voices may need an internet connection.':''}</small>
+    ${rowButton('data-do="family-link"','book','Hear a human storyteller','Lauwo George reads two picture books in Kiswahili.')}
     <h3>Voice notes</h3>
     <p class="muted small">Choose a line to record or import a familiar voice.</p>
     <select aria-label="Story to record" id="voice-story">${selectOptions(STORIES.map(s=>[s.id,s.title]),learner.session?.id || 'matatu')}</select>
@@ -296,7 +317,13 @@ function voiceSettings() {
     ${Voices.stored().length?`<details><summary>Saved recordings (${Voices.stored().length})</summary>${Voices.stored().map(text=>lineButton(text)).join('')}</details>`:''}
     </div>`);
   const select = $('#voice-select');
-  if (select) select.onchange = () => {learner.voice=select.value; persist();};
+  select.onchange = () => {
+    Voices.stop();
+    learner.voice = select.value;
+    persist();
+    updateVoiceLabels();
+    $('#voice-saved').textContent = storeOK ? 'Saved for this learner.' : 'Selected for this visit.';
+  };
   const story = $('#voice-story');
   story.onchange = () => {
     const s = byId(story.value);
@@ -307,19 +334,21 @@ function voiceSettings() {
 function lineButton(line) {
   return `<button class="voice-line" data-do="model" data-value="${esc(line)}" lang="sw">${icon(Voices.has(line)?'check':'speak')} ${esc(line)}</button>`;
 }
+function recordableLines() {
+  return [
+    ...STORIES.flatMap(s=>[...s.pages.map(p=>p[1]),...Object.keys(s.words),
+      s.say[1],s.read[0],s.write[1],s.transfer.say[1],s.transfer.write[1],s.transfer.cue]),
+    ...DECK.flatMap(c=>[c.sw,c.type==='gap'?gapSent(c):c.ex]),
+    ...READS.flatMap(r=>[...Object.keys(r.gloss),...r.lines.map(l=>l.t)])
+  ].filter(Boolean);
+}
 function openVoiceLink() {
   const id = location.hash.match(/^#record-([a-f0-9]{8})$/)?.[1];
   if (!id) return;
-  for (const story of STORIES) {
-    const lines = [...story.pages.map(p=>p[1]), ...Object.keys(story.words),
-      story.say[1], story.read[0], story.write[1], story.transfer.say[1],
-      story.transfer.write[1], story.transfer.cue];
-    const line = lines.find(t=>t && audioId(t)===id);
-    if (line) {
-      history.replaceState(null,'','#nyumbani');
-      modelDialog(line,false);
-      break;
-    }
+  const line = recordableLines().find(t=>audioId(t)===id);
+  if (line) {
+    history.replaceState(null,'','#nyumbani');
+    modelDialog(line,false);
   }
 }
 function modelDialog(text, back) {
@@ -443,6 +472,18 @@ async function copyApp(button) {
 }
 function voiceClick(cmd, value, el) {
   switch (cmd) {
+    case 'family-link': $('#panel').close(); go('together'); break;
+    case 'sample': {
+      if (el.classList.contains('playing')) return Voices.stop();
+      const text = STORIES[0].pages[Number(el.dataset.line)][1];
+      const target = $('.audition .audio-error');
+      target.textContent = '';
+      const sample = Voices.course(text,value);
+      const failed = () => { target.textContent = 'That sample couldn’t play. Try again.'; };
+      if (!sample) return failed();
+      Voices.play(text,value,false,el,null,failed,sample);
+      break;
+    }
     case 'voices': Voices.clear(); voiceSettings(); break;
     case 'model': modelDialog(value,!!$('#voice-story')); break;
     case 'record': takeInput(el.closest('.mic-box')); break;

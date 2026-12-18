@@ -144,3 +144,49 @@ test('a cancelled import cannot replace the next take',async()=>{
   await pending;
   assert.equal(recorder.take(),null);
 });
+
+test('Tanzanian selection switches the same phrase and keeps Kenya as a fallback',async()=>{
+  const {voices,audio,context}=setup();
+  const pack=(region,name)=>({ids:['abc'],audio:{abc:region+'-audio'},timings:{abc:[42]},
+    speakers:{abc:'sw-'+region+'-'+name+'Neural'}});
+  context.window.MIZIZI_PACK={...pack('KE','Zuri'),tz:pack('TZ','Rehema')};
+  assert.match(voices.source('Habari','cast-tz').label,/Rehema · Tanzanian/);
+  assert.match(voices.source('Habari','auto').label,/Zuri · Kenyan/);
+  assert.equal(voices.source('Habari','ke').device.lang,'sw-KE');
+  await voices.play('Habari','cast-tz',false);
+  assert.equal(audio().src,'TZ-audio');
+  audio().onerror();
+  assert.equal(audio().src,'KE-audio');
+});
+test('the family reader never substitutes a synthetic voice or a different page',async()=>{
+  const {voices,audio,context}=setup();
+  context.window.MIZIZI_PACK={ids:['abc'],audio:{abc:'other'}};
+  let failures=0;
+  await voices.play('Nimsomee nani?',null,false,null,assert.fail,()=>failures++,
+    {type:'book',url:'books/0087-05.mp3'});
+  assert.equal(audio().src,'books/0087-05.mp3');
+  audio().onerror();
+  assert.equal(failures,1);
+  assert.equal(audio().src,'books/0087-05.mp3');
+});
+
+test('a flashcard tapped during download waits for its embedded clip and can be cancelled',async()=>{
+  const {voices,context,audio}=setup();
+  const pack = context.window.MIZIZI_PACK={ids:['abc'],pending:['abc'],audio:{},voice:'Test'};
+  const ready=[];
+  context.document.readyState='loading';
+  context.document.addEventListener=(name,cb)=>{assert.equal(name,'DOMContentLoaded'); ready.push(cb);};
+  const first=voices.play('Habari','auto',false);
+  voices.stop();
+  const second=voices.play('Habari','auto',true);
+  assert.equal(audio(),undefined);
+  pack.audio.abc='embedded';
+  delete pack.pending;
+  ready.shift()();
+  await first;
+  assert.equal(audio(),undefined);
+  ready.shift()();
+  await second;
+  assert.equal(audio().src,'embedded');
+  assert.equal(audio().playbackRate,.75);
+});

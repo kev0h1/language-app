@@ -124,7 +124,7 @@ textarea{min-height:84px;resize:vertical}
 .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:40;max-width:90%;font-size:.92rem}
 details summary{cursor:pointer;font-weight:700;padding:6px 0}
 .decklist{display:grid;gap:2px;font-size:.92rem;margin-top:6px}
-.decklist div{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.decklist>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .sync{display:inline-flex;align-items:center;gap:6px}
 .sync i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
 .sync.ok i{background:var(--good)}
@@ -146,6 +146,9 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 <script src="voices.js"></script>
 <script src="mizizi.js"></script>
 <script src="player.js"></script>
+<script src="books.js"></script>
+<script src="family.js"></script>
+<script src="placement.js"></script>
 <script>
 /* ================= CONTENT ================= */
 const DECK = [
@@ -383,7 +386,6 @@ const LEARNER = "The learner is Kevin, an intermediate English-speaking learner 
 
 /* Text helpers shared with the audio generator: these build the exact strings that get spoken. */
 function gapSent(c){return c.prompt.replace("___",c.sw).replace(/\s*\(.*?\)/g,"").replace(/\s+/g," ").trim()}
-function introSay(c){return c.sw+". "+c.ex}
 function readText(r){return r.lines.map(l=>l.t).join(" ")}
 function speakNorm(t){return String(t).replace(/[\[\]]/g,"").replace(/\s+/g," ").trim()}
 function audioId(t){const b=new TextEncoder().encode(speakNorm(t));let h=0x811c9dc5;for(const x of b){h^=x;h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,"0")}
@@ -592,12 +594,39 @@ function overrideRight(){
   if(c.tag&&S.errors[c.tag])S.errors[c.tag].miss--;
   S.daily.reviews--; grade(p.id,true); R.fb={res:"ok",given:R.fb&&R.fb.given,overridden:true};
 }
+function cardAudio(text, label="Listen", compact=false) {
+  const source = Voices.source(text,learner.voice);
+  const t = esc(text);
+  return `<div class="sound card-sound ${compact?'compact':''} ${source.type==='none'?'missing':''}" lang="en">
+    <div class="controls">
+      <button class="audio-play" data-do="play" data-value="${t}" aria-pressed="false" aria-label="${label} · ${t}">${icon('voice')}<span>${label}</span><span>Stop</span></button>
+      <button class="slow" data-do="slow" data-value="${t}" aria-label="Listen slowly · ${t}" aria-pressed="false">0.75×</button>
+      <button class="round add-voice" data-do="model" data-value="${t}" aria-label="Voice note · ${t}">${icon('speak')}<span>Add voice note</span></button>
+    </div>
+    <small class="model-name">${esc(source.label)}</small>
+    <p class="audio-error" role="status"></p>
+  </div>`;
+}
+function cardExample(c) {
+  const text = c.type==="gap" ? gapSent(c) : c.ex;
+  if(!text || text===c.sw) return "";
+  const translation = c.type==="gap" ? c.en : c.exEn;
+  return `<div class="example"><p>${esc(text)}</p>${translation?`<p class="small muted">${esc(translation)}</p>`:""}${cardAudio(text,"Listen to sentence")}</div>`;
+}
+function cardRow(x) {
+  const st=S.cards[x.id];
+  return `<div class="card-row">
+    <span><strong>${esc(x.type==="gap"?gapSent(x):x.sw)}</strong><span class="muted">${esc(x.en)}</span></span>
+    <span class="chip ${st&&st.box>=4?"sun":""}">${st?"S"+st.box:"Jipya"}</span>
+    ${cardAudio(x.type==="gap"?gapSent(x):x.sw,"Listen",true)}
+  </div>`;
+}
 function viewRecall(){
   const R=U.recall;
   if(!R){
     const c=counts(); const groups={};
     allCards().forEach(x=>{(groups[x.mod]=groups[x.mod]||[]).push(x)});
-    return `<header class="top"><p class="eyebrow">Kukumbuka</p><h2 style="margin-top:4px">Marudio ya nafasi</h2><p class="lead">Maneno unayokosea yanarudi mara nyingi; unayoyajua yanapumzika. Jibu kwa kuandika au kwa sauti.</p></header>
+    return `<header class="top" lang="en"><p class="eyebrow">Kukumbuka</p><h2 style="margin-top:4px">Spaced flashcards</h2><p class="lead">Open a topic to listen, or test yourself. Words you find tricky come back sooner.</p></header>
     <div class="tiles"><div class="tile"><b>${c.due}</b><span>Ya kurudia</span></div><div class="tile"><b>${c.newAvail}</b><span>Mapya leo</span></div><div class="tile"><b>${c.box[5]}</b><span>Sanduku 5</span></div></div>
     <div class="stack">
       <button class="btn primary big" data-act="rStart" ${c.session?"":"disabled"}>Anza marudio (${c.session})</button>
@@ -605,39 +634,47 @@ function viewRecall(){
       <button class="btn" data-act="rExtra">Mazoezi ya ziada · kadi 10 za nasibu</button>
     </div>
     <h3>Kadi zako (${allCards().length})</h3>
-    <div class="card">${Object.keys(groups).map(g=>`<details><summary>${esc(g)} · ${groups[g].length}</summary><div class="decklist">${groups[g].map(x=>{const st=S.cards[x.id];return `<div><span>${esc(x.type==="gap"?x.sw:x.sw)}</span><span class="muted">${esc(x.type==="gap"?x.en:x.en)}</span><span class="chip ${st&&st.box>=4?"sun":""}">${st?"S"+st.box:"Jipya"}</span></div>`}).join("")}</div></details>`).join("")}</div>`;
+    <p class="small muted card-help" lang="en">Use the microphone beside a word to add a familiar voice.</p>
+    <div class="card">${Object.keys(groups).map(g=>`<details><summary>${esc(g)} · ${groups[g].length}</summary><div class="decklist">${groups[g].map(cardRow).join("")}</div></details>`).join("")}</div>`;
   }
   if(R.done){
     const missed=R.missed.map(cardById).filter(Boolean);
     const total=R.right+R.wrong;
     return `<header class="top"><p class="eyebrow">Umemaliza</p><h2 style="margin-top:4px">${total&&R.wrong===0?"Safi sana!":"Kazi nzuri!"}</h2></header>
     <div class="tiles"><div class="tile"><b>${R.right}</b><span>Sahihi</span></div><div class="tile"><b>${R.wrong}</b><span>Makosa</span></div><div class="tile"><b>${S.streak.count}</b><span>Siku mfululizo</span></div></div>
-    ${missed.length?`<div class="card"><p class="small muted" style="margin-bottom:8px">Maneno haya yatarudi mapema:</p>${missed.map(x=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span><b>${esc(x.sw)}</b> · <span class="muted">${esc(x.en)}</span></span><button class="btn sm ghost" data-act="say" data-t="${esc(x.sw)}" aria-label="Sikiliza">${I.speak}</button></div>`).join("")}</div>`:""}
+    ${missed.length?`<div class="card"><p class="small muted" style="margin-bottom:8px">Maneno haya yatarudi mapema:</p><div class="decklist">${missed.map(cardRow).join("")}</div></div>`:""}
     <div class="stack" style="margin-top:14px"><button class="btn primary big" data-act="go" data-tab="soma">Endelea: Soma</button><button class="btn" data-act="rClose">Rudi kwenye Kumbuka</button></div>`;
   }
   const it=R.queue[R.i], c=cardById(it.id), pct=Math.round(100*R.i/R.queue.length);
   const head=`<div class="row" style="justify-content:space-between;margin-top:16px"><span class="small muted">${R.i+1} / ${R.queue.length}${R.practice?" · mazoezi":""}</span><button class="btn sm ghost" data-act="rClose">Acha</button></div><div class="progress"><i style="width:${pct}%"></i></div>`;
   if(it.mode==="intro"){
-    if(c.type==="gap") return head+`<div class="flash intro"><span class="chip sun">Sarufi mpya</span><p class="big-word" style="font-size:1.5rem">${esc(c.prompt.replace("___",c.sw))}</p><p class="muted">${esc(c.en)}</p><p style="margin-top:10px">${esc(c.note)}</p><div class="row" style="margin-top:14px">${listenBtns(gapSent(c))}</div></div><button class="btn primary big" style="margin-top:14px" data-act="rIntro">Nimeelewa</button>`;
-    return head+`<div class="flash intro"><span class="chip sun">Neno jipya</span><p class="big-word">${esc(c.sw)}</p><p class="muted" style="font-size:1.1rem">${esc(c.en)}</p><p style="margin-top:14px">${esc(c.ex)}</p><p class="small muted">${esc(c.exEn)}</p><div class="row" style="margin-top:14px">${listenBtns(introSay(c))}</div><p class="small muted" style="margin-top:12px">Sema neno kwa sauti mara mbili kabla ya kuendelea.</p></div><button class="btn primary big" style="margin-top:14px" data-act="rIntro">Nimeelewa</button>`;
+    const gap=c.type==="gap";
+    return head+`<div class="flash intro"><span class="chip sun">${gap?"Sarufi mpya":"Neno jipya"}</span>
+      <p class="big-word">${esc(c.sw)}</p>
+      ${gap?'':`<p class="muted">${esc(c.en)}</p>`}
+      ${cardAudio(c.sw,"Listen to word")}
+      ${cardExample(c)}
+      <p class="small muted">${gap?esc(c.note):"Sema neno kwa sauti mara mbili kabla ya kuendelea."}</p>
+    </div><button class="btn primary big" style="margin-top:14px" data-act="rIntro">Nimeelewa</button>`;
+
   }
   if(it.mode==="recog"){
     if(!it.opts){const others=shuffle(allCards().filter(x=>x.id!==c.id&&x.type!=="gap"&&x.en!==c.en)).slice(0,3).map(x=>x.en);it.opts=shuffle([c.en,...others])}
     const fb=R.fb;
-    return head+`<div class="flash"><span class="chip">Maana yake ni nini?</span><p class="big-word">${esc(c.sw)}</p><div class="row">${listenBtns(c.sw)}</div><div class="opts">${it.opts.map((o,k)=>`<button class="opt ${fb?(o===c.en?"right":(fb.pick===k?"wrong":"")):""}" data-act="rPick" data-k="${k}" ${fb?"disabled":""}>${esc(o)}</button>`).join("")}</div>${fb?`<p style="margin-top:12px">${esc(c.ex)}<br><span class="small muted">${esc(c.exEn)}</span></p>`:""}</div>${fb?`<button class="btn primary big" style="margin-top:14px" data-act="rNext">Endelea</button>`:""}`;
+    return head+`<div class="flash"><span class="chip">Maana yake ni nini?</span><p class="big-word">${esc(c.sw)}</p>${cardAudio(c.sw,"Listen to word")}<div class="opts">${it.opts.map((o,k)=>`<button class="opt ${fb?(o===c.en?"right":(fb.pick===k?"wrong":"")):""}" data-act="rPick" data-k="${k}" ${fb?"disabled":""}>${esc(o)}</button>`).join("")}</div>${fb?cardExample(c):""}</div>${fb?`<button class="btn primary big" style="margin-top:14px" data-act="rNext">Endelea</button>`:""}`;
   }
   const isGap=it.mode==="gap"; const fb=R.fb;
   let fbHTML="";
   if(fb){
-    const cls=fb.res==="exact"||fb.res==="ok"?"ok":fb.res==="close"?"close":"bad";
-    const title=fb.res==="exact"?"Sahihi!":fb.res==="ok"?"Sawa, umesahihishwa.":fb.res==="close"?"Karibu sana — angalia tahajia.":"Si sahihi bado.";
-    fbHTML=`<div class="fb ${cls}"><b class="t">${title}</b>${fb.given&&cls!=="ok"?`<div class="corr" style="margin-top:6px"><div><span class="k">Kosa:</span> <s>${esc(fb.given)}</s></div></div>`:""}<p style="margin-top:6px"><span class="k" style="font-weight:700">Sahihi:</span> ${esc(c.sw.split("|")[0])}</p>${isGap?`<p class="small" style="margin-top:4px"><b>Maelezo:</b> ${esc(c.note)}</p>`:`<p class="small" style="margin-top:4px">${esc(c.ex)} <span class="muted">— ${esc(c.exEn)}</span></p>`}<div class="row" style="margin-top:8px">${listenBtns(isGap?gapSent(c):introSay(c))}</div></div>
-    <div class="stack" style="margin-top:12px"><button class="btn primary big" data-act="rNext">Endelea</button>${cls==="bad"&&!fb.overridden?`<button class="btn ghost" data-act="rOverride">Jibu langu lilikuwa sahihi</button>`:""}</div>`;
+    const cls=fb.assisted?"close":fb.res==="exact"||fb.res==="ok"?"ok":fb.res==="close"?"close":"bad";
+    const title=fb.assisted?"Sikiliza, kisha ujaribu tena.":fb.res==="exact"?"Sahihi!":fb.res==="ok"?"Sawa, umesahihishwa.":fb.res==="close"?"Karibu sana — angalia tahajia.":"Si sahihi bado.";
+    fbHTML=`<div class="fb ${cls}"><b class="t">${title}</b>${fb.given&&cls!=="ok"?`<div class="corr" style="margin-top:6px"><div><span class="k">Kosa:</span> <s>${esc(fb.given)}</s></div></div>`:""}<p style="margin-top:6px"><span class="k" style="font-weight:700">Sahihi:</span> ${esc(c.sw.split("|")[0])}</p>${cardAudio(c.sw,"Listen to word")}${cardExample(c)}${isGap?`<p class="small">${esc(c.note)}</p>`:""}</div>
+    <div class="stack" style="margin-top:12px"><button class="btn primary big" data-act="rNext">Endelea</button>${cls==="bad"&&!fb.assisted&&!fb.overridden?`<button class="btn ghost" data-act="rOverride">Jibu langu lilikuwa sahihi</button>`:""}</div>`;
   }
   return head+`<div class="flash"><span class="chip ${isGap?"acc":""}">${isGap?"Jaza pengo":"Sema au andika kwa Kiswahili"}</span>
     ${isGap?`<p class="prompt-en" style="font-size:1.25rem">${esc(c.prompt)}</p><p class="small muted" style="margin-top:-8px;margin-bottom:12px">${esc(c.en)}</p>`:`<p class="prompt-en">${esc(c.en)}</p>`}
     <div class="answer">${ta("ans",isGap?"Andika neno linalokosekana…":"Jibu lako…",1)}${micBtn("ans")}</div>
-    ${fb?"":`<div class="row" style="margin-top:12px;display:grid;grid-template-columns:2fr 1fr;gap:10px"><button class="btn primary" data-act="rCheck">Angalia</button><button class="btn ghost" data-act="rDunno">Sikumbuki</button></div>`}
+    ${fb?"":`<div class="row" style="margin-top:12px;display:grid;grid-template-columns:2fr 1fr;gap:10px"><button class="btn primary" data-act="rCheck">Angalia</button><button class="btn ghost" data-act="rDunno">Sikumbuki</button></div><button class="link hear-answer" lang="en" data-act="rHear" ${Voices.source(c.sw,learner.voice).type==='none'?'hidden':''}>${icon("voice")} Hear answer and review again</button>`}
     ${fbHTML}
   </div>`;
 }
@@ -818,6 +855,7 @@ document.addEventListener("click",e=>{
   const el=e.target.closest("[data-act]"); if(!el) return;
   if(el.dataset.act==="closeSheet"&&e.target.closest("[data-stop]")&&!e.target.closest('button[data-act="closeSheet"]')) return;
   const a=el.dataset.act, d=el.dataset;
+  if (/^r[A-Z]/.test(a)) Voices.stop();
   switch(a){
     case "go": U.sheet=null; go(d.tab); break;
     case "say": say(d.t,false); break;
@@ -834,8 +872,9 @@ document.addEventListener("click",e=>{
     case "rExtra": U.recall=buildSession(true); U.drafts.ans=""; render(); break;
     case "rClose": U.recall=null; render(); break;
     case "rIntro": {const R=U.recall,it=R.queue[R.i];if(!S.cards[it.id]){S.cards[it.id]={box:1,due:Date.now()+INT[1],r:0,w:0};ensureDay();S.daily.newCount++;save()}nextRecall();render();break;}
-    case "rCheck": {const R=U.recall,it=R.queue[R.i],c=cardById(it.id);const given=(U.drafts.ans||"").trim();if(!given){toast("Andika au sema jibu kwanza.");break}const res=checkAnswer(given,c.sw,c.type==="gap"||!!c.tag);R.fb={res,given};grade(it.id,res!=="wrong");render();if(res!=="wrong")say(c.sw);break;}
-    case "rDunno": {const R=U.recall,it=R.queue[R.i];R.fb={res:"wrong",given:""};grade(it.id,false);render();break;}
+    case "rCheck": {const R=U.recall,it=R.queue[R.i],c=cardById(it.id);const given=(U.drafts.ans||"").trim();if(!given){toast("Andika au sema jibu kwanza.");break}const res=checkAnswer(given,c.sw,c.type==="gap"||!!c.tag);R.fb={res,given};grade(it.id,res!=="wrong");render();if(res!=="wrong")$(".fb .sound:not(.missing) .audio-play")?.click();break;}
+    case "rHear":
+    case "rDunno": {const R=U.recall,it=R.queue[R.i];R.fb={res:"wrong",given:"",assisted:true};grade(it.id,false);render();if(a==="rHear")$(".fb .sound:not(.missing) .audio-play")?.click();break;}
     case "rOverride": overrideRight(); render(); break;
     case "rPick": {const R=U.recall,it=R.queue[R.i],c=cardById(it.id);const k=+d.k;R.fb={pick:k};grade(it.id,it.opts[k]===c.en);render();break;}
     case "rNext": nextRecall(); render(); window.scrollTo(0,0); break;
@@ -952,6 +991,7 @@ async function chatEnd(){
 $("#panel").addEventListener("close",()=>{
   Voices.clear();
   $("#panel").replaceChildren();
+  updateVoiceLabels();
 });
 go(location.hash.slice(1),false);
 function updateVoiceLabels(){

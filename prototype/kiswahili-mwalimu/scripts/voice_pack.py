@@ -40,17 +40,20 @@ def js_data(value):
     return json.dumps(value, separators=(",", ":")).replace("<", r"\u003c")
 
 
-def story_ids():
+def core_ids(with_cards):
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "lines.json"
         subprocess.run(["node", ROOT / "scripts/extract.js", ROOT / "index.html",
-                        path, "--stories"], check=True)
+                        path, "--cards" if with_cards else "--stories"], check=True)
         return {p["id"] for p in json.loads(path.read_text(encoding="utf-8"))}
 
 
 def embed_assets(html):
     """Avoid follow-up artwork, script and font requests inside embedded browsers."""
     art = {p.stem: data_url(p, "image/webp") for p in sorted((ROOT / "art").glob("*.webp"))}
+    pages = {p.name: data_url(p, "image/jpeg" if p.suffix == ".jpg" else "audio/mpeg")
+             for p in sorted((ROOT / "books").iterdir()) if p.suffix in (".jpg", ".mp3")}
+    html = html.replace("<body>", "<body>\n<script>window.MIZIZI_BOOKS=" + js_data(pages) + ";</script>")
     css = (ROOT / "mizizi.css").read_text(encoding="utf-8")
     for font in (ROOT / "fonts").glob("*.woff"):
         css = css.replace("fonts/" + font.name, data_url(font, "font/woff"))
@@ -67,48 +70,83 @@ def embed_assets(html):
     return re.sub(r'<script src="([\w.-]+\.js)"></script>', inline, html)
 
 
-def assemble(directory, output, embed=False):
+def load_pack(directory, embed):
     manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
     ids = list(dict.fromkeys(manifest["ids"]))
     if not ids or any(not re.fullmatch("[0-9a-f]{8}", key) for key in ids):
         raise ValueError("Expected one or more eight-digit audio IDs.")
-    if output.exists():
-        raise FileExistsError(f"Choose a new output directory instead of {output}.")
     for key in ids:
         if not (directory / f"{key}.mp3").stat().st_size:
             raise ValueError(f"Empty clip: {key}")
-    html = (ROOT / "index.html").read_text(encoding="utf-8")
     package = {"voice": manifest["voice"], "ids": ids}
     for field in ("speakers", "timings"):
         if field in manifest:
             package[field] = manifest[field]
     embedded = set()
     if embed:
-        embedded = story_ids()
+        # A stories-only build is useful during editing. A full build must include every card.
+        stories = core_ids(False)
+        embedded = core_ids(True) if set(ids) - stories else stories
         missing = embedded.difference(ids)
         if missing:
-            raise ValueError(f"Missing {len(missing)} story clips, including {min(missing)}")
+            raise ValueError(f"Missing {len(missing)} course clips, including {min(missing)}")
         package["audio"] = {k: data_url(directory / f"{k}.mp3", "audio/mpeg") for k in sorted(embedded)}
-        html = embed_assets(html)
+    return package
+
+
+def defer_deck(html, packs):
+    """Let the app render with the illustrated scenes before the larger deck arrives."""
+    chunks = []
+    for _, model, dest in packs:
+        if not model.get("timings"):
+            continue
+        audio = model["audio"]
+        rest = {k: audio.pop(k) for k in sorted(audio) if k not in model["timings"]}
+        if rest:
+            model["pending"] = list(rest)
+            target = "window.MIZIZI_PACK" + (".tz" if dest == "audio-tz" else "")
+            chunks.append(f"<script>Object.assign({target}.audio,{js_data(rest)});"
+                          f"delete {target}.pending;</script>")
+    return html.replace("</body>", "\n".join(chunks) + "\n</body>")
+
+
+def assemble(directory, output, embed=False, tz=None):
+    if output.exists():
+        raise FileExistsError(f"Choose a new output directory instead of {output}.")
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    package = load_pack(directory, embed)
+    packs = [(directory, package, "audio")]
+    if tz:
+        other = load_pack(tz, embed)
+        if set(other["ids"]) != set(package["ids"]):
+            raise ValueError("The two regional packs must cover the same text.")
+        for region, pack in [("KE", package), ("TZ", other)]:
+            if not all(pack.get("speakers", {}).get(k, "").startswith(f"sw-{region}-") for k in pack["ids"]):
+                raise ValueError(f"Expected sw-{region} voices.")
+        package["tz"] = other
+        packs.append((tz, other, "audio-tz"))
+    if embed:
+        html = defer_deck(embed_assets(html), packs)
     html, count = re.subn(r"^window\.MIZIZI_PACK = .*?; // AUDIO_MANIFEST$",
                           lambda _: f"window.MIZIZI_PACK = {js_data(package)}; // AUDIO_MANIFEST",
                           html, flags=re.MULTILINE)
     if count != 1:
         raise ValueError("Missing audio manifest slot in index.html.")
     output.mkdir(parents=True)
-    # The larger original flashcard deck loads individual MP3s only on demand.
-    if len(ids) > len(embedded):
-        (output / "audio").mkdir()
-        for key in set(ids) - embedded:
-            name = f"{key}.mp3"
-            copyfile(directory / name, output / "audio" / name)
+    for folder, pack, dest in packs:
+        extra = set(pack["ids"]) - set(pack.get("audio", {})) - set(pack.get("pending", []))
+        if extra:
+            (output / dest).mkdir()
+            for key in extra:
+                name = f"{key}.mp3"
+                copyfile(folder / name, output / dest / name)
     if not embed:
-        for name in ("art", "fonts"):
+        for name in ("art", "fonts", "books"):
             copytree(ROOT / name, output / name)
         for source in [*ROOT.glob("*.js"), ROOT / "mizizi.css"]:
             copyfile(source, output / source.name)
     (output / "index.html").write_text(html, encoding="utf-8")
-    print(f"Wrote {output} with {len(ids)} clips ({len(embedded)} embedded).")
+    print(f"Wrote {output} with {len(package['ids'])} phrases and {len(packs)} voice pack(s).")
 
 
 if __name__ == "__main__":
@@ -116,5 +154,6 @@ if __name__ == "__main__":
     parser.add_argument("directory", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--embed", action="store_true", help="Bundle story media in index.html")
+    parser.add_argument("--tz", type=Path, help="A second pack narrated in Tanzanian Kiswahili")
     args = parser.parse_args()
-    assemble(args.directory, args.output, args.embed)
+    assemble(args.directory, args.output, args.embed, args.tz)

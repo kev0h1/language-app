@@ -1,4 +1,4 @@
-"""Prepare exact Kenyan Swahili MP3s for a private prototype with edge-tts."""
+"""Prepare exact Kiswahili MP3s for a private prototype with edge-tts."""
 import argparse
 import asyncio
 import hashlib
@@ -16,7 +16,7 @@ ZURI = "sw-KE-ZuriNeural"
 RAFIKI = "sw-KE-RafikiNeural"
 
 
-def script(include_deck):
+def script(include_deck, region="KE"):
     """Use the same ID normalization as the client and keep scenes first."""
     def extract(path, *args):
         subprocess.run(["node", ROOT / "scripts/extract.js", ROOT / "index.html",
@@ -35,7 +35,8 @@ def script(include_deck):
     entries = {line["id"]: line["text"] for line in lines}
     if not set(speakers).issubset(entries.values()):
         raise ValueError("A scene is missing from the phrase list")
-    return [(key, text, speakers.get(text, ZURI), text in speakers)
+    cast = {RAFIKI: "sw-TZ-DaudiNeural", ZURI: "sw-TZ-RehemaNeural"} if region == "TZ" else {RAFIKI: RAFIKI, ZURI: ZURI}
+    return [(key, text, cast[speakers.get(text, ZURI)], text in speakers)
             for key, text in sorted(entries.items(), key=lambda item: item[1] not in speakers)]
 
 
@@ -90,7 +91,8 @@ async def generate(directory, lines):
                     await asyncio.sleep(2 ** attempt)
 
     await asyncio.gather(*(record(*entry) for entry in lines))
-    manifest = {"voice": "Kenyan Kiswahili · Synthetic", "timings": timings,
+    country = "Kenyan" if lines[0][2].startswith("sw-KE-") else "Tanzanian"
+    manifest = {"voice": country + " Kiswahili · Synthetic", "timings": timings,
                 "ids": [key for key, *_ in lines],
                 "speakers": {key: voice for key, _, voice, _ in lines}}
     (directory / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
@@ -101,8 +103,9 @@ if __name__ == "__main__":
     parser.add_argument("directory", type=Path)
     parser.add_argument("--include-deck", action="store_true", help="Also narrate the classic deck")
     parser.add_argument("--build", type=Path, help="Write a self-contained story edition to a new folder")
+    parser.add_argument("--region", choices=["KE", "TZ"], default="KE")
     args = parser.parse_args()
-    asyncio.run(generate(args.directory, script(args.include_deck)))
+    asyncio.run(generate(args.directory, script(args.include_deck, args.region)))
     if args.build:
         from voice_pack import assemble
         assemble(args.directory, args.build, embed=True)

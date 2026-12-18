@@ -9,8 +9,8 @@ const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const deck = js.split('/* ================= STATE')[0];
 const stories = require('../stories.js');
 const {DECK, READS, SHADOW, QUICK, METHALI, SCENES, speakNorm, audioId,
-  gapSent, introSay, readText} = vm.runInNewContext(deck + `
-  ;({DECK,READS,SHADOW,QUICK,METHALI,SCENES,speakNorm,audioId,gapSent,introSay,readText})
+  gapSent, readText} = vm.runInNewContext(deck + `
+  ;({DECK,READS,SHADOW,QUICK,METHALI,SCENES,speakNorm,audioId,gapSent,readText})
 `, {TextEncoder, window:{}});
 const out = new Map();
 function add(text) {
@@ -20,12 +20,19 @@ function add(text) {
   if (clean) out.set(id,clean);
 }
 if (!process.argv.includes('--stories')) {
-  DECK.forEach(c => { if (c.type==='gap') add(gapSent(c)); else {add(c.sw); add(introSay(c));} });
-  READS.forEach(r => {add(readText(r)); Object.keys(r.gloss).forEach(add);});
-  SHADOW.forEach(x => add(x.s));
-  QUICK.forEach(x => {add(x.q);add(x.model);});
-  METHALI.forEach(x => add(x.m));
-  SCENES.forEach(x => add(x.opener));
+  DECK.forEach(c => { add(c.sw); add(c.type==='gap' ? gapSent(c) : c.ex); });
+  // Any reading-room glossary entry can become a card with its own example.
+  READS.forEach(r => {
+    Object.keys(r.gloss).forEach(add);
+    r.lines.forEach(line=>add(line.t));
+  });
+  if (!process.argv.includes('--cards')) {
+    READS.forEach(r => add(readText(r)));
+    SHADOW.forEach(x => add(x.s));
+    QUICK.forEach(x => {add(x.q);add(x.model);});
+    METHALI.forEach(x => add(x.m));
+    SCENES.forEach(x => add(x.opener));
+  }
 }
 for (const story of stories) {
   story.pages.forEach(page => add(page[1]));

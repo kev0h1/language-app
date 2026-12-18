@@ -53,7 +53,7 @@ document.addEventListener('error', e=>{
   }
 },true);
 function navBar() {
-  const here = U.tab === 'stats' ? 'progress' : legacy[U.tab] ? 'practice' : U.tab;
+  const here = U.tab === 'together' ? 'explore' : U.tab === 'stats' ? 'progress' : legacy[U.tab] ? 'practice' : U.tab;
   const nav = sections.map(([id,name,ic]) => `<button data-act="go" data-tab="${id}" ${here===id?'aria-current="page"':''}>${icon(ic)}${name}</button>`).join('');
   return `<div class="shell mast-inner">
     <button data-act="go" data-tab="nyumbani" class="brand">${brand}Mizizi</button>
@@ -95,6 +95,12 @@ function birds() {
   return `<svg class="birds" viewBox="0 0 130 55" aria-hidden="true">${[[15,38,0.8],[54,24,1],[108,10,0.6]].map(([x,y,k]) =>
     `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-16 -6Q-6 -7 0 0 7 -10 16 -8Q6 -5 0 4Q-6 -3-16 -6"/></g>`).join('')}</svg>`;
 }
+function levelOptions(value) {
+  return selectOptions([[1,'Guided · hints and short answers'],[2,'Independent · full sentences'],[3,'Immersion · Kiswahili first']],value);
+}
+function levelLink() {
+  return `<button class="link level-link" data-do="check-level">${icon('plan')} Find my starting point ${icon('arrow')}</button>`;
+}
 function home() {
   const resume = learner.session;
   const story = byId(resume?.id) || Learning.recommend(learner, STORIES);
@@ -118,8 +124,10 @@ function home() {
     </div>
     ${region}
   </section>
+  ${!learner.planChosen && !resume ? `<div class="start-check"><span>Unsure where to start?</span>${levelLink()}</div>` : ''}
   <section><div class="section-title"><h2>Practise by skill</h2>${action('practice','All practice')}</div>
     ${skillGrid()}${reviewRow()}</section>
+  ${Family.feature()}
   <section><div class="section-title"><h2>Explore Kenya</h2>${action('explore','All stories')}</div>
     ${storiesGrid(shelf,true)}</section>`;
 }
@@ -152,20 +160,23 @@ function explore() {
   const list = STORIES.filter(s => filter === 'All' || s.topic === filter || (filter === 'Saved' && learner.saved.includes(s.id)));
   return `${intro('Explore Kenya','','Meet the people and places behind the words. Each story includes a short Kiswahili lesson.')}
     <div class="filters">${topics.concat('Saved').map(t=>`<button data-do="filter" aria-pressed="${filter===t}" data-value="${t}">${t==='Saved'?icon('bookmark'):''}${t}</button>`).join('')}</div>
-    ${storiesGrid(list)}`;
+    ${storiesGrid(list)}${Family.feature()}`;
 }
 function progress() {
   const done = STORIES.filter(s=>learner.completed[s.id]);
   const first = Learning.order(learner)[0];
   const upcoming = Object.values(learner.memory).sort((a,b) => a.due - b.due);
-  const reason = learner.focus !== 'auto' ? 'You chose this skill in your plan.' : 'Your lesson starts with the skill that needs the most practice.';
+  const reason = learner.focus !== 'auto' ? 'You chose this skill in your plan.' :
+    learner.suggestedSkill ? 'Your starting check suggested this skill. After you practise, your answers guide the order.' :
+    'Your lesson starts with the skill that needs the most practice.';
   const next = Learning.recommend(learner, STORIES);
   return `${intro('Your progress',planLink())}${resumeRow()}${reviewRow()}
     <div class="note"><span class="category">${levels[Learning.level(learner)]} · ${done.length} of ${STORIES.length} stories complete</span>
-    <h2>${upcoming.length || learner.focus!=='auto' ? labels[first]+' comes first' : 'Get to know your level'}</h2>
-    <p>${upcoming.length||learner.focus!=='auto'?reason:'Your first answers will shape your next lesson.'} A missed phrase comes back in ten minutes. Recall it without help and it waits at least a day.</p>
+    <h2>${upcoming.length || learner.focus!=='auto' || learner.suggestedSkill ? labels[first]+' comes first' : 'Get to know your level'}</h2>
+    <p>${upcoming.length||learner.focus!=='auto'||learner.suggestedSkill?reason:'Your first answers will shape your next lesson.'} A missed phrase comes back in ten minutes. Recall it without help and it waits at least a day.</p>
     ${upcoming.length && !dueNow().length?`<p>Next review · ${new Date(upcoming[0].due).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})}</p>`:''}
     ${learner.session?'':`<button class="link" data-do="start" data-value="${next.id}">${next.title} ${icon('arrow')}</button>`}</div>
+    ${levelLink()}
     <div class="section-title"><h2>Story skills</h2></div>
     <div class="tool-list">${Learning.skills.map(k=>{
       const evidence = Learning.evidence(learner,k);
@@ -181,13 +192,15 @@ function progress() {
 function paint() {
   const tab = U.tab;
   const isLegacy = Object.hasOwn(legacy, tab);
-  const screen = {nyumbani:home, explore, practice:practiceHub, progress, lesson:player,
+  const book = Family.bookFor(tab);
+  const immersive = tab==='lesson' || !!book;
+  const screen = book ? ()=>Family.reader(book) : {together:Family.library, nyumbani:home, explore, practice:practiceHub, progress, lesson:player,
     stats:viewStats, kumbuka:viewRecall, soma:viewRead, ongea:viewSpeak}[tab];
   document.documentElement.dataset.motion = learner.motion ? 'on':'off';
-  $('#mast').hidden = tab==='lesson';
-  $('#mast').innerHTML = tab==='lesson'?'':navBar();
+  $('#mast').hidden = immersive;
+  $('#mast').innerHTML = immersive?'':navBar();
   const view = $('#view');
-  view.className = isLegacy ? 'wrap' : tab==='lesson'?'player':'shell page '+tab;
+  view.className = isLegacy ? 'wrap' : immersive?'player':'shell page '+tab;
   view.lang = isLegacy?'sw':'en';
   const back = tab==='stats'?'progress':'practice';
   view.innerHTML = (storeOK?'':'<p role="alert">Storage is unavailable. Progress will only last for this visit.</p>')
@@ -197,7 +210,7 @@ function paint() {
 function go(tab, push=true) {
   Voices.clear();
   U.sheet = null;
-  if (!sections.some(([id])=>id===tab) && !Object.hasOwn(legacy,tab) && !(tab==='lesson' && learner.session)) tab='nyumbani';
+  if (tab!=='together' && !Family.bookFor(tab) && !sections.some(([id])=>id===tab) && !Object.hasOwn(legacy,tab) && !(tab==='lesson' && learner.session)) tab='nyumbani';
   U.tab = tab;
   if (push && location.hash !== '#'+tab) {
     try { history.pushState(null,'','#'+tab); } catch {}
@@ -260,25 +273,28 @@ function newProfile() {
   };
 }
 function editPlan() {
-  modal('My learning plan', `<form id="plan-form" class="stack">
+  modal('My learning plan', `${levelLink()}<form id="plan-form" class="stack">
     <label>First name<input type="text" name="name" maxlength="22" value="${esc(learner.name)}" placeholder="Your name"></label>
-    <label>Starting point<select name="level">${selectOptions([[1,'Guided · hints and short answers'],[2,'Independent · full sentences'],[3,'Immersion · Kiswahili first']],learner.level)}</select></label>
+    <label>Starting point<select name="level">${levelOptions(learner.level)}</select></label>
+    <label class="check"><input type="checkbox" name="adaptive" ${learner.adaptive!==false?'checked':''}> Adapt support as I practise</label>
     <label>Skill to practise first<select name="focus">${selectOptions([['auto','Adapt to my answers'],...Object.entries(labels)],learner.focus)}</select></label>
     <label>Stories to prioritise<select name="interest">${selectOptions(topics.map(t=>[t,t==='All'?'Mix all topics':t]),learner.interest)}</select></label>
     <label class="check"><input type="checkbox" name="motion" ${learner.motion?'checked':''}> Animate scenes</label>
-    <p class="muted small">Your starting point sets the support you get. As you recall more across skills, the course suggests harder stories. You can open any story at any time.</p>
+    <p class="muted small">With adaptation on, past successes can move you up. Switch it off to keep your chosen support. You can open any story and retake the check anytime.</p>
     <button class="btn primary">Save plan</button></form>`);
   $('#plan-form').onsubmit = e => {
     e.preventDefault();
     const fields = new FormData(e.target);
     Object.assign(learner,{name:fields.get('name').trim(), level:+fields.get('level'),
-      focus:fields.get('focus'), interest:fields.get('interest'), motion:fields.has('motion')});
+      adaptive:fields.has('adaptive'), planChosen:true, suggestedSkill:null, focus:fields.get('focus'), interest:fields.get('interest'), motion:fields.has('motion')});
     persist(); $('#panel').close(); paint();
   };
 }
 function courseClick(cmd, value, el) {
+  if (cmd.startsWith('book-')) return Family.handle(cmd,el);
   switch (cmd) {
     case 'close': $('#panel').close(); break;
+    case 'check-level': Placement.begin(); break;
     case 'plan': editPlan(); break;
     case 'profiles': profiles(); break;
     case 'profile': if (value===activeId) editPlan(); else switchTo(value); break;

@@ -37,19 +37,33 @@ const Voices = (() => {
       .sort((a,b) => Number(/^sw[-_]ke/i.test(b.lang)) - Number(/^sw[-_]ke/i.test(a.lang)));
   }
   // All candidates must describe the same text. No other-story audio is eligible.
+  const names = {
+    'sw-KE-ZuriNeural':'Zuri', 'sw-KE-RafikiNeural':'Rafiki',
+    'sw-TZ-RehemaNeural':'Rehema', 'sw-TZ-DaudiNeural':'Daudi'
+  };
+  function course(text, variant) {
+    const main = window.MIZIZI_PACK;
+    const pack = variant === 'cast-tz' ? main?.tz : main;
+    const id = audioId(text);
+    if (!pack?.ids.includes(id)) return;
+    const speaker = pack.speakers?.[id];
+    const country = speaker?.startsWith('sw-TZ-') ? 'Tanzanian' : 'Kenyan';
+    const label = names[speaker] ? names[speaker]+' · '+country+' Kiswahili · AI' : pack.voice;
+    return {type:'pack', id, label, pack, url:pack.audio?.[id] || (variant === 'cast-tz' ? 'audio-tz/' : 'audio/')+id+'.mp3',
+      timings:pack.timings?.[id]};
+  }
   function sources(text, preference) {
     const result = [];
     if (family.has(text)) result.push({type:'family', label:'Saved voice note'});
-    const pack = window.MIZIZI_PACK;
-    const id = audioId(text);
-    if (pack?.ids.includes(id)) {
-      const voice = {'sw-KE-ZuriNeural':'Zuri', 'sw-KE-RafikiNeural':'Rafiki'}[pack.speakers?.[id]];
-      result.push({type:'pack', id, label:voice ? voice+' · Kenyan Kiswahili · AI' : pack.voice});
-    }
     const voices = available();
-    const device = voices.find(v => v.voiceURI === preference) || voices[0];
-    if (device) result.push({type:'speech', device, label:device.name+' · '+device.lang});
-    return result;
+    const chosen = voices.find(v => v.voiceURI === preference);
+    const device = chosen || voices[0];
+    const system = device && {type:'speech', device, label:device.name+' · '+device.lang};
+    if (chosen) result.push(system);
+    if (preference === 'cast-tz') result.push(course(text, preference));
+    result.push(course(text, 'auto'));
+    if (!chosen) result.push(system);
+    return result.filter(Boolean);
   }
   function source(text, preference) {
     return sources(text, preference)[0] || {type:'none', label:'No recording for this line yet.'};
@@ -76,6 +90,8 @@ const Voices = (() => {
     ++generation;
     release();
     document.querySelectorAll('.playing').forEach(el => {
+      const label = el.closest?.('.sound')?.querySelector('.model-name');
+      if (label?.textContent === 'Loading voice…') label.textContent = '';
       el.classList.remove('playing');
       el.setAttribute('aria-pressed','false');
       if (el.hasAttribute('data-last-scene')) el.hidden = true;
@@ -99,9 +115,9 @@ const Voices = (() => {
     }
     tick();
   }
-  async function play(text, preference, slow, button, onEnd, onFail) {
+  async function play(text, preference, slow, button, onEnd, onFail, only) {
     stop();
-    const queue = sources(text, preference);
+    const queue = only ? [only] : sources(text, preference);
     const ticket = generation;
     button?.classList.add('playing');
     button?.setAttribute('aria-pressed','true');
@@ -142,8 +158,18 @@ const Voices = (() => {
           if (ticket !== generation) return;
           if (!blob) return retry();
           url = playbackURL = URL.createObjectURL(blob);
+        } else if (model.pack?.pending?.includes(model.id)) {
+          // A tap during the initial download should never request a nonexistent MP3.
+          if (label) label.textContent = 'Loading voice…';
+          if (document.readyState === 'loading') {
+            await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
+          }
+          if (ticket !== generation) return;
+          if (label) label.textContent = model.label;
+          url = model.pack.audio[model.id];
+          if (!url) return retry();
         } else {
-          url = window.MIZIZI_PACK.audio?.[model.id] || 'audio/' + model.id + '.mp3';
+          url = model.pack?.audio?.[model.id] || model.url;
         }
         // Reuse the element for subsequent scenes under the same play gesture.
         if (!player) player = new Audio();
@@ -154,7 +180,7 @@ const Voices = (() => {
         player.onerror = retry;
         await player.play();
         if (!failed && ticket === generation && model.type === 'pack') {
-          follow(button, window.MIZIZI_PACK.timings?.[model.id]);
+          follow(button, model.timings);
         }
       } catch { retry(); }
     }
@@ -164,6 +190,6 @@ const Voices = (() => {
     Recorder.clear();
     stop();
   }
-  return {init, available, source, play, stop, clear, save,
+  return {init, available, source, course, play, stop, clear, save,
     has:text => family.has(text), stored:() => [...family.keys()]};
 })();

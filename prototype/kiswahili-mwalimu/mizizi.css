@@ -344,3 +344,115 @@ dialog::backdrop{background:#0825218a;backdrop-filter:blur(4px)}
   .filters button[aria-pressed=true]{color:#182521}
   [data-do=stop]{color:#282013}
 }
+
+/* Starting point, voice comparison and flashcards */
+.start-check,.finish-phrase,.suggestion{display:flex;align-items:center;gap:12px}
+.start-check{margin:8px 0 -12px;color:var(--muted);font-size:15px}
+.level-link{margin:8px 0;min-height:44px}
+.start-check .level-link{margin:0}
+#placement .line-sw,#self-check .line-sw,.audition p[lang]{font:700 22px/1.35 var(--display);margin:5px 0}
+#placement .controls:has(#skip-item),#starting-point .controls{justify-content:space-between}
+#placement .controls .link,#starting-point .link{min-height:44px}
+#placement .sound,#voice-saved:empty{margin:0}
+#voice-saved:empty{display:none}
+#starting-point details p{margin:10px auto}
+.finish-phrase input{flex:1;min-width:0}
+.suggestion{border-radius:14px;background:var(--chip);padding:10px;font-size:14px}
+.suggestion img{width:28%;height:90px;object-fit:cover;object-position:70% 50%;border-radius:9px}
+.suggestion strong,.card-row .muted{display:block}
+.suggestion strong{font:700 19px/1.3 var(--display);margin:3px 0}
+.audition{border-block:1px solid var(--line);padding:12px 0}
+.audition p[lang]{font-size:18px;margin:10px 0 7px}
+.audition .controls{gap:6px}
+.audition .audio-play{font-size:13px;padding-inline:11px}
+.audition .audio-play .mi{width:16px}
+.audition .audio-error:empty{display:none}
+.decklist .card-row{align-items:center;gap:4px;padding:12px 0;overflow-wrap:anywhere}
+.decklist .card-row strong,.example p:first-child{font:700 20px/1.4 var(--display)}
+.decklist .card-sound{grid-column:1/-1;display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin:6px 0}
+.decklist .card-sound small{margin:0;font-size:13px}
+.card-sound .add-voice span,.card-sound .audio-error:empty{display:none}
+.card-sound .controls .add-voice{width:44px;height:44px;padding:0;color:var(--accent)}
+.card-sound.missing .controls .add-voice{width:auto;padding-inline:14px;gap:8px}
+.card-sound.missing .add-voice span{display:inline}
+.card-help{margin-bottom:12px}
+@media(max-width:410px){
+  .card-sound .controls .audio-play,.card-sound .controls .slow{padding-inline:9px;font-size:13px}
+  .card-sound .audio-play .mi{margin-right:4px}
+}
+@media(max-width:355px){
+  .card-sound .audio-play .mi{display:none}
+}
+.example{padding-top:14px;margin:15px 0;border-top:1px solid var(--line)}
+.hear-answer{margin:10px auto 0;min-height:44px}
+.flash .big-word{overflow-wrap:anywhere}
+.flash .card-sound{margin:12px 0}
+.flash .card-sound .controls{justify-content:inherit}
+
+/* A shared reading space */
+.family-feature,.family-welcome,.book-cover,.spread{display:grid;text-align:left;align-items:center;overflow:hidden;border-radius:20px;background:var(--card);border:1px solid var(--line)}
+.family-feature{grid-template-columns:clamp(155px,20vw,225px) 1fr auto;gap:clamp(18px,3vw,35px);width:100%;margin:28px 0 8px;background:var(--sun-soft);border:none;padding-right:26px}
+.family-feature img,.family-welcome img,.book-cover img{width:100%;height:100%;min-height:0;display:block;object-fit:cover}
+.family-feature>span,.book-cover>span{padding:18px 0}
+.family-feature strong,.book-cover strong{display:block;font:700 26px/1.12 var(--display);letter-spacing:-.03em;margin:4px 0 6px}
+.family-feature .mi{color:var(--accent);width:24px;height:24px}
+.family-feature .category{color:var(--accent)}
+.family-welcome{grid-template-columns:38% 1fr;gap:clamp(20px,4vw,60px);padding-right:5%;margin:17px 0 24px;background:var(--sun-soft);border:none}
+.family-welcome>div{padding-block:24px}
+.family-welcome h1{margin:6px 0 12px}
+.family-welcome p+p{margin-top:14px}
+.book-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-bottom:32px}
+.book-cover{grid-template-columns:36% 1fr;gap:20px;padding:14px 20px 14px 14px;line-height:1.4;font-size:15px}
+.book-cover img{aspect-ratio:1;object-fit:contain;border-radius:12px;height:auto}
+.book-cover>span{padding:0}
+.book-cover strong{font-size:23px}
+.book-cover .link{justify-content:flex-start;margin-top:4px}
+.spread{grid-template-columns:46% minmax(0,1fr)}
+.spread .script{padding:clamp(24px,3vw,40px)}
+.book-art{background:var(--sun-soft);padding:20px;align-self:stretch;display:grid;place-items:center}
+.book-art img{display:block;width:100%;aspect-ratio:1;border-radius:12px;animation:arrival .32s ease-out}
+.book-sound .story-play{margin:0}
+.book-sound+p,.book-sound+small{display:block;margin-top:6px}
+.spread .line-sw{font-size:clamp(23px,2.35vw,31px)}
+.spread .script>.link{margin:10px auto 0}
+.invite{font-size:15px;padding:14px 18px;background:var(--chip);border-radius:14px;margin-top:16px}
+.invite strong{display:block;font-size:17px;margin:3px 0}
+.credits{margin:14px auto;padding:0 20px;color:var(--muted);font-size:14px;max-width:700px}
+.credits summary{text-align:center}
+.credits p{margin-top:8px}
+@media(hover:hover){.family-feature:hover,.book-cover:hover{transform:translateY(-2px);box-shadow:0 5px 20px #142d2410}}
+@media(max-width:960px){
+  .book-grid{grid-template-columns:1fr;gap:14px}
+  .book-cover{grid-template-columns:28% 1fr}
+}
+@media(max-width:740px){
+  .start-check{justify-content:center;margin:5px 0 -15px}
+  .start-check>span{display:none}
+  .family-welcome,.spread{display:block}
+  .family-welcome{padding:0}
+  .family-welcome img{height:clamp(165px,49vw,240px);object-position:50% 44%}
+  .family-welcome>div{padding:20px}
+  .family-feature{grid-template-columns:32% minmax(0,1fr);gap:15px;padding-right:12px;border-radius:16px;font-size:14px;line-height:1.35;margin:21px 0 5px}
+  .family-feature strong,.book-cover strong{font-size:22px}
+  .family-feature>span{padding:14px 0}
+  .family-feature .mi{display:none}
+  .book-cover{grid-template-columns:31% 1fr;gap:14px;padding:14px;font-size:14px}
+  .spread{margin:0 14px}
+  .spread .script{padding:18px}
+  .book-art{padding:12px}
+  .book-art img{width:min(100%,34dvh);max-width:350px}
+  .spread .translation{margin:8px 0}
+  .spread .invite{margin-top:9px;padding:10px 14px;font-size:14px}
+  .book-sound{gap:8px}
+  .book-sound button{font-size:14px;padding-inline:12px}
+  .book-sound .story-play{padding-inline:0;font-size:13px}
+  .decklist .card-row strong{font-size:18px}
+}
+@media(max-width:410px){
+  .book-cover{grid-template-columns:26% 1fr;padding:12px;gap:12px}
+  .family-feature strong,.book-cover strong{font-size:20px}
+  .book-sound button{padding-inline:10px}
+  .book-sound .story-play .mi{display:none}
+  .audition .audio-play{padding-inline:9px;font-size:12px}
+  .audition .audio-play .mi{display:none}
+}
