@@ -290,11 +290,13 @@ function playerClick(cmd, value, el) {
   }
 }
 
-function voiceChoices() {
+function voiceChoices(line) {
   const main = window.MIZIZI_PACK;
   if (!main?.speakers) return '';
-  const single = Object.entries(Voices.names).filter(([key])=>
-    key.startsWith('sw-KE-') ? main.alternate : main.tz?.alternate);
+  const single = main.alternate ? Object.entries(Voices.names).filter(([key])=>Voices.course(line,key)) : [];
+  const extra = main.jabali && main.neema;
+  const detail = key=>key.startsWith('sw-KE-') ? 'Kenya' : key.startsWith('sw-TZ-') ? 'Tanzania'
+    : key==='sw-voca-jabali' ? 'Lower voice' : 'Higher voice';
   const pairs = [['auto','Kenya','Rafiki & Zuri']];
   if (main.tz) pairs.push(['cast-tz','Tanzania','Daudi & Rehema']);
   const choice = (value,name,detail)=>`<button class="voice-choice" type="button" data-voice-choice="${value}" aria-pressed="${learner.voice===value}">
@@ -302,23 +304,29 @@ function voiceChoices() {
       <span><strong>${name}</strong><small>${detail}</small></span>
     </button>`;
   return `<section class="audition">
-    <div class="listen-sample"><small class="category" id="audition-label">Compare the same line</small>
-      <p lang="sw" id="audition-text"></p></div>
+    <div class="listen-sample"><small class="category" role="status" id="audition-label">Compare the same line</small>
+      <p lang="sw" id="audition-text"></p>
+      ${extra?`<button id="compare-voices" type="button" aria-pressed="false" class="link" hidden>${icon('listen')}<span></span></button>`:''}
+      <p class="audio-error" role="status"></p></div>
     ${single.length?`<div class="category">One voice · lessons and cards</div><div class="voice-grid">
-      ${single.map(([key,name])=>choice(key,name,key.startsWith('sw-KE-')?'Kenya':'Tanzania')).join('')}</div>`:''}
+      ${single.map(([key,name])=>choice(key,name,detail(key))).join('')}</div>`:''}
+    ${main.tz && single.length ? `<p class="voice-hint">Rafiki sounds much like Daudi, and Zuri like Rehema.${extra?' For a different sound, try Jabali or Neema.':''}</p>`:''}
     <div class="category">Two voices · by character</div>
     <div class="voice-grid">${pairs.map(([id,region,names])=>choice(id,region,names)).join('')}</div>
     <p class="voice-hint">In a pair, Zuri or Rehema reads the flashcard words.</p>
-    <p class="audio-error" role="status"></p></section>`;
+    ${extra?`<details class="voice-credits"><summary>About these voices</summary>
+      <p>Kenya and Tanzania are Microsoft’s voice settings. Differences in accent can be subtle.</p>
+      <p>Jabali and Neema are Mizizi names for two other AI voices. Their pronunciation needs speaker review. We haven’t assigned either a regional accent.</p>
+      <p>Generated with <a href="https://huggingface.co/adoamesh/tiny-voca-swahili" target="_blank" rel="noopener noreferrer">tiny-voca Kiswahili by adoamesh</a>, trained on <a href="https://huggingface.co/datasets/google/WaxalNLP" target="_blank" rel="noopener noreferrer">Google WAXAL</a>. These two audio sets are trimmed and encoded for playback under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p></details>`:''}</section>`;
 }
 function voiceSettings(currentLine) {
   const available = Voices.available();
   const pack = window.MIZIZI_PACK;
   const samples = currentLine && Voices.course(currentLine,'auto') ? [currentLine] :
     STORIES[0].pages.slice(1,3).map(page=>page[1]);
-  const options = voiceChoices();
+  const options = voiceChoices(samples[0]);
   modal('Kiswahili voices',`<div class="stack voice-settings">
-    ${options?'<p>Tap to hear and use a voice. These voices are AI-generated.</p>':'<p>Choose the voice for your lessons and flashcards.</p>'}
+    ${options?'<p>Tap a name to hear and save an AI voice.</p>':'<p>Choose the voice for your lessons and flashcards.</p>'}
     <div class="voice-current" role="status">${icon('check')}<span id="voice-saved"></span></div>
     ${options}
     ${available.length?`<label>Device voice<select id="voice-select">${selectOptions([
@@ -336,10 +344,20 @@ function voiceSettings(currentLine) {
   const buttons = [...document.querySelectorAll('[data-voice-choice]')];
   const text = $('#audition-text'), label = $('#audition-label');
   const notes = $('#prefer-notes');
+  const compare = $('#compare-voices');
+  const error = $('.audition .audio-error');
+  function comparison() {
+    return Voices.comparison(samples[0],learner.voice);
+  }
   function resetSample() {
     if (!text) return;
     text.textContent = samples[0];
     label.textContent = currentLine ? 'Your line' : 'Compare the same line';
+    if (compare) {
+      const pair = comparison();
+      compare.hidden = pair.length !== 2;
+      compare.querySelector('span').textContent = 'Compare '+pair.map(v=>Voices.names[v.speaker]).join(' & ');
+    }
   }
   function showChoice(saved=false) {
     const active = learner.voice;
@@ -353,8 +371,9 @@ function voiceSettings(currentLine) {
   }
   function choose(voice) {
     Voices.stop();
-    resetSample();
     learner.voice = voice;
+    resetSample();
+    if (error) error.textContent='';
     persist();
     showChoice(true);
     updateVoiceLabels();
@@ -366,33 +385,44 @@ function voiceSettings(currentLine) {
     choose(learner.voice);
   };
   if (select) select.onchange = ()=>choose(select.value || 'auto');
+  function audition(button, sequence) {
+    error.textContent = '';
+    if (button.classList.contains('playing')) {
+      Voices.stop();
+      resetSample();
+      return;
+    }
+    const comparing = button === compare;
+    function playSample(i) {
+      const {line,model} = sequence[i];
+      function failed() {
+        resetSample();
+        error.textContent = 'This voice couldn’t play. Tap it to retry.';
+      }
+      if (!model) return failed();
+      text.textContent = line;
+      label.textContent = 'Loading voice…';
+      if (comparing) compare.querySelector('span').textContent = 'Stop comparison';
+      Voices.play(line,null,false,button,()=>{
+        if (sequence[i+1]) playSample(i+1);
+        else resetSample();
+      },failed,model,playing=>{
+        const suffix = sequence.length > 1 ? ' · '+(i+1)+' of '+sequence.length : ' · Tap again to stop';
+        label.textContent = 'Playing · '+Voices.names[playing.speaker]+suffix;
+      });
+    }
+    if (sequence.length) playSample(0);
+  }
+  if (compare) compare.onclick = () => {
+    const line = samples[0];
+    audition(compare,comparison().map(model=>({line,model})));
+  };
   for (const button of buttons) {
     button.onclick = () => {
-      if (button.classList.contains('playing')) {
-        Voices.stop();
-        resetSample();
-        return;
-      }
       const choice = button.dataset.voiceChoice;
-      const message = $('.audition .audio-error');
-      message.textContent = '';
-      choose(choice);
-      function playSample(i) {
-        const line = samples[i];
-        const model = Voices.course(line,choice);
-        function failed() {
-          resetSample();
-          message.textContent = 'This voice couldn’t play. Tap it to retry.';
-        }
-        if (!model) return failed();
-        text.textContent = line;
-        label.textContent = 'Playing · '+Voices.names[model.speaker]+' · Tap again to stop';
-        Voices.play(line,choice,false,button,()=>{
-          if (!Voices.names[choice] && samples[i+1]) playSample(i+1);
-          else resetSample();
-        },failed,model);
-      }
-      playSample(0);
+      if (!button.classList.contains('playing')) choose(choice);
+      const lines = Voices.names[choice] ? [samples[0]] : samples;
+      audition(button,lines.map(line=>({line,model:Voices.course(line,choice)})));
     };
   }
   resetSample();

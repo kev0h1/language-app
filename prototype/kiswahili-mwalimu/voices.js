@@ -38,24 +38,40 @@ const Voices = (() => {
   }
   // All candidates must describe the same text. No other-story audio is eligible.
   const names = {
-    'sw-KE-RafikiNeural':'Rafiki', 'sw-TZ-DaudiNeural':'Daudi',
-    'sw-KE-ZuriNeural':'Zuri', 'sw-TZ-RehemaNeural':'Rehema'
+    'sw-TZ-DaudiNeural':'Daudi', 'sw-voca-jabali':'Jabali',
+    'sw-TZ-RehemaNeural':'Rehema', 'sw-voca-neema':'Neema',
+    'sw-KE-RafikiNeural':'Rafiki', 'sw-KE-ZuriNeural':'Zuri'
   };
   function course(text, variant) {
     const main = window.MIZIZI_PACK;
     const pinned = Object.hasOwn(names, variant);
     const tz = variant === 'cast-tz' || (pinned && variant.startsWith('sw-TZ-'));
-    const region = tz ? main?.tz : main;
+    const independent = pinned && variant.startsWith('sw-voca-');
+    const region = independent ? main?.[variant.slice('sw-voca-'.length)] : tz ? main?.tz : main;
     const id = audioId(text);
     // A role can change between lines. Always find the requested speaker by ID.
     const pack = pinned && region?.speakers?.[id] !== variant ? region?.alternate : region;
     if (!pack?.ids.includes(id)) return;
     const speaker = pack.speakers?.[id];
     if (pinned && speaker !== variant) return;
-    const country = speaker?.startsWith('sw-TZ-') ? 'Tanzanian' : 'Kenyan';
-    const label = names[speaker] ? names[speaker]+' · '+country+' Kiswahili · AI' : pack.voice;
+    const regionLabel = independent ? '' : speaker?.startsWith('sw-TZ-') ? 'Tanzanian ' : 'Kenyan ';
+    const label = names[speaker] ? names[speaker]+' · '+regionLabel+'Kiswahili · AI' : pack.voice;
     const folder = pack.folder || (tz ? 'audio-tz' : 'audio');
     return {type:'pack', id, label, speaker, pack, url:folder+'/'+id+'.mp3', timings:pack.timings?.[id]};
+  }
+  // Audition the same words with two independent models, leaving preferences
+  // and any exact-line voice note untouched. Resolve a cast to this line's role.
+  function comparison(text, variant) {
+    if (!Object.hasOwn(names,variant) && variant !== 'auto' && variant !== 'cast-tz') return [];
+    const first = course(text, variant);
+    const other = {
+      'sw-TZ-DaudiNeural':'sw-voca-jabali', 'sw-KE-RafikiNeural':'sw-voca-jabali',
+      'sw-TZ-RehemaNeural':'sw-voca-neema', 'sw-KE-ZuriNeural':'sw-voca-neema',
+      'sw-voca-jabali':'sw-TZ-DaudiNeural', 'sw-voca-neema':'sw-TZ-RehemaNeural'
+    }[first?.speaker];
+    if (!other) return [];
+    const second = course(text, other);
+    return second ? [first, second] : [];
   }
   const note = () => ({type:'family', label:'Saved voice note'});
   function sources(text, preference) {
@@ -130,7 +146,7 @@ const Voices = (() => {
     }
     tick();
   }
-  async function play(text, preference, slow, button, onEnd, onFail, only) {
+  async function play(text, preference, slow, button, onEnd, onFail, only, onStart) {
     stop();
     const queue = only ? [only] : sources(text, preference);
     const ticket = generation;
@@ -208,6 +224,7 @@ const Voices = (() => {
         player.onerror = retry;
         await player.play();
         if (!failed && ticket === generation && model.type === 'pack') {
+          onStart?.(model);
           follow(button, model.timings);
         }
       } catch { retry(); }
@@ -218,6 +235,6 @@ const Voices = (() => {
     Recorder.clear();
     stop();
   }
-  return {init, available, source, course, note, names, play, stop, clear, save,
+  return {init, available, source, course, comparison, note, names, play, stop, clear, save,
     has:text => family.has(text), stored:() => [...family.keys()]};
 })();

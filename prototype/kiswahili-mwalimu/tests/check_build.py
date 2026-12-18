@@ -27,10 +27,10 @@ def decode(raw):
     return len(samples) / 24
 
 
-def check(build, kenya, tanzania, alternates=None):
+def check(build, kenya, tanzania, alternates=None, voca=None):
     src = (build / 'index.html').read_text(encoding='utf-8')
     pack = json.loads(re.search(r'^window\.MIZIZI_PACK = (.*?); // AUDIO_MANIFEST$', src, re.M)[1])
-    for suffix, contents in re.findall(r'Object.assign\(window\.MIZIZI_PACK((?:\.tz)?(?:\.alternate)?)\.audio,(\{.*?\})\);', src):
+    for suffix, contents in re.findall(r'Object.assign\(window\.MIZIZI_PACK((?:\.tz)?(?:\.alternate)?|\.jabali|\.neema)\.audio,(\{.*?\})\);', src):
         target = pack
         for field in suffix.split('.')[1:]:
             target = target[field]
@@ -58,6 +58,11 @@ def check(build, kenya, tanzania, alternates=None):
         core = {p['id'] for p in json.loads(path.read_text())}
     packs = [('KE', kenya, pack, 'audio'), ('TZ', tanzania, pack['tz'], 'audio-tz')]
     assert bool(alternates) == ('alternate' in pack)
+    assert bool(voca) == ('jabali' in pack) == ('neema' in pack)
+    if voca:
+        for name in ('jabali', 'neema'):
+            assert set(pack[name]['speakers'].values()) == {'sw-voca-' + name}
+            packs.append(('voca', voca / name, pack[name], 'audio-' + name))
     if alternates:
         assert len(src.encode()) < 25 * 1024 * 1024, 'Page too large for static delivery'
         packs.extend([('KE', alternates[0], pack['alternate'], 'audio-alt'),
@@ -85,7 +90,7 @@ def check(build, kenya, tanzania, alternates=None):
                 if alternates and key in standalone:
                     assert embedded.startswith(b'OggS')
                     # Check the actual cached conversion for this MP3, not just a filename.
-                    signature = sha256(b'opus-24-v1\n' + raw).hexdigest()
+                    signature = sha256(b'opus-19-tail-v2\n' + raw).hexdigest()
                     assert (folder / '.compact' / (signature + '.ogg')).read_bytes() == embedded, key
                     raw = embedded
                 else:
@@ -106,5 +111,6 @@ if __name__ == '__main__':
     for arg in ('build', 'kenya', 'tanzania'):
         parser.add_argument(arg, type=Path)
     parser.add_argument("--alternates", type=Path, nargs=2)
+    parser.add_argument("--voca", type=Path)
     args = parser.parse_args()
-    check(args.build, args.kenya, args.tanzania, args.alternates)
+    check(args.build, args.kenya, args.tanzania, args.alternates, args.voca)

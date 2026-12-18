@@ -55,7 +55,8 @@ document.addEventListener('error', e=>{
 },true);
 function languageButton() {
   const tz = learner.voice === 'cast-tz' || learner.voice?.startsWith('sw-TZ-');
-  return `${tz?tanzania:kenya}Kiswahili${icon('down')}`;
+  const mark = learner.voice?.startsWith('sw-voca-') ? icon('voice') : tz ? tanzania : kenya;
+  return `${mark}Kiswahili${icon('down')}`;
 }
 function navBar() {
   const here = U.tab === 'together' ? 'explore' : U.tab === 'stats' ? 'progress' : legacy[U.tab] ? 'practice' : U.tab;

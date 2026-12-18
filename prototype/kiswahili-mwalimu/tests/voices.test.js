@@ -209,7 +209,7 @@ function fourVoices(context) {
 test('all four choices apply their own audio to both an illustrated role and a flashcard',async()=>{
   const {voices,context,audio}=setup();
   fourVoices(context);
-  for (const [id,name] of Object.entries(voices.names)) {
+  for (const [id,name] of Object.entries(voices.names).filter(([id])=>!id.startsWith('sw-voca-'))) {
     const preference = {voice:id};
     await voices.play('juma',preference,false);
     assert.equal(audio().src,name+'-line');
@@ -280,4 +280,66 @@ test('saved adult notes can be bypassed for a single learner without deleting th
   assert.equal(voices.source('word',{voice,useNotes:false}).speaker,voice);
   assert.equal(voices.has('word'),true);
   assert.equal(voices.source('word',{voice,useNotes:true}).type,'family');
+});
+
+function extraVoices(context) {
+  fourVoices(context);
+  for (const name of ['jabali','neema']) {
+    const speaker = 'sw-voca-'+name;
+    context.window.MIZIZI_PACK[name] = {
+      ids:['juma','word'],speakers:{juma:speaker,word:speaker},
+      audio:{juma:name+'-scene',word:name+'-word'},folder:'audio-'+name,
+      timings:{juma:[80,400]}
+    };
+  }
+}
+test('each extra voice covers scenes and slow cards without claiming a regional accent',async()=>{
+  const {voices,context,audio}=setup();
+  extraVoices(context);
+  for (const name of ['jabali','neema']) {
+    const voice = 'sw-voca-'+name;
+    const model = voices.source('juma',{voice});
+    assert.match(model.label,new RegExp(name+' · Kiswahili · AI','i'));
+    await voices.play('juma',{voice},false);
+    assert.equal(audio().src,name+'-scene');
+    assert.equal(model.timings[0],80);
+    await voices.play('word',{voice},true);
+    assert.equal(audio().src,name+'-word');
+    assert.equal(audio().playbackRate,.75);
+    delete context.window.MIZIZI_PACK[name];
+    assert.equal(voices.source('word',{voice}).type,'none');
+  }
+});
+test('compare keeps the text constant and always switches speech models',()=>{
+  const {voices,context}=setup();
+  extraVoices(context);
+  for (const [word,voice,first,second] of [
+    ['juma','auto','Rafiki','Jabali'],['word','cast-tz','Rehema','Neema'],
+    ['word','sw-TZ-DaudiNeural','Daudi','Jabali'],['juma','sw-KE-ZuriNeural','Zuri','Neema'],
+    ['word','sw-voca-jabali','Jabali','Daudi'],['juma','sw-voca-neema','Neema','Rehema']
+  ]) {
+    const pair=voices.comparison(word,voice);
+    assert.equal(pair.length,2);
+    assert.equal(voices.names[pair[0].speaker],first);
+    assert.equal(voices.names[pair[1].speaker],second);
+    assert.ok(pair.every(model=>model.id===word));
+  }
+  assert.equal(voices.comparison('word','ke').length,0);
+  delete context.window.MIZIZI_PACK.neema;
+  assert.equal(voices.comparison('word','cast-tz').length,0);
+});
+test('the playing label only follows audio that starts and has not been interrupted',async()=>{
+  const {context,voices}=setup();
+  extraVoices(context);
+  const pending=[], started=[];
+  context.Audio.prototype.play=()=>new Promise(resolve=>pending.push(resolve));
+  const preview=voice=>voices.play('word',voice,false,null,null,assert.fail,null,m=>started.push(m.speaker));
+  const first=preview('sw-TZ-DaudiNeural');
+  const second=preview('sw-voca-jabali');
+  pending.shift()();
+  await first;
+  assert.deepEqual(started,[]);
+  pending.shift()();
+  await second;
+  assert.deepEqual(started,['sw-voca-jabali']);
 });

@@ -38,16 +38,24 @@ def data_url(path, mime):
     return f"data:{mime};base64," + b64encode(path.read_bytes()).decode("ascii")
 
 
+COMPACT_VERSION = b"opus-19-tail-v2\n"
+EXTRA_NAMES = ("jabali", "neema")
+
+
 def compact_clip(path):
-    """Keep the four decks inline at phone-friendly size. Retain the original MP3 as a fallback."""
+    """Keep all decks inline at phone-friendly size. Retain the original MP3 as a fallback."""
     source = path.read_bytes()
-    signature = sha256(b"opus-24-v1\n" + source).hexdigest()
+    signature = sha256(COMPACT_VERSION + source).hexdigest()
     cache = path.parent / ".compact" / (signature + ".ogg")
     if not cache.exists():
         cache.parent.mkdir(exist_ok=True)
         encoded = subprocess.run([
             "ffmpeg", "-nostdin", "-threads", "1", "-v", "error", "-i", "pipe:0",
-            "-map_metadata", "-1", "-c:a", "libopus", "-b:a", "24k", "-vbr", "constrained",
+            # Shorten only trailing silence. Keep the full internal pauses and
+            # 140 ms after the last sound. Scene cues always use the original MP3.
+            "-af", "areverse,silenceremove=start_periods=1:start_duration=0.005:"
+                   "start_threshold=-62dB:start_silence=0.14,areverse",
+            "-map_metadata", "-1", "-c:a", "libopus", "-b:a", "19k", "-vbr", "on",
             "-application", "voip", "-f", "opus", "pipe:1"
         ], input=source, stdout=subprocess.PIPE, check=True).stdout
         if not encoded.startswith(b"OggS") or len(encoded) < 500:
@@ -139,9 +147,11 @@ def defer_deck(html, packs):
     return html.replace("</body>", "\n".join(chunks) + "\n</body>")
 
 
-def assemble(directory, output, embed=False, tz=None, alternates=None):
+def assemble(directory, output, embed=False, tz=None, alternates=None, voca=None):
     if output.exists():
         raise FileExistsError(f"Choose a new output directory instead of {output}.")
+    if voca and not alternates:
+        raise ValueError("Add the two extra speakers to a complete regional build.")
     if alternates and not tz:
         raise ValueError("Supply both regional packs before adding single-speaker takes.")
     html = (ROOT / "index.html").read_text(encoding="utf-8")
@@ -166,6 +176,15 @@ def assemble(directory, output, embed=False, tz=None, alternates=None):
                     raise ValueError(f"Complementary sw-{locale} recordings are missing or mismatched.")
                 model["alternate"] = extra
                 packs.append((alternates[region], extra, dest+"-alt", suffix+".alternate"))
+    if voca:
+        for name in EXTRA_NAMES:
+            extra = load_pack(voca / name, embed, True)
+            if (set(extra["ids"]) != set(package["ids"]) or
+                    set(extra.get("timings", {})) != set(package["timings"]) or
+                    any(extra.get("speakers", {}).get(k) != "sw-voca-" + name for k in package["ids"])):
+                raise ValueError(f"Missing or mismatched audio for {name}.")
+            package[name] = extra
+            packs.append((voca / name, extra, "audio-" + name, "." + name))
     for _, model, dest, _ in packs:
         model["folder"] = dest
     if embed:
@@ -175,9 +194,11 @@ def assemble(directory, output, embed=False, tz=None, alternates=None):
                           html, flags=re.MULTILINE)
     if count != 1:
         raise ValueError("Missing audio manifest slot in index.html.")
+    if embed and len(html.encode("utf-8")) >= 25 * 1024 * 1024:
+        raise ValueError(f"Page too large for static delivery ({len(html.encode('utf-8'))} bytes).")
     output.mkdir(parents=True)
     for folder, pack, dest, _ in packs:
-        # Only scenes keep their original MP3 inline in the four-speaker edition.
+        # Only scenes keep their original MP3 inline when the compact deck is used.
         extra = set(pack["ids"]) - set(pack.get("audio", {}))
         if not alternates:
             extra -= set(pack.get("pending", []))
@@ -203,5 +224,6 @@ if __name__ == "__main__":
     parser.add_argument("--tz", type=Path, help="A second pack narrated in Tanzanian Kiswahili")
     parser.add_argument("--alternates", type=Path, nargs=2, metavar=("KENYA", "TANZANIA"),
                         help="Complementary takes for individual speaker selection. Embedding uses ffmpeg.")
+    parser.add_argument("--voca", type=Path, help="Folder of Jabali and Neema clips from narrate_voca.py")
     args = parser.parse_args()
-    assemble(args.directory, args.output, args.embed, args.tz, args.alternates)
+    assemble(args.directory, args.output, args.embed, args.tz, args.alternates, args.voca)
