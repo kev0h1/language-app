@@ -148,6 +148,8 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 <script src="player.js"></script>
 <script src="books.js"></script>
 <script src="family.js"></script>
+<script src="lauwo.js"></script>
+<script src="story-cards.js"></script>
 <script src="placement.js"></script>
 <script>
 /* ================= CONTENT ================= */
@@ -633,6 +635,7 @@ function viewRecall(){
       ${c.session?"":`<p class="small muted">Hakuna kadi zinazokusubiri sasa. Rudi kesho, au fanya mazoezi ya ziada.</p>`}
       <button class="btn" data-act="rExtra">Mazoezi ya ziada · kadi 10 za nasibu</button>
     </div>
+    <button class="link card-recordings" lang="en" data-act="go" data-tab="lauwo">${icon('listen')} Practise with Lauwo · ${Lauwo.cards.length} story cards</button>
     <h3>Kadi zako (${allCards().length})</h3>
     <p class="small muted card-help" lang="en">Use the microphone beside a word to add a familiar voice.</p>
     <div class="card">${Object.keys(groups).map(g=>`<details><summary>${esc(g)} · ${groups[g].length}</summary><div class="decklist">${groups[g].map(cardRow).join("")}</div></details>`).join("")}</div>`;
@@ -835,10 +838,10 @@ function renderSheet(){
     <div class="row">${listenBtns(sh.w)}${sh.m?`<button class="btn sm primary" data-act="addWord" data-w="${esc(sh.w)}" data-m="${esc(sh.m)}" data-ex="${esc(sh.ex||"")}">+ Ongeza kwenye Kumbuka</button>`:""}</div>
   </div></div>`;
 }
-function addWord(w,m,ex){
+function addWord(w,m,ex,exEn=""){
   const id="c_"+cmp(w).replace(/\s/g,"_");
   if(allCards().some(c=>c.id===id||cmp(c.sw)===cmp(w))){toast("Neno hili tayari liko kwenye kadi zako.");return}
-  S.custom.push({id,sw:w,en:m,ex:ex||w,exEn:"",mod:"Maneno yangu",pri:4}); save(); toast(`"${w}" limeongezwa kwenye Kumbuka.`);
+  S.custom.push({id,sw:w,en:m,ex:ex||w,exEn,mod:"Maneno yangu",pri:4}); save(); toast(`"${w}" limeongezwa kwenye Kumbuka.`);
 }
 
 /* ================= RENDER & NAV ================= */
@@ -989,6 +992,8 @@ async function chatEnd(){
 
 /* ================= INIT ================= */
 $("#panel").addEventListener("close",()=>{
+  // A previous dialog can finish closing after the next one has opened.
+  if ($("#panel").open) return;
   Voices.clear();
   $("#panel").replaceChildren();
   updateVoiceLabels();

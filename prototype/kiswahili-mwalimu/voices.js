@@ -43,6 +43,12 @@ const Voices = (() => {
     'sw-KE-RafikiNeural':'Rafiki', 'sw-KE-ZuriNeural':'Zuri'
   };
   function course(text, variant) {
+    // The human option is a collection of exact takes with a disclosed Kenyan cast.
+    if (variant === 'lauwo') {
+      const take = Lauwo.recording(text);
+      if (take) return take;
+      variant = 'auto';
+    }
     const main = window.MIZIZI_PACK;
     const pinned = Object.hasOwn(names, variant);
     const tz = variant === 'cast-tz' || (pinned && variant.startsWith('sw-TZ-'));
@@ -79,6 +85,10 @@ const Voices = (() => {
       ? preference : {voice:preference};
     const result = [];
     if (family.has(text) && useNotes) result.push(note());
+    // Story-only words and examples have no synthetic takes. Saved adult
+    // notes still come first when revisiting them in the spaced deck.
+    const original = typeof Lauwo !== 'undefined' && Lauwo.recording(text,false);
+    if (original) return [...result,original];
     const voices = available();
     const chosen = voices.find(v => v.voiceURI === voice);
     const device = chosen || voices[0];
@@ -223,7 +233,7 @@ const Voices = (() => {
         player.onended = () => { if (!failed) finish(true); };
         player.onerror = retry;
         await player.play();
-        if (!failed && ticket === generation && model.type === 'pack') {
+        if (!failed && ticket === generation && (model.type === 'pack' || model.type === 'recording')) {
           onStart?.(model);
           follow(button, model.timings);
         }

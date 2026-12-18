@@ -24,6 +24,9 @@ function fullText(text, words) {
 }
 function voiceLabel(text,model,changeable=true) {
   const name = `<small class="model-name">${esc(model.label)}</small>`;
+  if (changeable && Lauwo.recording(text,false)) {
+    return `<button class="voice-link" data-act="go" data-tab="lauwo">${name} ${icon('book')}</button>`;
+  }
   if (!changeable || !window.MIZIZI_PACK?.speakers || !Voices.course(text,'auto')) return name;
   return `<button class="voice-link" type="button" data-do="line-voices" data-value="${esc(text)}">${name} ${icon('down')}</button>`;
 }
@@ -290,31 +293,46 @@ function playerClick(cmd, value, el) {
   }
 }
 
-function voiceChoices(line) {
+function voiceChoices(line, currentLine) {
   const main = window.MIZIZI_PACK;
-  if (!main?.speakers) return '';
-  const single = main.alternate ? Object.entries(Voices.names).filter(([key])=>Voices.course(line,key)) : [];
-  const extra = main.jabali && main.neema;
-  const detail = key=>key.startsWith('sw-KE-') ? 'Kenya' : key.startsWith('sw-TZ-') ? 'Tanzania'
-    : key==='sw-voca-jabali' ? 'Lower voice' : 'Higher voice';
-  const pairs = [['auto','Kenya','Rafiki & Zuri']];
-  if (main.tz) pairs.push(['cast-tz','Tanzania','Daudi & Rehema']);
-  const choice = (value,name,detail)=>`<button class="voice-choice" type="button" data-voice-choice="${value}" aria-pressed="${learner.voice===value}">
-      <span class="choice-mark">${icon('play')}${icon('check')}${icon('voice')}</span>
+  const single = main?.alternate ? Object.entries(Voices.names).filter(([key])=>Voices.course(line,key)) : [];
+  const extra = main?.jabali && main.neema;
+  const choice = (value,name,detail,art='')=>`<button class="voice-choice" type="button" data-voice-choice="${value}" aria-pressed="${learner.voice===value}">
+      ${art}<span class="choice-mark">${icon('play')}${icon('check')}${icon('voice')}</span>
       <span><strong>${name}</strong><small>${detail}</small></span>
     </button>`;
+  const kenya = single.filter(([id])=>id.startsWith('sw-KE-'));
+  const more = single.filter(([id])=>!id.startsWith('sw-KE-'));
+  const taxi = Lauwo.cards[0];
+  const mismatch = currentLine && !Lauwo.recording(currentLine);
+  const fallback = mismatch && Voices.names[Voices.course(currentLine,'auto')?.speaker];
+  const sample = Lauwo.preview(currentLine);
+  const demo = sample===taxi.ex ? 'a sample from Read together' : '“'+esc(sample)+'” on its own';
   return `<section class="audition">
-    <div class="listen-sample"><small class="category" role="status" id="audition-label">Compare the same line</small>
-      <p lang="sw" id="audition-text"></p>
+    <div class="reader-pick">
+      ${choice('lauwo','Lauwo George','Human · Read together',`<img src="${Lauwo.media(taxi.page+'.jpg')}" alt="">`)}
+      <p class="voice-hint">${Lauwo.words.length} course words and ${Lauwo.cards.length} story cards in his own voice.${main?.speakers?' Rafiki &amp; Zuri read the rest.':''}</p>
+      ${fallback?`<p class="voice-limit">${fallback} reads the full line. Tap Lauwo to hear ${demo}.</p>`:''}
+      <button class="link" type="button" data-do="lauwo-link">${icon('listen')} Practise with Lauwo</button>
+    </div>
+    ${main?.speakers?`<div class="category">Kenya · AI voices</div>
+      <div class="voice-grid">
+        ${kenya.map(([key,name])=>choice(key,name,'Solo')).join('')}
+        ${choice('auto','Rafiki & Zuri','By character')}
+      </div>`:''}
+    <div class="listen-sample" hidden><small class="category" role="status" id="audition-label"></small>
+      <p lang="sw" id="audition-text"></p></div>
+    <p class="audio-error" role="status"></p>
+    ${main?.tz || more.length?`<details class="voice-credits more-voices"><summary>More AI voices</summary>
+      <div class="voice-grid">
+        ${more.map(([id,name])=>choice(id,name,id.startsWith('sw-TZ-')?'Tanzania':'Experimental')).join('')}
+        ${main.tz?choice('cast-tz','Daudi & Rehema','By character'):''}
+      </div>
       ${extra?`<button id="compare-voices" type="button" aria-pressed="false" class="link" hidden>${icon('listen')}<span></span></button>`:''}
-      <p class="audio-error" role="status"></p></div>
-    ${single.length?`<div class="category">One voice · lessons and cards</div><div class="voice-grid">
-      ${single.map(([key,name])=>choice(key,name,detail(key))).join('')}</div>`:''}
-    ${main.tz && single.length ? `<p class="voice-hint">Rafiki sounds much like Daudi, and Zuri like Rehema.${extra?' For a different sound, try Jabali or Neema.':''}</p>`:''}
-    <div class="category">Two voices · by character</div>
-    <div class="voice-grid">${pairs.map(([id,region,names])=>choice(id,region,names)).join('')}</div>
-    <p class="voice-hint">In a pair, Zuri or Rehema reads the flashcard words.</p>
-    ${extra?`<details class="voice-credits"><summary>About these voices</summary>
+      <p class="voice-hint">Rafiki and Daudi can sound alike, as can Zuri and Rehema. In a pair, Zuri or Rehema reads the flashcard words.</p>
+    </details>`:''}
+    ${Lauwo.credits()}
+    ${extra?`<details class="voice-credits"><summary>AI voice credits</summary>
       <p>Kenya and Tanzania are Microsoft’s voice settings. Differences in accent can be subtle.</p>
       <p>Jabali and Neema are Mizizi names for two other AI voices. Their pronunciation needs speaker review. We haven’t assigned either a regional accent.</p>
       <p>Generated with <a href="https://huggingface.co/adoamesh/tiny-voca-swahili" target="_blank" rel="noopener noreferrer">tiny-voca Kiswahili by adoamesh</a>, trained on <a href="https://huggingface.co/datasets/google/WaxalNLP" target="_blank" rel="noopener noreferrer">Google WAXAL</a>. These two audio sets are trimmed and encoded for playback under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p></details>`:''}</section>`;
@@ -324,16 +342,16 @@ function voiceSettings(currentLine) {
   const pack = window.MIZIZI_PACK;
   const samples = currentLine && Voices.course(currentLine,'auto') ? [currentLine] :
     STORIES[0].pages.slice(1,3).map(page=>page[1]);
-  const options = voiceChoices(samples[0]);
+  const options = voiceChoices(samples[0],currentLine);
   modal('Kiswahili voices',`<div class="stack voice-settings">
-    ${options?'<p>Tap a name to hear and save an AI voice.</p>':'<p>Choose the voice for your lessons and flashcards.</p>'}
+    <p class="voice-intro">Tap a name to hear it and save your choice.</p>
     <div class="voice-current" role="status">${icon('check')}<span id="voice-saved"></span></div>
     ${options}
     ${available.length?`<label>Device voice<select id="voice-select">${selectOptions([
-      ['',options?'Use course voices':'Automatic'],...available.map(v=>[v.voiceURI,v.name+' · '+v.lang])
+      ['',pack?.speakers?'Use course voices':'Automatic'],...available.map(v=>[v.voiceURI,v.name+' · '+v.lang])
     ],learner.voice)}</select><small class="muted">Device voices may need an internet connection.</small></label>`:''}
     ${Voices.stored().length?`<label class="check"><input type="checkbox" id="prefer-notes" ${learner.useNotes!==false?'checked':''}> Play my saved voice notes first on matching lines</label>`:''}
-    ${rowButton('data-do="family-link"','book','Hear a human storyteller','Family books always use Lauwo George’s recordings.')}
+    ${rowButton('data-do="family-link"','book','Read together','Listen to both picture books with Lauwo.')}
     <h3>Voice notes</h3>
     <p class="muted small">Choose a line to record or import a familiar voice.</p>
     <select aria-label="Story to record" id="voice-story">${selectOptions(STORIES.map(s=>[s.id,s.title]),learner.session?.id || 'matatu')}</select>
@@ -350,9 +368,8 @@ function voiceSettings(currentLine) {
     return Voices.comparison(samples[0],learner.voice);
   }
   function resetSample() {
-    if (!text) return;
-    text.textContent = samples[0];
-    label.textContent = currentLine ? 'Your line' : 'Compare the same line';
+    text.parentElement.hidden = true;
+    text.textContent = label.textContent = '';
     if (compare) {
       const pair = comparison();
       compare.hidden = pair.length !== 2;
@@ -364,8 +381,8 @@ function voiceSettings(currentLine) {
     for (const button of buttons) button.setAttribute('aria-pressed',String(button.dataset.voiceChoice===active));
     const system = available.find(v=>v.voiceURI===active);
     if (select) select.value = system?.voiceURI || '';
-    const name = Voices.names[active] || system?.name ||
-      (active==='cast-tz' && pack?.tz ? 'Daudi & Rehema' : options?'Rafiki & Zuri':'Automatic');
+    const name = (active==='lauwo' && 'Lauwo George') || Voices.names[active] || system?.name ||
+      (active==='cast-tz' && pack?.tz ? 'Daudi & Rehema' : pack?.speakers?'Rafiki & Zuri':'Automatic');
     const prefix = saved ? (storeOK?'Saved':'This visit only') : 'In use';
     $('#voice-saved').textContent = prefix+' · '+name+(notes?.checked?' · Notes first':'');
   }
@@ -377,6 +394,8 @@ function voiceSettings(currentLine) {
     persist();
     showChoice(true);
     updateVoiceLabels();
+    const practice = $('.study-footer [data-do="voices"]');
+    if (practice) practice.innerHTML = StoryCards.settingsLabel();
     const language = $('#mast .language');
     if (language) language.innerHTML = languageButton();
   }
@@ -400,6 +419,7 @@ function voiceSettings(currentLine) {
         error.textContent = 'This voice couldn’t play. Tap it to retry.';
       }
       if (!model) return failed();
+      text.parentElement.hidden = false;
       text.textContent = line;
       label.textContent = 'Loading voice…';
       if (comparing) compare.querySelector('span').textContent = 'Stop comparison';
@@ -408,7 +428,8 @@ function voiceSettings(currentLine) {
         else resetSample();
       },failed,model,playing=>{
         const suffix = sequence.length > 1 ? ' · '+(i+1)+' of '+sequence.length : ' · Tap again to stop';
-        label.textContent = 'Playing · '+Voices.names[playing.speaker]+suffix;
+        const who = playing.speaker==='lauwo' ? 'Lauwo George' : Voices.names[playing.speaker];
+        label.textContent = 'Playing · '+who+suffix;
       });
     }
     if (sequence.length) playSample(0);
@@ -421,6 +442,10 @@ function voiceSettings(currentLine) {
     button.onclick = () => {
       const choice = button.dataset.voiceChoice;
       if (!button.classList.contains('playing')) choose(choice);
+      if (choice==='lauwo') {
+        const line = Lauwo.preview(currentLine);
+        return audition(button,[{line,model:Lauwo.recording(line)}]);
+      }
       const lines = Voices.names[choice] ? [samples[0]] : samples;
       audition(button,lines.map(line=>({line,model:Voices.course(line,choice)})));
     };
@@ -576,6 +601,7 @@ async function copyApp(button) {
 }
 function voiceClick(cmd, value, el) {
   switch (cmd) {
+    case 'lauwo-link': $('#panel').close(); go('lauwo'); break;
     case 'family-link': $('#panel').close(); go('together'); break;
     case 'line-voices': Voices.stop(); voiceSettings(value); break;
     case 'voices': Voices.clear(); voiceSettings(); break;

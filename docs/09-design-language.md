@@ -13,10 +13,16 @@ These are captures of the working prototype. Tap a screen for full size. The mob
 | [![Today with a Nairobi matatu at sunset](screens/today.jpg)](screens/today.jpg) | [![Juma asks the fare to town](screens/lesson.jpg)](screens/lesson.jpg) | [![Kiliahirishwa and its sentence with separate audio controls](screens/flashcards.jpg)](screens/flashcards.jpg) |
 | Open with one useful activity. | Centre the line a learner can use today. | Hear the word, then hear it in context. |
 
-| Starting point | Voice comparison | Family reading |
+| Starting point | Voice picker | Family reading |
 | --- | --- | --- |
-| [![Optional reading prompt](screens/check.jpg)](screens/check.jpg) | [![Daudi selected with a button to compare him with Jabali on the same line](screens/voices.jpg)](screens/voices.jpg) | [![A child reads while a baby sleeps](screens/reading.jpg)](screens/reading.jpg) |
-| A single decision and a visible skip. | Compare two readings, then tap a name to save. | Leave space to pause, whisper or talk. |
+| [![Optional reading prompt](screens/check.jpg)](screens/check.jpg) | [![Lauwo George selected above the Kenyan course voices](screens/voices.jpg)](screens/voices.jpg) | [![A child reads while a baby sleeps](screens/reading.jpg)](screens/reading.jpg) |
+| A single decision and a visible skip. | Name the narrator and explain where the recordings are available. | Leave space to pause, whisper or talk. |
+
+### Story cards for adults
+
+[![Mbuzi with the original taxi illustration, individual word and full page controls](screens/story-card.jpg)](screens/story-card.jpg)
+
+Keep the full square illustration above the text on phones. The first Listen action plays one word or expression. Underline that expression in the original passage. The second action plays that page. Let the learner reveal the English meaning and save one card for spaced review.
 
 ### Read together on a wide screen
 
@@ -31,7 +37,8 @@ The page and book covers above include artwork from African Storybook via Storyb
 | **Today** · `#nyumbani` | Greeting and My plan. One illustrated hero holds a place, title, practical goal, time and one yellow action. Give a saved session priority. Offer the level check below the hero when no plan or session exists. Four skill tiles lead to practice. A shorter family banner and story shelf follow. |
 | **My plan** | Keep the learner in context with a native dialog. Starting support, automatic adaptation, preferred skill, interests and motion are editable. The optional six-prompt check recommends support and previews a story. Skips carry no score. Show the learner the effect before saving. |
 | **Lesson** · open a story | Replace navigation with exit, title, segmented progress and position. The picture establishes place. Name the speaker, set the Kiswahili line in large serif type, add translation and one audio group. Underlined words open a meaning and a path to flashcards. Follow the scene with a sourced cultural note, four skills and a practical question to try at home. |
-| **Kiswahili voices** | Open from the header or the speaker beneath a scene or card. Let learners compare the same line. Place six individual voices above the two regional pairs. Compare plays the same words with two different speech models and leaves the learner’s saved choice intact. Tapping a name plays the clip and saves that choice. The sample’s playing label follows successful playback. Show who is playing, then leave the saved name, check mark and outline visible. Stop playback on close. |
+| **Kiswahili voices** | Open from the header or the speaker under a line. Show the saved choice, then Lauwo George with the taxi illustration, recording coverage and a link to practice. Offer Rafiki and Zuri individually and by character. Keep extra voices behind More AI voices. Tapping a name previews it and saves the preference. Label the actual speaker for each line. Announce a preview only after sound starts. Stop playback on close. |
+| **Practise with Lauwo** · `#lauwo` | Offer Taxi ride, At home and Course words. Record the adult’s position separately from the picture book and the story lesson. The adult chooses which cards enter spaced review. Keep the page credits one action away. |
 | **Practice** · `#practice` | Give equal visual weight to listening, speaking, reading and writing. Show reviews if due. Study tools use title, one useful line and a chevron. Keep the model distinct from the learner’s recording. |
 | **Cards** · `#kumbuka` | Reveal word and sentence as separate audio targets. Give each its own normal speed, slow speed, voice note and source. In recall, explicitly label hearing the answer as help and schedule another attempt. |
 | **Explore** · `#explore` | Let people choose any story. Topic filters and saved items stay above a grid. Keep the save button separate from opening the story. |
@@ -85,6 +92,6 @@ Mizizi’s original pictures use **screen-printed gouache**. Keep rich petrol an
 
 ## Agent handoff
 
-Start in [the prototype guide](../prototype/kiswahili-mwalimu/README.md). The app uses static scripts loaded in order. `mizizi.js` owns routes, plans and profiles. `stories.js` owns fictional lesson content. `learning.js` owns scheduling and support. `player.js`, `voices.js` and `recording.js` own narration, playback and adult voice notes. `placement.js` owns the check. `books.js` and `family.js` own the family reader. Keep changes to classic cards in `index.html` aligned with `scripts/extract.js`.
+Start in [the prototype guide](../prototype/kiswahili-mwalimu/README.md). The app uses static scripts loaded in order. `mizizi.js` owns routes, plans and profiles. `stories.js` owns fictional lesson content. `learning.js` owns scheduling and support. `player.js`, `voices.js` and `recording.js` own narration, playback and adult voice notes. `placement.js` owns the check. `books.js` and `family.js` own the family reader. `lauwo.js` maps exact text to recordings and credits. `story-cards.js` owns adult practice. Keep changes to classic cards in `index.html` aligned with `scripts/extract.js`.
 
 Before handing work on, run the checks in the prototype guide, refresh affected screen references, record content sources and identify anything that still needs a speaker, cultural reviewer or physical device. Keep generated voice packs, builds, private family references and credentials out of Git.

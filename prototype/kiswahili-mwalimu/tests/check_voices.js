@@ -12,16 +12,19 @@ for (const [,suffix,clips] of html.matchAll(/Object.assign\(window\.MIZIZI_PACK(
   Object.assign(target.audio,JSON.parse(clips));
   delete target.pending;
 }
-let playing;
+const books = JSON.parse(html.match(/window\.MIZIZI_BOOKS=(.*?);<\/script>/)[1]);
+let playing, playbackRate;
 const context = {
-  window:{MIZIZI_PACK:pack},document:{querySelectorAll:()=>[]},TextEncoder,
+  window:{MIZIZI_PACK:pack, MIZIZI_BOOKS:books},document:{querySelectorAll:()=>[]},TextEncoder,
   Audio:class {
     pause(){} removeAttribute(){} load(){}
-    async play(){ playing=this.src; }
+    async play(){ playing=this.src; playbackRate=this.playbackRate; }
   },
 };
 const helpers=html.slice(html.indexOf('function speakNorm('),html.indexOf('/* The audio generators'));
 const source=html.slice(html.indexOf('const Voices = (() =>'),html.indexOf('})();',html.indexOf('const Voices = (() =>'))+5);
+const script = start => html.slice(html.indexOf(start),html.indexOf('</script>',html.indexOf(start)));
+const narrator = vm.runInNewContext(script('const BOOKS = [')+'\n'+script('const Lauwo = (() =>')+';Lauwo',context);
 const router=vm.runInNewContext(helpers+'\n'+source+';Voices',context);
 
 async function check() {
@@ -30,6 +33,13 @@ async function check() {
   assert.equal(voices.length,takes.length);
   for (const {id,text} of phrases) {
     const heard = new Set();
+    const clip = narrator.words.find(x=>x.sw===text);
+    playing=null;
+    await router.play(text,{voice:'lauwo'},false,null,assert.fail,assert.fail);
+    const expected = clip ? books[clip.file] : pack.audio[id] || pack.folder+'/'+id+'.mp3';
+    assert.ok(playing && playing===expected,'Incorrect human recording or Kenya fallback for '+id);
+    const origin = router.source(text,'lauwo');
+    assert.equal(origin.speaker,clip ? 'lauwo' : pack.speakers[id]);
     for (const voice of voices) {
       const models = takes.filter(take=>take.speakers[id]===voice);
       assert.equal(models.length,1,voice+' / '+id);
@@ -56,6 +66,17 @@ async function check() {
       assert.ok(playing===(model.audio[id]||model.folder+'/'+id+'.mp3'),'Incorrect pairing for '+id);
     }
   }
+  for (const c of narrator.cards) {
+    for (const [text,file] of [[c.sw,c.file],[c.ex,c.page+'.mp3']]) {
+      for (const voice of ['lauwo','auto',...voices]) {
+        playing=null;
+        await router.play(text,{voice},true,null,assert.fail,assert.fail);
+        assert.ok(playing && playing===books[file],'Wrong story recording for '+text);
+        assert.equal(playbackRate,.75);
+      }
+    }
+  }
+  console.log('Verified',narrator.words.length,'course words and',narrator.cards.length,'story cards with full pages.');
   console.log(voices.length,'individual voices and two regional pairs verified for',phrases.length,'phrases.');
 }
 check().catch(error=>{ console.error(error); process.exitCode=1; });

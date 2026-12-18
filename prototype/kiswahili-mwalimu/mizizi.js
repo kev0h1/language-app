@@ -55,7 +55,7 @@ document.addEventListener('error', e=>{
 },true);
 function languageButton() {
   const tz = learner.voice === 'cast-tz' || learner.voice?.startsWith('sw-TZ-');
-  const mark = learner.voice?.startsWith('sw-voca-') ? icon('voice') : tz ? tanzania : kenya;
+  const mark = learner.voice==='lauwo' || learner.voice?.startsWith('sw-voca-') ? icon('voice') : tz ? tanzania : kenya;
   return `${mark}Kiswahili${icon('down')}`;
 }
 function navBar() {
@@ -157,6 +157,7 @@ function practiceHub() {
     <div class="section-title"><h2>Study tools</h2></div>
     <div class="tool-list">
       ${rowButton('data-act="go" data-tab="kumbuka"','practice','Spaced flashcards',`${c.due} to revisit · ${c.newAvail} new today · ${allCards().length} cards`)}
+      ${rowButton('data-act="go" data-tab="lauwo"','listen','Practise with Lauwo','Hear a storyteller read a phrase, then the whole page.')}
       ${rowButton('data-act="go" data-tab="soma"','book','Reading room',`${allReads().length} Kenyan texts with a tap-to-translate glossary`)}
       ${rowButton('data-act="go" data-tab="ongea"','speak','Speaking studio','Shadow a speaker and practise sentence stress.')}
       ${rowButton('data-do="voices"','voice','Kiswahili voices','Choose a voice or record a familiar one.')}
@@ -199,14 +200,14 @@ function paint() {
   const tab = U.tab;
   const isLegacy = Object.hasOwn(legacy, tab);
   const book = Family.bookFor(tab);
-  const immersive = tab==='lesson' || !!book;
-  const screen = book ? ()=>Family.reader(book) : {together:Family.library, nyumbani:home, explore, practice:practiceHub, progress, lesson:player,
+  const immersive = tab==='lesson' || tab==='lauwo' || !!book;
+  const screen = book ? ()=>Family.reader(book) : {lauwo:StoryCards.view, together:Family.library, nyumbani:home, explore, practice:practiceHub, progress, lesson:player,
     stats:viewStats, kumbuka:viewRecall, soma:viewRead, ongea:viewSpeak}[tab];
   document.documentElement.dataset.motion = learner.motion ? 'on':'off';
   $('#mast').hidden = immersive;
   $('#mast').innerHTML = immersive?'':navBar();
   const view = $('#view');
-  view.className = isLegacy ? 'wrap' : immersive?'player':'shell page '+tab;
+  view.className = isLegacy ? 'wrap' : immersive?(tab==='lauwo'?'player story-cards':'player'):'shell page '+tab;
   view.lang = isLegacy?'sw':'en';
   const back = tab==='stats'?'progress':'practice';
   view.innerHTML = (storeOK?'':'<p role="alert">Storage is unavailable. Progress will only last for this visit.</p>')
@@ -216,7 +217,7 @@ function paint() {
 function go(tab, push=true) {
   Voices.clear();
   U.sheet = null;
-  if (tab!=='together' && !Family.bookFor(tab) && !sections.some(([id])=>id===tab) && !Object.hasOwn(legacy,tab) && !(tab==='lesson' && learner.session)) tab='nyumbani';
+  if (tab!=='lauwo' && tab!=='together' && !Family.bookFor(tab) && !sections.some(([id])=>id===tab) && !Object.hasOwn(legacy,tab) && !(tab==='lesson' && learner.session)) tab='nyumbani';
   U.tab = tab;
   if (push && location.hash !== '#'+tab) {
     try { history.pushState(null,'','#'+tab); } catch {}
@@ -297,6 +298,7 @@ function editPlan() {
   };
 }
 function courseClick(cmd, value, el) {
+  if (cmd.startsWith('study-')) return StoryCards.handle(cmd,value,el);
   if (cmd.startsWith('book-')) return Family.handle(cmd,el);
   switch (cmd) {
     case 'close': $('#panel').close(); break;

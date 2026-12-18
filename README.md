@@ -33,6 +33,7 @@ Open [the app](prototype/kiswahili-mwalimu/index.html) from a local checkout, ke
 - **Practice** brings back speaking, listening, reading and writing separately. The original flashcards, graded texts and shadowing exercises are still here.
 - **Explore** covers modern life, history and communities, from Nairobi’s matatus to Luo nyatiti music and the Mijikenda Kaya forests.
 - **Progress** shows what is ready for review and what you recalled over time.
+- **Practise with Lauwo** pairs 14 adult story cards with the original narration and illustrations. Select Lauwo George in the voice picker to hear him on 22 matching course words. Rafiki and Zuri read other course lines.
 - **Read together** offers illustrated family stories, human narration by Lauwo George, bilingual prompts and page bookmarks. See [credits and licences](prototype/kiswahili-mwalimu/books/README.md).
 
 Adult lessons and flashcards support Kenyan and Tanzanian AI voices, saved adult recordings and Kiswahili device voices. Narration stays with the exact line or page. Cultural notes link to their sources. Original content is awaiting community review.
