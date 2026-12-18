@@ -100,7 +100,7 @@ def embed_assets(html):
     return re.sub(r'<script src="([\w.-]+\.js)"></script>', inline, html)
 
 
-def load_pack(directory, embed, compact=False):
+def load_pack(directory, embed, compact=False, scenes_only=False):
     manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
     ids = list(dict.fromkeys(manifest["ids"]))
     if not ids or any(not re.fullmatch("[0-9a-f]{8}", key) for key in ids):
@@ -113,7 +113,10 @@ def load_pack(directory, embed, compact=False):
         if field in manifest:
             package[field] = manifest[field]
     embedded = set()
-    if embed:
+    if embed and scenes_only:
+        package["audio"] = {k: data_url(directory / (k + ".mp3"), "audio/mpeg")
+                            for k in sorted(package["timings"])}
+    elif embed:
         # A stories-only build is useful during editing. A full build must include every card.
         stories = core_ids(False)
         embedded = core_ids(True) if set(ids) - stories else stories
@@ -135,10 +138,11 @@ def defer_deck(html, packs):
     """Let the app render with the illustrated scenes before the larger deck arrives."""
     chunks = []
     for _, model, _, suffix in packs:
-        if not model.get("timings"):
+        scenes = model.get("timings") or packs[0][1].get("timings")
+        if not scenes or not model.get("audio"):
             continue
         audio = model["audio"]
-        rest = {k: audio.pop(k) for k in sorted(audio) if k not in model["timings"]}
+        rest = {k: audio.pop(k) for k in sorted(audio) if k not in scenes}
         if rest:
             model["pending"] = list(rest)
             target = "window.MIZIZI_PACK" + suffix
@@ -163,7 +167,19 @@ def google_pack(folder, ids, existing):
             raise ValueError(f"Wrong or changed audio for {voice} / {key}")
         if any(raw == (other / (key + ".mp3")).read_bytes() for other, *_ in existing):
             raise ValueError(f"Duplicated speaker audio for {voice} / {key}")
-    return {"voice": voice, "ids": ids}
+    model = {"voice": voice, "ids": ids}
+    cues = folder / "cues.json"
+    if cues.exists():
+        timings = json.loads(cues.read_text(encoding="utf-8"))
+        if set(timings) != set(existing[0][1]["timings"]):
+            raise ValueError(f"Missing scene cues for {voice}")
+        for key, cue in timings.items():
+            ms = cue["ms"]
+            if (cue["digest"] != manifest["digests"][key] or ms != sorted(set(ms)) or
+                    len(ms) != len(existing[0][1]["timings"][key]) or ms[0] < 0):
+                raise ValueError(f"Invalid scene cues for {voice} / {key}")
+        model["timings"] = {k: cue["ms"] for k, cue in timings.items()}
+    return model
 
 
 def assemble(directory, output, embed=False, tz=None, alternates=None, voca=None, chirp=None):
@@ -174,10 +190,15 @@ def assemble(directory, output, embed=False, tz=None, alternates=None, voca=None
     if alternates and not tz:
         raise ValueError("Supply both regional packs before adding single-speaker takes.")
     html = (ROOT / "index.html").read_text(encoding="utf-8")
-    package = load_pack(directory, embed, bool(alternates))
+    from gen_swahili_audio import DEFAULT_VOICES
+    # Keep both Kenyan HD takes at source quality for every prompt, including the deck.
+    # Other casts still have inline scenes, with the remaining MP3s available on demand.
+    voices = {json.loads((folder / "manifest.json").read_text())["voice"] for folder in chirp or []}
+    hd = embed and set(DEFAULT_VOICES).issubset(voices)
+    package = load_pack(directory, embed, bool(alternates), scenes_only=hd)
     packs = [(directory, package, "audio", "")]
     if tz:
-        package["tz"] = load_pack(tz, embed, bool(alternates))
+        package["tz"] = load_pack(tz, embed, bool(alternates), scenes_only=hd)
         packs.append((tz, package["tz"], "audio-tz", ".tz"))
         for region, (folder, model, dest, suffix) in enumerate(list(packs)):
             locale = ["KE", "TZ"][region]
@@ -186,7 +207,7 @@ def assemble(directory, output, embed=False, tz=None, alternates=None, voca=None
             if not all(model.get("speakers", {}).get(k, "").startswith(f"sw-{locale}-") for k in model["ids"]):
                 raise ValueError(f"Expected sw-{locale} voices.")
             if alternates:
-                extra = load_pack(alternates[region], embed, True)
+                extra = load_pack(alternates[region], embed, True, scenes_only=hd)
                 expected = ({"sw-KE-RafikiNeural", "sw-KE-ZuriNeural"} if locale == "KE"
                             else {"sw-TZ-DaudiNeural", "sw-TZ-RehemaNeural"})
                 if (set(extra["ids"]) != set(model["ids"]) or
@@ -197,7 +218,7 @@ def assemble(directory, output, embed=False, tz=None, alternates=None, voca=None
                 packs.append((alternates[region], extra, dest+"-alt", suffix+".alternate"))
     if voca:
         for name in EXTRA_NAMES:
-            extra = load_pack(voca / name, embed, True)
+            extra = load_pack(voca / name, embed, True, scenes_only=hd)
             if (set(extra["ids"]) != set(package["ids"]) or
                     set(extra.get("timings", {})) != set(package["timings"]) or
                     any(extra.get("speakers", {}).get(k) != "sw-voca-" + name for k in package["ids"])):
@@ -207,11 +228,16 @@ def assemble(directory, output, embed=False, tz=None, alternates=None, voca=None
     if chirp and not alternates:
         raise ValueError("Add Google voices to a complete regional build.")
     for folder in chirp or []:
-        # Share the index, never the audio. These MP3s load on demand so that
-        # choosing another speaker costs no additional media on first load.
         model = google_pack(folder, package["ids"], packs)
-        package.setdefault("chirp", []).append(model["voice"])
-        packs.append((folder, model, "audio-" + model["voice"], ""))
+        voice = model["voice"]
+        package.setdefault("chirp", []).append(voice)
+        suffix = ""
+        if hd and voice in DEFAULT_VOICES:
+            name = voice.rsplit("-", 1)[-1]
+            model["audio"] = {k: data_url(folder / (k + ".mp3"), "audio/mpeg") for k in model["ids"]}
+            package.setdefault("chirpPacks", {})[name] = model
+            suffix = ".chirpPacks." + name
+        packs.append((folder, model, "audio-" + voice, suffix))
     for _, model, dest, _ in packs:
         model["folder"] = dest
     if embed:
@@ -225,9 +251,9 @@ def assemble(directory, output, embed=False, tz=None, alternates=None, voca=None
         raise ValueError(f"Page too large for static delivery ({len(html.encode('utf-8'))} bytes).")
     output.mkdir(parents=True)
     for folder, pack, dest, _ in packs:
-        # Only scenes keep their original MP3 inline when the compact deck is used.
+        # Only compact Opus takes need a standalone copy of the original MP3.
         extra = set(pack["ids"]) - set(pack.get("audio", {}))
-        if not alternates:
+        if hd or not alternates:
             extra -= set(pack.get("pending", []))
         if extra:
             (output / dest).mkdir()

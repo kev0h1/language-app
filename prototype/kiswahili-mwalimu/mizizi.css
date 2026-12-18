@@ -502,7 +502,7 @@ dialog::backdrop{background:#0825218a;backdrop-filter:blur(4px)}
 .reader-pick .link{margin:1px 6px 3px}
 .reader-pick .voice-hint,.voice-limit{margin:9px 6px 1px}
 .voice-limit{font-size:14px;font-weight:700}
-.voice-grid [data-voice-choice=auto],.voice-grid [data-voice-choice=cast-tz]{grid-column:1/-1}
+.voice-grid [data-voice-choice=auto],.voice-grid [data-voice-choice=cast-ke],.voice-grid [data-voice-choice=cast-tz]{grid-column:1/-1}
 .more-voices{margin-top:8px}
 .more-voices .voice-grid{margin:8px 0}
 .voice-credits summary{min-height:44px;font-size:15px}

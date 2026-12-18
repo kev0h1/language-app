@@ -280,6 +280,13 @@ test('saved adult notes can be bypassed for a single learner without deleting th
   assert.equal(voices.source('word',{voice,useNotes:false}).speaker,voice);
   assert.equal(voices.has('word'),true);
   assert.equal(voices.source('word',{voice,useNotes:true}).type,'family');
+  const charon='sw-KE-Chirp3-HD-Charon', kore='sw-KE-Chirp3-HD-Kore';
+  context.window.MIZIZI_PACK.chirp=[charon,kore];
+  for (const id of ['auto',charon,kore]) {
+    assert.equal(voices.source('word',{voice:id}).type,'family');
+    assert.equal(voices.source('word',{voice:id,useNotes:false}).speaker,id==='auto'?kore:id);
+    assert.equal(voices.source('juma',{voice:id}).speaker,id==='auto'?charon:id);
+  }
 });
 
 function extraVoices(context) {
@@ -344,7 +351,7 @@ test('the playing label only follows audio that starts and has not been interrup
   assert.deepEqual(started,['sw-voca-jabali']);
 });
 
-test('Chirp is opt-in and keeps Google, human and Kenyan AI sources separate',async()=>{
+test('The complete HD pair becomes automatic and each solo choice plays only that voice',async()=>{
   const {voices,context,audio}=setup();
   fourVoices(context);
   const speaker='sw-KE-Chirp3-HD-Charon', other='sw-KE-Chirp3-HD-Kore';
@@ -364,12 +371,52 @@ test('Chirp is opt-in and keeps Google, human and Kenyan AI sources separate',as
       assert.equal(audio().playbackRate,.75);
       const [first,second]=voices.comparison(text,voice);
       assert.equal(first.speaker,voice);
-      assert.equal(second.speaker,pack.speakers[text]);
+      assert.equal(second.speaker,voice===speaker?'sw-KE-RafikiNeural':'sw-KE-ZuriNeural');
       assert.equal(first.id,second.id);
     }
   }
   assert.equal(voices.source('not-a-prompt',speaker).type,'none');
+  assert.equal(voices.source('word','auto').speaker,other);
+  assert.equal(voices.source('juma','auto').speaker,speaker);
+  assert.equal(voices.source('word','cast-ke').speaker,pack.speakers.word);
+  assert.equal(voices.source('word','cast-tz').speaker,pack.tz.speakers.word);
+  assert.equal(voices.castName(),'Charon & Kore');
+  for(const id of [speaker,other,'cast-ke','cast-tz','lauwo','auto','ke','sw-KE-ZuriNeural']) {
+    assert.equal(voices.preferred(id),id);
+  }
+  for(const id of ['sw-voca-jabali','sw-voca-neema']) assert.equal(voices.preferred(id),'auto');
+  pack.chirpPacks={Charon:{audio:{juma:'real-charon'}},Kore:{audio:{word:'real-kore'}}};
+  await voices.play('juma','auto',false);
+  assert.equal(audio().src,'real-charon');
+  await voices.play('word','auto',true);
+  assert.equal(audio().src,'real-kore');
+  assert.equal(audio().playbackRate,.75);
+  pack.chirp=[speaker];
+  assert.equal(voices.castName(),'Rafiki & Zuri');
+  assert.equal(voices.source('juma','auto').speaker,pack.speakers.juma);
   assert.equal(voices.source('word','auto').speaker,pack.speakers.word);
+});
+
+test('the voice picker puts the default pair first and keeps a saved alternative visible',()=>{
+  const {context,voices}=setup();
+  fourVoices(context);
+  context.window.MIZIZI_PACK.chirp=['sw-KE-Chirp3-HD-Charon','sw-KE-Chirp3-HD-Kore'];
+  Object.assign(context,{Voices:voices,icon:()=>'',esc:s=>s,learner:{voice:'auto'},
+    Lauwo:{cards:[{}],words:[],recording:()=>null,preview:()=>'word',credits:()=>'',media:()=>''}});
+  const script=fs.readFileSync(require.resolve('../player.js'),'utf8');
+  const choices=vm.runInNewContext(script.slice(script.indexOf('function voiceChoices('),
+    script.indexOf('function voiceSettings('))+';voiceChoices',context);
+  const html=choices('juma','juma');
+  const ids=[...html.matchAll(/data-voice-choice="([^"]+)"/g)].map(match=>match[1]);
+  assert.deepEqual(ids.slice(0,4),['auto',...context.window.MIZIZI_PACK.chirp,'lauwo']);
+  assert.match(html,/data-voice-choice="auto" aria-pressed="true"/);
+  assert.match(html,/Charon reads the full line/);
+  assert.doesNotMatch(html,/Jabali|Neema/);
+  context.learner.voice='cast-ke';
+  const alternative=choices('word','word');
+  assert.match(alternative,/more-voices" open>/);
+  assert.match(alternative,/data-voice-choice="cast-ke" aria-pressed="true"/);
+  assert.match(alternative,/Kore reads the full line/);
 });
 
 test('a failed Chirp request cannot play a default speaker under its label',async()=>{

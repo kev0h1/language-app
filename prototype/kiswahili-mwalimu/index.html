@@ -998,6 +998,7 @@ $("#panel").addEventListener("close",()=>{
   $("#panel").replaceChildren();
   updateVoiceLabels();
 });
+learner.voice = Voices.preferred(learner.voice);
 go(location.hash.slice(1),false);
 function updateVoiceLabels(){
   document.querySelectorAll('.sound').forEach(box=>{

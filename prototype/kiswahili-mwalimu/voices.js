@@ -42,6 +42,8 @@ const Voices = (() => {
     'sw-TZ-RehemaNeural':'Rehema', 'sw-voca-neema':'Neema',
     'sw-KE-RafikiNeural':'Rafiki', 'sw-KE-ZuriNeural':'Zuri'
   };
+  const charon = 'sw-KE-Chirp3-HD-Charon', kore = 'sw-KE-Chirp3-HD-Kore';
+  const rafiki = 'sw-KE-RafikiNeural', zuri = 'sw-KE-ZuriNeural';
   const google = /^sw-KE-Chirp3-HD-([A-Za-z0-9]+)$/;
   // The pack manifest loads after this script. Only list speakers in this build.
   function googleVoices() {
@@ -49,6 +51,18 @@ const Voices = (() => {
   }
   function nameOf(id) {
     return Object.hasOwn(names,id) ? names[id] : google.exec(id)?.[1];
+  }
+  function hasGoogleCast() {
+    const voices = googleVoices();
+    return voices.includes(charon) && voices.includes(kore);
+  }
+  function preferred(voice) {
+    // Keep explicit choices. Only migrate the retired experimental recordings.
+    if (hasGoogleCast() && (voice==='sw-voca-jabali' || voice==='sw-voca-neema')) return 'auto';
+    return voice || 'auto';
+  }
+  function castName() {
+    return hasGoogleCast() ? 'Charon & Kore' : 'Rafiki & Zuri';
   }
   function course(text, variant) {
     // The human option is a collection of exact takes with a disclosed Kenyan cast.
@@ -58,17 +72,23 @@ const Voices = (() => {
       variant = 'auto';
     }
     const main = window.MIZIZI_PACK;
+    const id = audioId(text);
+    if ((!variant || variant==='auto') && hasGoogleCast()) {
+      // Follow the original character assignment, including Kore for the deck.
+      const role = main.speakers?.[id];
+      if (role!==rafiki && role!==zuri) return;
+      variant = role===rafiki ? charon : kore;
+    }
     if (google.test(variant)) {
-      const id = audioId(text);
       if (!googleVoices().includes(variant) || !main.ids.includes(id)) return;
-      return {type:'pack', speaker:variant, id, url:'audio-'+variant+'/'+id+'.mp3',
-        label:nameOf(variant)+' · Kenyan Kiswahili · Google AI'};
+      const pack = main.chirpPacks?.[nameOf(variant)];
+      return {type:'pack', speaker:variant, id, pack, timings:pack?.timings?.[id],
+        url:'audio-'+variant+'/'+id+'.mp3', label:nameOf(variant)+' · Kenyan Kiswahili · Google AI'};
     }
     const pinned = Object.hasOwn(names, variant);
     const tz = variant === 'cast-tz' || (pinned && variant.startsWith('sw-TZ-'));
     const independent = pinned && variant.startsWith('sw-voca-');
     const region = independent ? main?.[variant.slice('sw-voca-'.length)] : tz ? main?.tz : main;
-    const id = audioId(text);
     // A role can change between lines. Always find the requested speaker by ID.
     const pack = pinned && region?.speakers?.[id] !== variant ? region?.alternate : region;
     if (!pack?.ids.includes(id)) return;
@@ -82,12 +102,22 @@ const Voices = (() => {
   // Audition the same words with two independent models, leaving preferences
   // and any exact-line voice note untouched. Resolve a cast to this line's role.
   function comparison(text, variant) {
-    if (google.test(variant)) {
-      const candidate = course(text,variant), original = course(text,'auto');
-      return candidate && original ? [candidate,original] : [];
-    }
-    if (!Object.hasOwn(names,variant) && variant !== 'auto' && variant !== 'cast-tz') return [];
+    if (!Object.hasOwn(names,variant) && !google.test(variant) &&
+        !['auto','cast-ke','cast-tz'].includes(variant)) return [];
     const first = course(text, variant);
+    if (!first) return [];
+    if (hasGoogleCast()) {
+      const counterpart = {
+        [charon]:rafiki, [kore]:zuri, [rafiki]:charon, [zuri]:kore,
+        'sw-TZ-DaudiNeural':charon, 'sw-TZ-RehemaNeural':kore
+      }[first.speaker];
+      const match = counterpart && course(text,counterpart);
+      if (match) return [first,match];
+    }
+    if (google.test(variant)) {
+      const original = course(text,'cast-ke');
+      return original ? [first,original] : [];
+    }
     const other = {
       'sw-TZ-DaudiNeural':'sw-voca-jabali', 'sw-KE-RafikiNeural':'sw-voca-jabali',
       'sw-TZ-RehemaNeural':'sw-voca-neema', 'sw-KE-ZuriNeural':'sw-voca-neema',
@@ -110,8 +140,8 @@ const Voices = (() => {
     const voices = available();
     const chosen = voices.find(v => v.voiceURI === voice);
     const device = chosen || voices[0];
-    const model = course(text,voice);
-    const explicit = Object.hasOwn(names,voice) || google.test(voice) || voice === 'cast-tz';
+    const explicit = Object.hasOwn(names,voice) || google.test(voice) || voice==='cast-ke' || voice==='cast-tz';
+    const model = course(text, explicit || voice==='lauwo' ? voice : 'auto');
     if (chosen && !explicit) {
       result.push({type:'speech', device, label:device.name+' · '+device.lang});
     } else if (model) {
@@ -263,6 +293,6 @@ const Voices = (() => {
     Recorder.clear();
     stop();
   }
-  return {init, available, source, course, comparison, note, names, nameOf, googleVoices, play, stop, clear, save,
+  return {init, available, source, course, comparison, note, names, nameOf, googleVoices, hasGoogleCast, castName, preferred, play, stop, clear, save,
     has:text => family.has(text), stored:() => [...family.keys()]};
 })();

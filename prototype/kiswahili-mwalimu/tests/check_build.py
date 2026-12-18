@@ -8,9 +8,12 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts'))
+from restore_audio import embedded_pack
 
 
 def unpack(data):
@@ -29,15 +32,7 @@ def decode(raw):
 
 def check(build, kenya, tanzania, alternates=None, voca=None, chirp=None):
     src = (build / 'index.html').read_text(encoding='utf-8')
-    pack = json.loads(re.search(r'^window\.MIZIZI_PACK = (.*?); // AUDIO_MANIFEST$', src, re.M)[1])
-    for suffix, contents in re.findall(r'Object.assign\(window\.MIZIZI_PACK((?:\.tz)?(?:\.alternate)?|\.jabali|\.neema)\.audio,(\{.*?\})\);', src):
-        target = pack
-        for field in suffix.split('.')[1:]:
-            target = target[field]
-
-        rest = json.loads(contents)
-        assert set(target['pending']) == set(rest)
-        target['audio'].update(rest)
+    pack = embedded_pack(src)
     assert '<script src=' not in src
     for tag, folder in [('ART', 'art'), ('BOOKS', 'books')]:
         embedded = json.loads(re.search(r'window\.MIZIZI_'+tag+r'=(.*?);</script>', src)[1])
@@ -70,25 +65,39 @@ def check(build, kenya, tanzania, alternates=None, voca=None, chirp=None):
         subprocess.run(['node', ROOT / 'tests/check_voices.js', build], check=True)
     planned = [json.loads((folder / 'manifest.json').read_text()) for folder in chirp or []]
     assert pack.get('chirp', []) == [g['voice'] for g in planned]
+    hd = all('sw-KE-Chirp3-HD-' + name in pack.get('chirp', []) for name in ('Charon', 'Kore'))
+    assert bool(pack.get('chirpPacks')) == hd
     for directory, google in zip(chirp or [], planned):
         voice = google['voice']
         assert re.fullmatch(r'sw-KE-Chirp3-HD-[A-Za-z0-9]+', voice)
         files = build / ('audio-' + voice)
-        assert set(google['ids']) == set(phrases) == {p.stem for p in files.glob('*.mp3')}
+        assert set(google['ids']) == set(phrases)
+        model = pack.get('chirpPacks', {}).get(voice.rsplit('-', 1)[-1])
+        if model:
+            assert model['voice'] == voice and set(model['audio']) == set(phrases)
+            assert set(model['pending']) == set(phrases) - set(pack['timings'])
+        else:
+            assert {p.stem for p in files.glob('*.mp3')} == set(phrases)
 
         def verify_google(key):
-            raw = (files / (key + '.mp3')).read_bytes()
+            raw = unpack(model['audio'][key]) if model else (files / (key + '.mp3')).read_bytes()
             assert raw == (directory / (key + '.mp3')).read_bytes()
             expected = sha256((voice + '\n' + phrases[key] + '\n').encode() + raw).hexdigest()
             assert expected == google['digests'][key], key
-            decode(raw)
+            length = decode(raw)
+            if model and key in model.get('timings', {}):
+                cue = json.loads((directory / 'cues.json').read_text())[key]
+                assert cue['digest'] == expected and cue['ms'] == model['timings'][key]
+                assert len(cue['ms']) == len(pack['timings'][key])
+                assert 0 <= cue['ms'][0] < cue['ms'][-1] < length
 
         with ThreadPoolExecutor(max_workers=4) as pool:
             list(pool.map(verify_google, phrases))
-        print(voice, 'verified', len(phrases), 'on-demand MP3s', flush=True)
+        print(voice, 'verified', len(phrases), 'embedded' if model else 'on-demand', 'MP3s', flush=True)
     for region, folder, model, extra in packs:
         assert set(model['ids']) == set(phrases)
-        assert set(model['audio']) == core
+        embedded_keys = set(model['timings']) if hd else core
+        assert set(model['audio']) == embedded_keys
         assert model['folder'] == extra
         standalone = set(phrases) - (set(model['timings']) if alternates else core)
         assert {p.stem for p in (build / extra).glob('*.mp3')} == standalone
@@ -103,7 +112,7 @@ def check(build, kenya, tanzania, alternates=None, voca=None, chirp=None):
             raw = (folder / f'{key}.mp3').read_bytes()
             if key in standalone:
                 assert (build / extra / f'{key}.mp3').read_bytes() == raw, key
-            if key in core:
+            if key in embedded_keys:
                 embedded = unpack(model['audio'][key])
                 if alternates and key in standalone:
                     assert embedded.startswith(b'OggS')
@@ -121,7 +130,7 @@ def check(build, kenya, tanzania, alternates=None, voca=None, chirp=None):
 
         with ThreadPoolExecutor(max_workers=4) as pool:
             list(pool.map(verify, model['ids']))
-        print(extra, 'verified', len(phrases), 'clips,', len(core), 'embedded', flush=True)
+        print(extra, 'verified', len(phrases), 'clips,', len(embedded_keys), 'embedded', flush=True)
 
 
 if __name__ == '__main__':

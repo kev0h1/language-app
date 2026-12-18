@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const phrases = require('../scripts/phrases.json');
 const html = fs.readFileSync(path.join(process.argv[2],'index.html'),'utf8');
 const pack = JSON.parse(html.match(/^window\.MIZIZI_PACK = (.*?); \/\/ AUDIO_MANIFEST$/m)[1]);
-for (const [,suffix,clips] of html.matchAll(/Object.assign\(window\.MIZIZI_PACK((?:\.tz)?(?:\.alternate)?|\.jabali|\.neema)\.audio,(\{.*?\})\);/g)) {
+for (const [,suffix,clips] of html.matchAll(/Object.assign\(window\.MIZIZI_PACK((?:\.tz)?(?:\.alternate)?|\.jabali|\.neema|\.chirpPacks\.(?:Kore|Charon))\.audio,(\{.*?\})\);/g)) {
   const target = suffix.split('.').slice(1).reduce((object,field)=>object[field],pack);
   Object.assign(target.audio,JSON.parse(clips));
   delete target.pending;
@@ -31,15 +31,34 @@ async function check() {
   const voices = Object.keys(router.names).filter(key=>pack.jabali || !key.startsWith('sw-voca-'));
   const takes = [pack,pack.alternate,pack.tz,pack.tz.alternate,pack.jabali,pack.neema].filter(Boolean);
   assert.equal(voices.length,takes.length);
+  const pairByRole = {'sw-KE-RafikiNeural':'sw-KE-Chirp3-HD-Charon','sw-KE-ZuriNeural':'sw-KE-Chirp3-HD-Kore'};
+  const hd = Object.values(pairByRole).every(key=>pack.chirp?.includes(key));
+  assert.equal(router.hasGoogleCast(),hd);
+  assert.equal(router.castName(),hd?'Charon & Kore':'Rafiki & Zuri');
   for (const {id,text} of phrases) {
     const heard = new Set();
     const clip = narrator.words.find(x=>x.sw===text);
     playing=null;
     await router.play(text,{voice:'lauwo'},false,null,assert.fail,assert.fail);
-    const expected = clip ? books[clip.file] : pack.audio[id] || pack.folder+'/'+id+'.mp3';
+    const role = hd ? pairByRole[pack.speakers[id]] : pack.speakers[id];
+    const automatic = hd ? pack.chirpPacks[role.split('-').pop()] : pack;
+    const autoSrc = automatic.audio[id] || automatic.folder+'/'+id+'.mp3';
+    const expected = clip ? books[clip.file] : autoSrc;
     assert.ok(playing && playing===expected,'Incorrect human recording or Kenya fallback for '+id);
     const origin = router.source(text,'lauwo');
-    assert.equal(origin.speaker,clip ? 'lauwo' : pack.speakers[id]);
+    assert.equal(origin.speaker,clip ? 'lauwo' : role);
+    for(const speed of [false,true]) {
+      await router.play(text,{voice:'auto'},speed,null,assert.fail,assert.fail);
+      assert.ok(playing===autoSrc,'Incorrect automatic speaker for '+id);
+      assert.equal(router.source(text,'auto').speaker,role);
+      assert.equal(playbackRate,speed ? .75 : 1);
+    }
+    if(hd){
+      const [first,second]=router.comparison(text,'auto');
+      assert.equal(first.speaker,role);
+      assert.equal(second.speaker,pack.speakers[id]);
+      assert.equal(first.id,second.id);
+    }
     for (const voice of voices) {
       const models = takes.filter(take=>take.speakers[id]===voice);
       assert.equal(models.length,1,voice+' / '+id);
@@ -50,7 +69,7 @@ async function check() {
       const expected=model.audio[id] || model.folder+'/'+id+'.mp3';
       assert.ok(playing===expected,'Incorrect source for '+voice+' / '+id);
       assert.equal(router.source(text,preference).timings,model.timings[id]);
-      if (pack.jabali) {
+      if (pack.jabali && !hd) {
         const pair=router.comparison(text,voice);
         assert.equal(pair.length,2);
         assert.equal(pair[0].speaker,voice);
@@ -62,16 +81,20 @@ async function check() {
     for (const voice of pack.chirp || []) {
       playing=null;
       await router.play(text,{voice},true,null,assert.fail,assert.fail);
-      assert.equal(playing,'audio-'+voice+'/'+id+'.mp3');
+      const model=pack.chirpPacks?.[voice.split('-').pop()];
+      const src=model?.audio[id] || 'audio-'+voice+'/'+id+'.mp3';
+      assert.ok(playing===src,'Incorrect Google source for '+voice+' / '+id);
+      heard.add(playing);
       assert.equal(playbackRate,.75);
       assert.equal(router.source(text,{voice}).speaker,voice);
       const pair=router.comparison(text,voice);
       assert.equal(pair[0].speaker,voice);
-      assert.equal(pair[1].speaker,pack.speakers[id]);
+      const counterpart = hd && Object.keys(pairByRole).find(k=>pairByRole[k]===voice);
+      assert.equal(pair[1].speaker,counterpart || pack.speakers[id]);
       assert.equal(pair[0].id,pair[1].id);
     }
-    assert.equal(heard.size,voices.length,'Duplicate recording on '+id);
-    for (const [voice,model] of [['auto',pack],['cast-tz',pack.tz]]) {
+    assert.equal(heard.size,voices.length+(pack.chirp?.length||0),'Duplicate recording on '+id);
+    for (const [voice,model] of [['cast-ke',pack],['cast-tz',pack.tz]]) {
       playing=null;
       await router.play(text,{voice},true,null,assert.fail,assert.fail);
       assert.ok(playing===(model.audio[id]||model.folder+'/'+id+'.mp3'),'Incorrect pairing for '+id);
@@ -79,7 +102,7 @@ async function check() {
   }
   for (const c of narrator.cards) {
     for (const [text,file] of [[c.sw,c.file],[c.ex,c.page+'.mp3']]) {
-      for (const voice of ['lauwo','auto',...voices,...(pack.chirp || [])]) {
+      for (const voice of ['lauwo','auto','cast-ke','cast-tz',...voices,...(pack.chirp || [])]) {
         playing=null;
         await router.play(text,{voice},true,null,assert.fail,assert.fail);
         assert.ok(playing && playing===books[file],'Wrong story recording for '+text);
@@ -88,6 +111,6 @@ async function check() {
     }
   }
   console.log('Verified',narrator.words.length,'course words and',narrator.cards.length,'story cards with full pages.');
-  console.log(voices.length+(pack.chirp?.length||0),'individual voices and two regional pairs verified for',phrases.length,'phrases.');
+  console.log(voices.length+(pack.chirp?.length||0),'individual voices and',hd?3:2,'pairs verified for',phrases.length,'phrases.');
 }
 check().catch(error=>{ console.error(error); process.exitCode=1; });

@@ -296,47 +296,51 @@ function playerClick(cmd, value, el) {
 function voiceChoices(line, currentLine) {
   const main = window.MIZIZI_PACK;
   const single = main?.alternate ? Object.entries(Voices.names).filter(([key])=>Voices.course(line,key)) : [];
-  const extra = main?.jabali && main.neema;
+  const googleCast = Voices.hasGoogleCast();
+  const extra = !googleCast && main?.jabali && main.neema;
+  const pair = Voices.castName();
   const choice = (value,name,detail,art='')=>`<button class="voice-choice" type="button" data-voice-choice="${value}" aria-pressed="${learner.voice===value}">
       ${art}<span class="choice-mark">${icon('play')}${icon('check')}${icon('voice')}</span>
       <span><strong>${name}</strong><small>${detail}</small></span>
     </button>`;
   const chirp = Voices.googleVoices().filter(id=>Voices.course(line,id));
   const kenya = single.filter(([id])=>id.startsWith('sw-KE-'));
-  const more = single.filter(([id])=>!id.startsWith('sw-KE-'));
+  const more = single.filter(([id])=>id.startsWith('sw-TZ-') || (extra && id.startsWith('sw-voca-')));
   const taxi = Lauwo.cards[0];
   const mismatch = currentLine && !Lauwo.recording(currentLine);
-  const fallback = mismatch && Voices.names[Voices.course(currentLine,'auto')?.speaker];
+  const fallback = mismatch && Voices.nameOf(Voices.course(currentLine,'auto')?.speaker);
   const sample = Lauwo.preview(currentLine);
   const demo = sample===taxi.ex ? 'a sample from Read together' : '“'+esc(sample)+'” on its own';
   return `<section class="audition">
-    <div class="reader-pick">
-      ${choice('lauwo','Lauwo George','Human · Read together',`<img src="${Lauwo.media(taxi.page+'.jpg')}" alt="">`)}
-      <p class="voice-hint">${Lauwo.words.length} course words and ${Lauwo.cards.length} story cards in his own voice.${main?.speakers?' Rafiki &amp; Zuri read the rest.':''}</p>
-      ${fallback?`<p class="voice-limit">${fallback} reads the full line. Tap Lauwo to hear ${demo}.</p>`:''}
-      <button class="link" type="button" data-do="lauwo-link">${icon('listen')} Practise with Lauwo</button>
-    </div>
-    ${main?.speakers?`<div class="category">Kenya · AI voices</div>
+    ${main?.speakers?`<div class="category">Kenya · ${googleCast?'Google HD':'AI voices'}</div>
       <div class="voice-grid">
-        ${kenya.map(([key,name])=>choice(key,name,'Solo')).join('')}
-        ${chirp.map(id=>choice(id,Voices.nameOf(id),'Google HD')).join('')}
-        ${choice('auto','Rafiki & Zuri','By character')}
-      </div>`:''}
+        ${choice('auto',esc(pair),'Default · By character')}
+        ${!googleCast?kenya.map(([key,name])=>choice(key,name,'Solo')).join(''):''}
+        ${chirp.map(id=>choice(id,Voices.nameOf(id),googleCast?'Solo':'Google HD')).join('')}
+      </div>
+      <p class="voice-hint">${googleCast?'Charon and Kore':'Rafiki and Zuri'} take turns in stories. ${googleCast?'Kore':'Zuri'} reads the flashcards. Pick a solo voice to hear it throughout.</p>`:''}
     <div class="listen-sample" hidden><small class="category" role="status" id="audition-label"></small>
       <p lang="sw" id="audition-text"></p></div>
     <p class="audio-error" role="status"></p>
     ${extra || chirp.length?`<button id="compare-voices" type="button" aria-pressed="false" class="link" hidden>${icon('listen')}<span></span></button>`:''}
-    ${main?.tz || more.length?`<details class="voice-credits more-voices"><summary>More AI voices</summary>
+    <div class="reader-pick">
+      ${choice('lauwo','Lauwo George','Human · Read together',`<img src="${Lauwo.media(taxi.page+'.jpg')}" alt="">`)}
+      <p class="voice-hint">${Lauwo.words.length} course words and ${Lauwo.cards.length} story cards in his own voice.${main?.speakers?' '+esc(pair)+' read the rest.':''}</p>
+      ${fallback?`<p class="voice-limit">${fallback} reads the full line. Tap Lauwo to hear ${demo}.</p>`:''}
+      <button class="link" type="button" data-do="lauwo-link">${icon('listen')} Practise with Lauwo</button>
+    </div>
+    ${main?.tz || more.length || googleCast?`<details class="voice-credits more-voices" ${googleCast && (learner.voice==='cast-ke' || [...kenya,...more].some(([id])=>id===learner.voice) || learner.voice==='cast-tz')?'open':''}><summary>More AI voices</summary>
       <div class="voice-grid">
+        ${googleCast?kenya.map(([key,name])=>choice(key,name,'Kenya')).join('')+choice('cast-ke','Rafiki &amp; Zuri','By character'):''}
         ${more.map(([id,name])=>choice(id,name,id.startsWith('sw-TZ-')?'Tanzania':'Experimental')).join('')}
-        ${main.tz?choice('cast-tz','Daudi & Rehema','By character'):''}
+        ${main.tz?choice('cast-tz','Daudi &amp; Rehema','By character'):''}
       </div>
-      <p class="voice-hint">Rafiki and Daudi can sound alike, as can Zuri and Rehema. In a pair, Zuri or Rehema reads the flashcard words.</p>
+      <p class="voice-hint">Rafiki and Daudi can sound alike, as can Zuri and Rehema. Zuri and Rehema read the flashcards in their pairs.</p>
     </details>`:''}
     ${Lauwo.credits()}
     ${extra || chirp.length?`<details class="voice-credits"><summary>AI voice credits</summary>
       <p>Rafiki and Zuri use Microsoft’s Kenyan setting. Daudi and Rehema use its Tanzanian setting. Differences in accent can be subtle.</p>
-      ${chirp.length?'<p>Google HD voices use Google Cloud Chirp 3 HD for Kenyan Kiswahili. Clips load when you tap play.</p>':''}
+      ${chirp.length?'<p>Google HD voices use Google Cloud Chirp 3 HD for Kenyan Kiswahili.</p>':''}
       ${extra?`<p>Jabali and Neema are Mizizi names for two other AI voices. Their pronunciation needs speaker review. We haven’t assigned either a regional accent.</p>
       <p>Generated with <a href="https://huggingface.co/adoamesh/tiny-voca-swahili" target="_blank" rel="noopener noreferrer">tiny-voca Kiswahili by adoamesh</a>, trained on <a href="https://huggingface.co/datasets/google/WaxalNLP" target="_blank" rel="noopener noreferrer">Google WAXAL</a>. These two audio sets are trimmed and encoded for playback under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p>`:''}</details>`:''}</section>`;
 }
@@ -386,7 +390,8 @@ function voiceSettings(currentLine) {
     if (select) select.value = system?.voiceURI || '';
     const expired = active?.startsWith('sw-KE-Chirp3-HD-') && !Voices.googleVoices().includes(active);
     const name = (active==='lauwo' && 'Lauwo George') || Voices.nameOf(active) || system?.name ||
-      (active==='cast-tz' && pack?.tz ? 'Daudi & Rehema' : pack?.speakers?'Rafiki & Zuri':'Automatic');
+      (active==='cast-tz' && pack?.tz ? 'Daudi & Rehema' : active==='cast-ke'?'Rafiki & Zuri' :
+        pack?.speakers?Voices.castName():'Automatic');
     const prefix = saved ? (storeOK?'Saved':'This visit only') : expired?'Unavailable':'In use';
     $('#voice-saved').textContent = prefix+' · '+name+(notes?.checked?' · Notes first':'');
   }

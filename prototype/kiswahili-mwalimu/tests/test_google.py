@@ -93,6 +93,27 @@ class GoogleAudio(TestCase):
             with self.assertRaisesRegex(ValueError, "changed audio"):
                 voice_pack.google_pack(self.root, self.ids, [])
 
+    def test_scene_highlights_must_belong_to_the_recording(self):
+        google.record(self.request, self.a, self.lines, self.root, complete=True)
+        reference = self.root / "reference"
+        reference.mkdir()
+        for key in self.ids:
+            (reference / (key + ".mp3")).write_bytes(b"different speaker")
+        key = self.ids[0]
+        digest = (self.root / (key + ".sha256")).read_text()
+        existing = [(reference, {"timings": {key: [25, 450]}}, "audio", "")]
+        cues = self.root / "cues.json"
+        with mock.patch.object(voice_pack, "phrases", return_value=self.lines):
+            cues.write_text(json.dumps({key: {"digest": digest, "ms": [50, 500]}}))
+            pack = voice_pack.google_pack(self.root, self.ids, existing)
+            self.assertEqual(pack["timings"], {key: [50, 500]})
+            for stale in [{}, {key: {"digest": "old", "ms": [50, 500]}},
+                          {key: {"digest": digest, "ms": [50]}},
+                          {key: {"digest": digest, "ms": [500, 50]}}]:
+                cues.write_text(json.dumps(stale))
+                with self.assertRaisesRegex(ValueError, "scene cues"):
+                    voice_pack.google_pack(self.root, self.ids, existing)
+
     def test_archive_contains_only_current_course_manifest_and_audio(self):
         google.record(self.request, self.a, self.lines, self.root, complete=True)
         (self.root / "settings.json").write_text("{}")
