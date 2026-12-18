@@ -16,7 +16,7 @@ ZURI = "sw-KE-ZuriNeural"
 RAFIKI = "sw-KE-RafikiNeural"
 
 
-def script(include_deck, region="KE"):
+def script(include_deck, region="KE", alternate=False):
     """Use the same ID normalization as the client and keep scenes first."""
     def extract(path, *args):
         subprocess.run(["node", ROOT / "scripts/extract.js", ROOT / "index.html",
@@ -36,6 +36,9 @@ def script(include_deck, region="KE"):
     if not set(speakers).issubset(entries.values()):
         raise ValueError("A scene is missing from the phrase list")
     cast = {RAFIKI: "sw-TZ-DaudiNeural", ZURI: "sw-TZ-RehemaNeural"} if region == "TZ" else {RAFIKI: RAFIKI, ZURI: ZURI}
+    # Each regional pair has one complementary take per line for single-speaker playback.
+    if alternate:
+        cast[ZURI], cast[RAFIKI] = cast[RAFIKI], cast[ZURI]
     return [(key, text, cast[speakers.get(text, ZURI)], text in speakers)
             for key, text in sorted(entries.items(), key=lambda item: item[1] not in speakers)]
 
@@ -104,8 +107,11 @@ if __name__ == "__main__":
     parser.add_argument("--include-deck", action="store_true", help="Also narrate the classic deck")
     parser.add_argument("--build", type=Path, help="Write a self-contained story edition to a new folder")
     parser.add_argument("--region", choices=["KE", "TZ"], default="KE")
+    parser.add_argument("--alternate", action="store_true", help="Generate the second speaker for each line in a separate cache")
     args = parser.parse_args()
-    asyncio.run(generate(args.directory, script(args.include_deck, args.region)))
+    if args.alternate and args.build:
+        parser.error("Package complementary takes with voice_pack.py and the matching main pack.")
+    asyncio.run(generate(args.directory, script(args.include_deck, args.region, args.alternate)))
     if args.build:
         from voice_pack import assemble
         assemble(args.directory, args.build, embed=True)

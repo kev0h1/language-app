@@ -1,4 +1,4 @@
-"""Audit a complete dual-region embedded build against both generated source packs."""
+"""Audit regional and individual playback against the original generated voice packs."""
 import argparse
 from array import array
 from base64 import b64decode
@@ -27,11 +27,14 @@ def decode(raw):
     return len(samples) / 24
 
 
-def check(build, kenya, tanzania):
+def check(build, kenya, tanzania, alternates=None):
     src = (build / 'index.html').read_text(encoding='utf-8')
     pack = json.loads(re.search(r'^window\.MIZIZI_PACK = (.*?); // AUDIO_MANIFEST$', src, re.M)[1])
-    for suffix, contents in re.findall(r'Object.assign\(window\.MIZIZI_PACK(\.tz)?\.audio,(\{.*?\})\);', src):
-        target = pack['tz'] if suffix else pack
+    for suffix, contents in re.findall(r'Object.assign\(window\.MIZIZI_PACK((?:\.tz)?(?:\.alternate)?)\.audio,(\{.*?\})\);', src):
+        target = pack
+        for field in suffix.split('.')[1:]:
+            target = target[field]
+
         rest = json.loads(contents)
         assert set(target['pending']) == set(rest)
         target['audio'].update(rest)
@@ -53,11 +56,19 @@ def check(build, kenya, tanzania):
         subprocess.run(['node', ROOT / 'scripts/extract.js', ROOT / 'index.html',
                         path, '--cards'], check=True)
         core = {p['id'] for p in json.loads(path.read_text())}
-    for region, folder, model, extra in [('KE', kenya, pack, 'audio'),
-                                         ('TZ', tanzania, pack['tz'], 'audio-tz')]:
+    packs = [('KE', kenya, pack, 'audio'), ('TZ', tanzania, pack['tz'], 'audio-tz')]
+    assert bool(alternates) == ('alternate' in pack)
+    if alternates:
+        assert len(src.encode()) < 25 * 1024 * 1024, 'Page too large for static delivery'
+        packs.extend([('KE', alternates[0], pack['alternate'], 'audio-alt'),
+                      ('TZ', alternates[1], pack['tz']['alternate'], 'audio-tz-alt')])
+        subprocess.run(['node', ROOT / 'tests/check_voices.js', build], check=True)
+    for region, folder, model, extra in packs:
         assert set(model['ids']) == set(phrases)
         assert set(model['audio']) == core
-        assert {p.stem for p in (build / extra).glob('*.mp3')} == set(phrases) - core
+        assert model['folder'] == extra
+        standalone = set(phrases) - (set(model['timings']) if alternates else core)
+        assert {p.stem for p in (build / extra).glob('*.mp3')} == standalone
         assert len(model['timings']) == 25
 
         def verify(key):
@@ -66,9 +77,19 @@ def check(build, kenya, tanzania):
             text = phrases[key]
             signature = sha256((speaker + '\n' + text).encode()).hexdigest()
             assert signature == (folder / f'{key}.key').read_text(), key
-            raw = (unpack(model['audio'][key]) if key in core else
-                   (build / extra / f'{key}.mp3').read_bytes())
-            assert (folder / f'{key}.mp3').read_bytes() == raw, key
+            raw = (folder / f'{key}.mp3').read_bytes()
+            if key in standalone:
+                assert (build / extra / f'{key}.mp3').read_bytes() == raw, key
+            if key in core:
+                embedded = unpack(model['audio'][key])
+                if alternates and key in standalone:
+                    assert embedded.startswith(b'OggS')
+                    # Check the actual cached conversion for this MP3, not just a filename.
+                    signature = sha256(b'opus-24-v1\n' + raw).hexdigest()
+                    assert (folder / '.compact' / (signature + '.ogg')).read_bytes() == embedded, key
+                    raw = embedded
+                else:
+                    assert raw == embedded, key
             length = decode(raw)
             if key in model['timings']:
                 times = model['timings'][key]
@@ -77,12 +98,13 @@ def check(build, kenya, tanzania):
 
         with ThreadPoolExecutor(max_workers=4) as pool:
             list(pool.map(verify, model['ids']))
-        print(region, 'verified', len(phrases), 'clips,', len(core), 'embedded', flush=True)
+        print(extra, 'verified', len(phrases), 'clips,', len(core), 'embedded', flush=True)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ('build', 'kenya', 'tanzania'):
         parser.add_argument(arg, type=Path)
+    parser.add_argument("--alternates", type=Path, nargs=2)
     args = parser.parse_args()
-    check(args.build, args.kenya, args.tanzania)
+    check(args.build, args.kenya, args.tanzania, args.alternates)

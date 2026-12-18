@@ -27,6 +27,7 @@ function persist() {
     storeOK = true;
   } catch { storeOK = false; }
 }
+const courseVoice = () => ({voice:learner.voice, useNotes:learner.useNotes !== false});
 const dueNow = () => Learning.due(learner,Date.now());
 const duration = story => story.pages.length + 2;
 const minutes = story => `${icon('clock')} ${duration(story)} min`;
@@ -52,6 +53,10 @@ document.addEventListener('error', e=>{
     img.parentElement.classList.add('art-offline');
   }
 },true);
+function languageButton() {
+  const tz = learner.voice === 'cast-tz' || learner.voice?.startsWith('sw-TZ-');
+  return `${tz?tanzania:kenya}Kiswahili${icon('down')}`;
+}
 function navBar() {
   const here = U.tab === 'together' ? 'explore' : U.tab === 'stats' ? 'progress' : legacy[U.tab] ? 'practice' : U.tab;
   const nav = sections.map(([id,name,ic]) => `<button data-act="go" data-tab="${id}" ${here===id?'aria-current="page"':''}>${icon(ic)}${name}</button>`).join('');
@@ -59,7 +64,7 @@ function navBar() {
     <button data-act="go" data-tab="nyumbani" class="brand">${brand}Mizizi</button>
     <nav class="course-nav" aria-label="Main">${nav}</nav>
     <div class="profile">
-      <button class="language" data-do="voices" aria-label="Kiswahili voice settings">${kenya}Kiswahili${icon('down')}</button>
+      <button class="language" data-do="voices" aria-label="Kiswahili voice settings">${languageButton()}</button>
       <button class="avatar" data-do="profiles" aria-label="Switch learner">${activeId?esc([...learner.name][0]?.toLocaleUpperCase()||"M"):artwork('stage')}</button>
     </div></div>`;
 }

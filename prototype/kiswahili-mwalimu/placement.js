@@ -75,7 +75,7 @@ const Placement = (() => {
           if (button.classList.contains('playing')) return Voices.stop();
           const status = panel.querySelector('.audio-error');
           status.textContent = '';
-          Voices.play(button.dataset.value,learner.voice,button.dataset.do==='slow',button,()=>{
+          Voices.play(button.dataset.value,courseVoice(),button.dataset.do==='slow',button,()=>{
             panel.querySelectorAll('.option').forEach(el=>el.disabled=false);
           },()=>{status.textContent='Try again or skip this listening prompt.';});
         });

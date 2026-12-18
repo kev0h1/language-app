@@ -361,11 +361,33 @@ dialog::backdrop{background:#0825218a;backdrop-filter:blur(4px)}
 .suggestion img{width:28%;height:90px;object-fit:cover;object-position:70% 50%;border-radius:9px}
 .suggestion strong,.card-row .muted{display:block}
 .suggestion strong{font:700 19px/1.3 var(--display);margin:3px 0}
-.audition{border-block:1px solid var(--line);padding:12px 0}
-.audition p[lang]{font-size:18px;margin:10px 0 7px}
-.audition .controls{gap:6px}
-.audition .audio-play{font-size:13px;padding-inline:11px}
-.audition .audio-play .mi{width:16px}
+.voice-current,.voice-choice,.choice-mark,.voice-link{display:flex;align-items:center}
+.voice-current{gap:7px;font-size:15px;color:var(--accent);font-weight:700}
+.voice-current .mi{width:18px}
+.voice-settings>.tool-row,.voice-settings h3{margin:2px 0}
+.voice-settings .tool-row{padding:14px;gap:12px}
+.voice-settings .tool-row strong{font-size:16px}
+.audition{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.listen-sample{background:var(--chip);border-radius:14px;padding:12px 16px}
+.audition .category{display:block;margin:17px 0 7px}
+.audition .listen-sample .category{margin:0;font-size:10px}
+.audition p[lang]{font-size:19px;margin:5px 0 0;overflow-wrap:anywhere}
+.voice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.voice-choice{border-radius:14px;padding:10px 12px;border:1px solid var(--line);gap:10px;text-align:left;line-height:1.25}
+.voice-choice>span:last-child{min-width:0;overflow-wrap:anywhere}
+.voice-choice strong{display:block;font-size:16px}
+.voice-choice small,.voice-hint{color:var(--muted);font-size:13px}
+.voice-hint{margin-top:10px}
+.choice-mark{background:var(--chip);width:30px;height:30px;border-radius:50%;justify-content:center;color:var(--accent);flex:none}
+.choice-mark .mi{width:16px}
+.voice-choice[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--card));box-shadow:inset 0 0 0 1px var(--accent)}
+.voice-choice[aria-pressed=true] .choice-mark{background:var(--accent);color:var(--accent-ink)}
+.choice-mark .mi{display:none}
+.voice-choice[aria-pressed=false] .mi:first-child,.voice-choice[aria-pressed=true]:not(.playing) .mi:nth-child(2),.voice-choice.playing .mi:last-child{display:block}
+.voice-choice.playing .mi:last-child{animation:beat .55s ease-in-out infinite alternate}
+.voice-link{min-height:44px;gap:5px;font-size:14px;text-align:left}
+.voice-link .model-name{margin:0;color:var(--accent)}
+.voice-link .mi{color:var(--accent);width:14px;height:14px}
 .audition .audio-error:empty{display:none}
 .decklist .card-row{align-items:center;gap:4px;padding:12px 0;overflow-wrap:anywhere}
 .decklist .card-row strong,.example p:first-child{font:700 20px/1.4 var(--display)}
@@ -388,6 +410,7 @@ dialog::backdrop{background:#0825218a;backdrop-filter:blur(4px)}
 .flash .big-word{overflow-wrap:anywhere}
 .flash .card-sound{margin:12px 0}
 .flash .card-sound .controls{justify-content:inherit}
+.flash .voice-link{margin-inline:auto}
 
 /* A shared reading space */
 .family-feature,.family-welcome,.book-cover,.spread{display:grid;text-align:left;align-items:center;overflow:hidden;border-radius:20px;background:var(--card);border:1px solid var(--line)}
@@ -453,6 +476,9 @@ dialog::backdrop{background:#0825218a;backdrop-filter:blur(4px)}
   .family-feature strong,.book-cover strong{font-size:20px}
   .book-sound button{padding-inline:10px}
   .book-sound .story-play .mi{display:none}
-  .audition .audio-play{padding-inline:9px;font-size:12px}
-  .audition .audio-play .mi{display:none}
+  .voice-choice{gap:7px;padding:10px 8px}
+  .choice-mark{width:24px;height:24px}
+  .voice-choice strong{font-size:15px}
+  .voice-choice small{font-size:12px}
+  .listen-sample{padding:10px 12px}
 }

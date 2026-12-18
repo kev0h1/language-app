@@ -145,7 +145,7 @@ test('a cancelled import cannot replace the next take',async()=>{
   assert.equal(recorder.take(),null);
 });
 
-test('Tanzanian selection switches the same phrase and keeps Kenya as a fallback',async()=>{
+test('an unavailable Tanzanian recording never switches silently to Kenya',async()=>{
   const {voices,audio,context}=setup();
   const pack=(region,name)=>({ids:['abc'],audio:{abc:region+'-audio'},timings:{abc:[42]},
     speakers:{abc:'sw-'+region+'-'+name+'Neural'}});
@@ -153,10 +153,14 @@ test('Tanzanian selection switches the same phrase and keeps Kenya as a fallback
   assert.match(voices.source('Habari','cast-tz').label,/Rehema · Tanzanian/);
   assert.match(voices.source('Habari','auto').label,/Zuri · Kenyan/);
   assert.equal(voices.source('Habari','ke').device.lang,'sw-KE');
-  await voices.play('Habari','cast-tz',false);
+  let failures=0;
+  await voices.play('Habari','cast-tz',false,null,assert.fail,()=>failures++);
   assert.equal(audio().src,'TZ-audio');
   audio().onerror();
-  assert.equal(audio().src,'KE-audio');
+  assert.equal(failures,1);
+  assert.equal(audio().src,'TZ-audio');
+  delete context.window.MIZIZI_PACK.tz;
+  assert.equal(voices.source('Habari','cast-tz').type,'none');
 });
 test('the family reader never substitutes a synthetic voice or a different page',async()=>{
   const {voices,audio,context}=setup();
@@ -189,4 +193,91 @@ test('a flashcard tapped during download waits for its embedded clip and can be 
   await second;
   assert.equal(audio().src,'embedded');
   assert.equal(audio().playbackRate,.75);
+});
+
+function fourVoices(context) {
+  context.audioId = line=>line;
+  function pair(region, male, female) {
+    function take(a,b) {
+      return {ids:['juma','word'],speakers:{juma:'sw-'+region+'-'+a+'Neural',word:'sw-'+region+'-'+b+'Neural'},
+        audio:{juma:a+'-line',word:b+'-card'},timings:{juma:[a==='Daudi'?40:90]},folder:'audio-'+region+(a===male?'':'-alt')};
+    }
+    return {...take(male,female), alternate:take(female,male)};
+  }
+  context.window.MIZIZI_PACK = {...pair('KE','Rafiki','Zuri'),tz:pair('TZ','Daudi','Rehema')};
+}
+test('all four choices apply their own audio to both an illustrated role and a flashcard',async()=>{
+  const {voices,context,audio}=setup();
+  fourVoices(context);
+  for (const [id,name] of Object.entries(voices.names)) {
+    const preference = {voice:id};
+    await voices.play('juma',preference,false);
+    assert.equal(audio().src,name+'-line');
+    assert.equal(voices.source('juma',preference).timings[0], name==='Daudi'?40:90);
+    await voices.play('word',preference,true);
+    assert.equal(audio().src,name+'-card');
+    assert.equal(audio().playbackRate,.75);
+  }
+  for (const [id,man,woman] of [['auto','Rafiki','Zuri'],['cast-tz','Daudi','Rehema']]) {
+    await voices.play('juma',id,false);
+    assert.equal(audio().src,man+'-line');
+    await voices.play('word',id,false);
+    assert.equal(audio().src,woman+'-card');
+  }
+});
+test('a missing or mislabelled take cannot play as the selected speaker',async()=>{
+  const {voices,context}=setup();
+  fourVoices(context);
+  const requested = 'sw-TZ-DaudiNeural';
+  context.window.MIZIZI_PACK.tz.alternate.speakers.word = 'sw-TZ-RehemaNeural';
+  assert.equal(voices.source('word',requested).type,'none');
+  delete context.window.MIZIZI_PACK.tz.alternate;
+  assert.equal(voices.source('word',requested).type,'none');
+});
+test('a compact clip retries once with the original MP3 for the same speaker',async()=>{
+  const {voices,context,audio}=setup();
+  fourVoices(context);
+  context.window.MIZIZI_PACK.tz.alternate.audio.word='data:audio/ogg;base64,YWJj';
+  let failed=0;
+  await voices.play('word','sw-TZ-DaudiNeural',false,null,assert.fail,()=>failed++);
+  assert.match(audio().src,/^data:audio\/ogg/);
+  audio().onerror();
+  assert.equal(audio().src,'audio-TZ-alt/word.mp3');
+  audio().onerror();
+  assert.equal(failed,1);
+  assert.equal(audio().src,'audio-TZ-alt/word.mp3');
+});
+test('a browser without Opus plays the selected speaker’s MP3 directly at slow speed',async()=>{
+  const {voices,context,audio}=setup();
+  fourVoices(context);
+  context.Audio.prototype.canPlayType=()=>'';
+  context.window.MIZIZI_PACK.tz.alternate.audio.word='data:audio/ogg;base64,YWJj';
+  await voices.play('word','sw-TZ-DaudiNeural',true,null,assert.fail,assert.fail);
+  assert.equal(audio().src,'audio-TZ-alt/word.mp3');
+  assert.equal(audio().playbackRate,.75);
+});
+test('an old playback failure cannot change the new choice',async()=>{
+  const {voices,context,audio}=setup();
+  fourVoices(context);
+  await voices.play('word','sw-TZ-DaudiNeural',false,null,assert.fail,assert.fail);
+  const stale=audio().onerror;
+  await voices.play('word','sw-KE-ZuriNeural',false);
+  stale();
+  assert.equal(audio().src,'Zuri-card');
+});
+test('saved adult notes can be bypassed for a single learner without deleting them',async()=>{
+  const {voices,context}=setup();
+  fourVoices(context);
+  const request = result=>{
+    const req={result};
+    queueMicrotask(()=>req.onsuccess());
+    return req;
+  };
+  context.indexedDB={open:()=>request({transaction:()=>({objectStore:()=>({getAllKeys:()=>request(['word'])})})})};
+  await voices.init();
+  const voice='sw-TZ-DaudiNeural';
+  assert.equal(voices.source('word',{voice}).type,'family');
+  assert.equal(voices.source('word',{voice,useNotes:false}).speaker,voice);
+  assert.equal(voices.has('word'),true);
+  assert.equal(voices.source('word',{voice,useNotes:true}).type,'family');
 });

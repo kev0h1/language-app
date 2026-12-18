@@ -38,32 +38,44 @@ const Voices = (() => {
   }
   // All candidates must describe the same text. No other-story audio is eligible.
   const names = {
-    'sw-KE-ZuriNeural':'Zuri', 'sw-KE-RafikiNeural':'Rafiki',
-    'sw-TZ-RehemaNeural':'Rehema', 'sw-TZ-DaudiNeural':'Daudi'
+    'sw-KE-RafikiNeural':'Rafiki', 'sw-TZ-DaudiNeural':'Daudi',
+    'sw-KE-ZuriNeural':'Zuri', 'sw-TZ-RehemaNeural':'Rehema'
   };
   function course(text, variant) {
     const main = window.MIZIZI_PACK;
-    const pack = variant === 'cast-tz' ? main?.tz : main;
+    const pinned = Object.hasOwn(names, variant);
+    const tz = variant === 'cast-tz' || (pinned && variant.startsWith('sw-TZ-'));
+    const region = tz ? main?.tz : main;
     const id = audioId(text);
+    // A role can change between lines. Always find the requested speaker by ID.
+    const pack = pinned && region?.speakers?.[id] !== variant ? region?.alternate : region;
     if (!pack?.ids.includes(id)) return;
     const speaker = pack.speakers?.[id];
+    if (pinned && speaker !== variant) return;
     const country = speaker?.startsWith('sw-TZ-') ? 'Tanzanian' : 'Kenyan';
     const label = names[speaker] ? names[speaker]+' · '+country+' Kiswahili · AI' : pack.voice;
-    return {type:'pack', id, label, pack, url:pack.audio?.[id] || (variant === 'cast-tz' ? 'audio-tz/' : 'audio/')+id+'.mp3',
-      timings:pack.timings?.[id]};
+    const folder = pack.folder || (tz ? 'audio-tz' : 'audio');
+    return {type:'pack', id, label, speaker, pack, url:folder+'/'+id+'.mp3', timings:pack.timings?.[id]};
   }
+  const note = () => ({type:'family', label:'Saved voice note'});
   function sources(text, preference) {
+    const {voice, useNotes=true} = typeof preference === 'object' && preference
+      ? preference : {voice:preference};
     const result = [];
-    if (family.has(text)) result.push({type:'family', label:'Saved voice note'});
+    if (family.has(text) && useNotes) result.push(note());
     const voices = available();
-    const chosen = voices.find(v => v.voiceURI === preference);
+    const chosen = voices.find(v => v.voiceURI === voice);
     const device = chosen || voices[0];
-    const system = device && {type:'speech', device, label:device.name+' · '+device.lang};
-    if (chosen) result.push(system);
-    if (preference === 'cast-tz') result.push(course(text, preference));
-    result.push(course(text, 'auto'));
-    if (!chosen) result.push(system);
-    return result.filter(Boolean);
+    const model = course(text,voice);
+    const explicit = Object.hasOwn(names,voice) || voice === 'cast-tz';
+    if (chosen && !explicit) {
+      result.push({type:'speech', device, label:device.name+' · '+device.lang});
+    } else if (model) {
+      result.push(model);
+    } else if (!explicit && device) {
+      result.push({type:'speech', device, label:device.name+' · '+device.lang});
+    }
+    return result;
   }
   function source(text, preference) {
     return sources(text, preference)[0] || {type:'none', label:'No recording for this line yet.'};
@@ -91,9 +103,12 @@ const Voices = (() => {
     release();
     document.querySelectorAll('.playing').forEach(el => {
       const label = el.closest?.('.sound')?.querySelector('.model-name');
-      if (label?.textContent === 'Loading voice…') label.textContent = '';
+      if (label?.dataset.loading) {
+        label.textContent = label.dataset.loading;
+        delete label.dataset.loading;
+      }
       el.classList.remove('playing');
-      el.setAttribute('aria-pressed','false');
+      if (!el.hasAttribute('data-voice-choice')) el.setAttribute('aria-pressed','false');
       if (el.hasAttribute('data-last-scene')) el.hidden = true;
     });
   }
@@ -133,13 +148,17 @@ const Voices = (() => {
       const model = queue.shift();
       if (!model) return finish(false);
       let failed = false;
+      let compact = false;
       function retry() {
         if (ticket !== generation || failed) return;
         failed = true;
+        // A browser that can't decode Opus gets the same speaker's original MP3.
+        if (compact) queue.unshift({...model, original:true});
         release();
         next();
       }
-      const label = button?.closest('.sound')?.querySelector('.model-name');
+      const label = button?.closest('.sound')?.querySelector('.model-name')
+        || button?.closest('.script')?.querySelector('.model-name');
       if (label) label.textContent = model.label;
       try {
         if (model.type === 'speech') {
@@ -158,21 +177,30 @@ const Voices = (() => {
           if (ticket !== generation) return;
           if (!blob) return retry();
           url = playbackURL = URL.createObjectURL(blob);
-        } else if (model.pack?.pending?.includes(model.id)) {
-          // A tap during the initial download should never request a nonexistent MP3.
-          if (label) label.textContent = 'Loading voice…';
-          if (document.readyState === 'loading') {
-            await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
-          }
-          if (ticket !== generation) return;
-          if (label) label.textContent = model.label;
-          url = model.pack.audio[model.id];
-          if (!url) return retry();
         } else {
-          url = model.pack?.audio?.[model.id] || model.url;
+          if (!model.original && model.pack?.pending?.includes(model.id)) {
+            if (label) {
+              label.dataset.loading = model.label;
+              label.textContent = 'Loading voice…';
+            }
+            if (document.readyState === 'loading') {
+              await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
+            }
+            if (ticket !== generation) return;
+            if (label) {
+              delete label.dataset.loading;
+              label.textContent = model.label;
+            }
+            if (!model.pack.audio[model.id]) return retry();
+          }
+          url = model.original ? model.url : model.pack?.audio?.[model.id] || model.url;
         }
         // Reuse the element for subsequent scenes under the same play gesture.
         if (!player) player = new Audio();
+        if (url.startsWith('data:audio/ogg;')) {
+          if (player.canPlayType?.('audio/ogg; codecs="opus"') === '') url = model.url;
+          else compact = true;
+        }
         player.src = url;
         player.playbackRate = slow ? 0.75 : 1;
         player.preservesPitch = true;
@@ -190,6 +218,6 @@ const Voices = (() => {
     Recorder.clear();
     stop();
   }
-  return {init, available, source, course, play, stop, clear, save,
+  return {init, available, source, course, note, names, play, stop, clear, save,
     has:text => family.has(text), stored:() => [...family.keys()]};
 })();

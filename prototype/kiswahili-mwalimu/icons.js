@@ -28,6 +28,9 @@ const brand = `<svg class="logo-mark" viewBox="0 0 48 48" aria-hidden="true">
 const kenya = `<svg class="flag" viewBox="0 0 48 32" aria-hidden="true">
   <path d="M0 0h48v32H0z" fill="white"/><path d="M0 0h48v9H0z" fill="#171714"/><path d="M0 11h48v10H0z" fill="#b71c20"/><path d="M0 23h48v9H0z" fill="#106032"/>
   <path stroke="#fff" stroke-width="1.4" d="M18 27 30 5M18 5l12 22"/><path fill="#191611" d="M24 4q-10 12 0 24 10-12 0-24"/><path fill="#b71c20" stroke="#fff" stroke-width=".7" d="M24 5q-6 11 0 22 6-11 0-22"/><path stroke="#fff" d="M24 6v20"/></svg>`;
+const tanzania = `<svg class="flag" viewBox="0 0 48 32" aria-hidden="true">
+  <path fill="#1eb53a" d="M0 0H48L0 32Z"/><path fill="#00a3dd" d="M0 32 48 0V32Z"/>
+  <path stroke="#fcd116" stroke-width="12" d="M-3 34 51-2"/><path stroke="#111" stroke-width="8" d="M-3 34 51-2"/></svg>`;
 const illustrations = {
   listen:`<path d="M12 39V28a20 20 0 0 1 40 0v11" stroke-width="5"/>
     <path d="M8 34c0-6 6-9 11-9h3q2 0 2 4v19q0 4-4 4C10 52 8 46 8 40Zm48 0c0-6-6-9-11-9h-3q-2 0-2 4v19q0 4 4 4c10 0 12-6 12-12Z" fill="currentColor"/>

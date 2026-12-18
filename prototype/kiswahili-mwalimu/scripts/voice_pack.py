@@ -1,6 +1,8 @@
 """Build a portable copy with only the audio actually present in this pack."""
 import argparse
 from base64 import b64encode
+from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -34,6 +36,26 @@ def check_voice(directory, voice):
 
 def data_url(path, mime):
     return f"data:{mime};base64," + b64encode(path.read_bytes()).decode("ascii")
+
+
+def compact_clip(path):
+    """Keep the four decks inline at phone-friendly size. Retain the original MP3 as a fallback."""
+    source = path.read_bytes()
+    signature = sha256(b"opus-24-v1\n" + source).hexdigest()
+    cache = path.parent / ".compact" / (signature + ".ogg")
+    if not cache.exists():
+        cache.parent.mkdir(exist_ok=True)
+        encoded = subprocess.run([
+            "ffmpeg", "-nostdin", "-threads", "1", "-v", "error", "-i", "pipe:0",
+            "-map_metadata", "-1", "-c:a", "libopus", "-b:a", "24k", "-vbr", "constrained",
+            "-application", "voip", "-f", "opus", "pipe:1"
+        ], input=source, stdout=subprocess.PIPE, check=True).stdout
+        if not encoded.startswith(b"OggS") or len(encoded) < 500:
+            raise ValueError(f"Unable to compress {path}")
+        tmp = cache.with_suffix(".part")
+        tmp.write_bytes(encoded)
+        tmp.replace(cache)
+    return data_url(cache, "audio/ogg")
 
 
 def js_data(value):
@@ -70,7 +92,7 @@ def embed_assets(html):
     return re.sub(r'<script src="([\w.-]+\.js)"></script>', inline, html)
 
 
-def load_pack(directory, embed):
+def load_pack(directory, embed, compact=False):
     manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
     ids = list(dict.fromkeys(manifest["ids"]))
     if not ids or any(not re.fullmatch("[0-9a-f]{8}", key) for key in ids):
@@ -90,41 +112,62 @@ def load_pack(directory, embed):
         missing = embedded.difference(ids)
         if missing:
             raise ValueError(f"Missing {len(missing)} course clips, including {min(missing)}")
-        package["audio"] = {k: data_url(directory / f"{k}.mp3", "audio/mpeg") for k in sorted(embedded)}
+        def encode(k):
+            path = directory / f"{k}.mp3"
+            if compact and k not in package.get("timings", {}):
+                return k, compact_clip(path)
+            return k, data_url(path, "audio/mpeg")
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            package["audio"] = dict(pool.map(encode, sorted(embedded)))
     return package
 
 
 def defer_deck(html, packs):
     """Let the app render with the illustrated scenes before the larger deck arrives."""
     chunks = []
-    for _, model, dest in packs:
+    for _, model, _, suffix in packs:
         if not model.get("timings"):
             continue
         audio = model["audio"]
         rest = {k: audio.pop(k) for k in sorted(audio) if k not in model["timings"]}
         if rest:
             model["pending"] = list(rest)
-            target = "window.MIZIZI_PACK" + (".tz" if dest == "audio-tz" else "")
+            target = "window.MIZIZI_PACK" + suffix
             chunks.append(f"<script>Object.assign({target}.audio,{js_data(rest)});"
                           f"delete {target}.pending;</script>")
     return html.replace("</body>", "\n".join(chunks) + "\n</body>")
 
 
-def assemble(directory, output, embed=False, tz=None):
+def assemble(directory, output, embed=False, tz=None, alternates=None):
     if output.exists():
         raise FileExistsError(f"Choose a new output directory instead of {output}.")
+    if alternates and not tz:
+        raise ValueError("Supply both regional packs before adding single-speaker takes.")
     html = (ROOT / "index.html").read_text(encoding="utf-8")
-    package = load_pack(directory, embed)
-    packs = [(directory, package, "audio")]
+    package = load_pack(directory, embed, bool(alternates))
+    packs = [(directory, package, "audio", "")]
     if tz:
-        other = load_pack(tz, embed)
-        if set(other["ids"]) != set(package["ids"]):
-            raise ValueError("The two regional packs must cover the same text.")
-        for region, pack in [("KE", package), ("TZ", other)]:
-            if not all(pack.get("speakers", {}).get(k, "").startswith(f"sw-{region}-") for k in pack["ids"]):
-                raise ValueError(f"Expected sw-{region} voices.")
-        package["tz"] = other
-        packs.append((tz, other, "audio-tz"))
+        package["tz"] = load_pack(tz, embed, bool(alternates))
+        packs.append((tz, package["tz"], "audio-tz", ".tz"))
+        for region, (folder, model, dest, suffix) in enumerate(list(packs)):
+            locale = ["KE", "TZ"][region]
+            if set(model["ids"]) != set(package["ids"]):
+                raise ValueError("The two regional packs must cover the same text.")
+            if not all(model.get("speakers", {}).get(k, "").startswith(f"sw-{locale}-") for k in model["ids"]):
+                raise ValueError(f"Expected sw-{locale} voices.")
+            if alternates:
+                extra = load_pack(alternates[region], embed, True)
+                expected = ({"sw-KE-RafikiNeural", "sw-KE-ZuriNeural"} if locale == "KE"
+                            else {"sw-TZ-DaudiNeural", "sw-TZ-RehemaNeural"})
+                if (set(extra["ids"]) != set(model["ids"]) or
+                        set(extra["timings"]) != set(model["timings"]) or
+                        any({model["speakers"][k], extra["speakers"][k]} != expected for k in model["ids"])):
+                    raise ValueError(f"Complementary sw-{locale} recordings are missing or mismatched.")
+                model["alternate"] = extra
+                packs.append((alternates[region], extra, dest+"-alt", suffix+".alternate"))
+    for _, model, dest, _ in packs:
+        model["folder"] = dest
     if embed:
         html = defer_deck(embed_assets(html), packs)
     html, count = re.subn(r"^window\.MIZIZI_PACK = .*?; // AUDIO_MANIFEST$",
@@ -133,8 +176,11 @@ def assemble(directory, output, embed=False, tz=None):
     if count != 1:
         raise ValueError("Missing audio manifest slot in index.html.")
     output.mkdir(parents=True)
-    for folder, pack, dest in packs:
-        extra = set(pack["ids"]) - set(pack.get("audio", {})) - set(pack.get("pending", []))
+    for folder, pack, dest, _ in packs:
+        # Only scenes keep their original MP3 inline in the four-speaker edition.
+        extra = set(pack["ids"]) - set(pack.get("audio", {}))
+        if not alternates:
+            extra -= set(pack.get("pending", []))
         if extra:
             (output / dest).mkdir()
             for key in extra:
@@ -155,5 +201,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--embed", action="store_true", help="Bundle story media in index.html")
     parser.add_argument("--tz", type=Path, help="A second pack narrated in Tanzanian Kiswahili")
+    parser.add_argument("--alternates", type=Path, nargs=2, metavar=("KENYA", "TANZANIA"),
+                        help="Complementary takes for individual speaker selection. Embedding uses ffmpeg.")
     args = parser.parse_args()
-    assemble(args.directory, args.output, args.embed, args.tz)
+    assemble(args.directory, args.output, args.embed, args.tz, args.alternates)

@@ -10,13 +10,13 @@ These are captures of the working prototype. Tap a screen for full size. The mob
 
 | Today | Story lesson | Flashcards |
 | --- | --- | --- |
-| [![Today with a Nairobi matatu at sunset](screens/today.jpg)](screens/today.jpg) | [![Juma asks the fare to town](screens/lesson.jpg)](screens/lesson.jpg) | [![Maembe and its sentence with separate audio controls](screens/flashcards.jpg)](screens/flashcards.jpg) |
+| [![Today with a Nairobi matatu at sunset](screens/today.jpg)](screens/today.jpg) | [![Juma asks the fare to town](screens/lesson.jpg)](screens/lesson.jpg) | [![Kiliahirishwa and its sentence with separate audio controls](screens/flashcards.jpg)](screens/flashcards.jpg) |
 | Open with one useful activity. | Centre the line a learner can use today. | Hear the word, then hear it in context. |
 
 | Starting point | Voice comparison | Family reading |
 | --- | --- | --- |
-| [![Optional reading prompt](screens/check.jpg)](screens/check.jpg) | [![Kenyan and Tanzanian voices on identical lines](screens/voices.jpg)](screens/voices.jpg) | [![A child reads while a baby sleeps](screens/reading.jpg)](screens/reading.jpg) |
-| A single decision and a visible skip. | Compare identical scripts with regional labels. | Leave space to pause, whisper or talk. |
+| [![Optional reading prompt](screens/check.jpg)](screens/check.jpg) | [![Daudi selected for lessons and cards beside three other voices and two regional pairs](screens/voices.jpg)](screens/voices.jpg) | [![A child reads while a baby sleeps](screens/reading.jpg)](screens/reading.jpg) |
+| A single decision and a visible skip. | One tap plays the line and saves the voice. | Leave space to pause, whisper or talk. |
 
 ### Read together on a wide screen
 
@@ -31,6 +31,7 @@ The page and book covers above include artwork from African Storybook via Storyb
 | **Today** · `#nyumbani` | Greeting and My plan. One illustrated hero holds a place, title, practical goal, time and one yellow action. Give a saved session priority. Offer the level check below the hero when no plan or session exists. Four skill tiles lead to practice. A shorter family banner and story shelf follow. |
 | **My plan** | Keep the learner in context with a native dialog. Starting support, automatic adaptation, preferred skill, interests and motion are editable. The optional six-prompt check recommends support and previews a story. Skips carry no score. Show the learner the effect before saving. |
 | **Lesson** · open a story | Replace navigation with exit, title, segmented progress and position. The picture establishes place. Name the speaker, set the Kiswahili line in large serif type, add translation and one audio group. Underlined words open a meaning and a path to flashcards. Follow the scene with a sourced cultural note, four skills and a practical question to try at home. |
+| **Kiswahili voices** | Open from the header or the speaker beneath a scene or card. Let learners compare the same line. Put four individual speakers above the two regional pairs. A tap plays the clip and saves that choice for this learner. Show who is playing, then leave the saved name, check mark and outline visible. Stop playback on close. |
 | **Practice** · `#practice` | Give equal visual weight to listening, speaking, reading and writing. Show reviews if due. Study tools use title, one useful line and a chevron. Keep the model distinct from the learner’s recording. |
 | **Cards** · `#kumbuka` | Reveal word and sentence as separate audio targets. Give each its own normal speed, slow speed, voice note and source. In recall, explicitly label hearing the answer as help and schedule another attempt. |
 | **Explore** · `#explore` | Let people choose any story. Topic filters and saved items stay above a grid. Keep the save button separate from opening the story. |
@@ -78,7 +79,7 @@ Mizizi’s original pictures use **screen-printed gouache**. Keep rich petrol an
 ## Motion, sound and language
 
 - A scene enters over 580 ms and the text over 320 ms. A distant bird can drift or a voice icon can pulse during playback. Stop motion on exit. Honour system reduced motion and the learner’s setting. A static frame must communicate the same action.
-- Use Kiswahili first in the passage. Keep English support optional beyond Guided. Mark Kiswahili with `lang="sw"`. A source label should name the speaker and region where known. Label AI. Use word highlights only with the selected recording’s exact cues.
+- Use Kiswahili first in the passage. Keep English support optional beyond Guided. Mark Kiswahili with `lang="sw"`. A source label should name the speaker and region where known. Label AI. Keep the visible name, audio and highlights tied to the same take, including at slow speed. If the compact audio fails, retry the same speaker’s original MP3. Explain when a saved note takes priority. Family books keep their credited human reader.
 - Provide visible focus, text alongside colour feedback, named icon buttons and an accessible stop action. When the microphone is blocked, keep the upload and phone-recorder routes. When audio fails, keep the text and retry. Never award listening credit for reading a transcript.
 - Prefer a small, kind invitation such as “Who could we read to?” or “Ask to get off at the market.” Give a reason to return to a phrase. Avoid rankings, guilt and unsupported claims about fluency.
 

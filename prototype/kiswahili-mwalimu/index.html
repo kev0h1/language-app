@@ -469,7 +469,7 @@ function syncLabel(){return `<i></i>${syncState==="ok"?"Maendeleo yamehifadhiwa 
 /* ================= AUDIO & MIC ================= */
 function say(text, slow){
   const clean=speakNorm(text);
-  Voices.play(clean,learner.voice,slow,null,null,()=>audioFallback(clean));
+  Voices.play(clean,courseVoice(),slow,null,null,()=>audioFallback(clean));
 }
 function audioFallback(text){
   $("#overlay").innerHTML=`<div class="sheet-bg" data-act="closeSheet"><div class="sheet" role="dialog" aria-label="Sikiliza" data-stop="1">
@@ -595,7 +595,7 @@ function overrideRight(){
   S.daily.reviews--; grade(p.id,true); R.fb={res:"ok",given:R.fb&&R.fb.given,overridden:true};
 }
 function cardAudio(text, label="Listen", compact=false) {
-  const source = Voices.source(text,learner.voice);
+  const source = Voices.source(text,courseVoice());
   const t = esc(text);
   return `<div class="sound card-sound ${compact?'compact':''} ${source.type==='none'?'missing':''}" lang="en">
     <div class="controls">
@@ -603,7 +603,7 @@ function cardAudio(text, label="Listen", compact=false) {
       <button class="slow" data-do="slow" data-value="${t}" aria-label="Listen slowly · ${t}" aria-pressed="false">0.75×</button>
       <button class="round add-voice" data-do="model" data-value="${t}" aria-label="Voice note · ${t}">${icon('speak')}<span>Add voice note</span></button>
     </div>
-    <small class="model-name">${esc(source.label)}</small>
+    ${voiceLabel(text,source)}
     <p class="audio-error" role="status"></p>
   </div>`;
 }
@@ -674,7 +674,7 @@ function viewRecall(){
   return head+`<div class="flash"><span class="chip ${isGap?"acc":""}">${isGap?"Jaza pengo":"Sema au andika kwa Kiswahili"}</span>
     ${isGap?`<p class="prompt-en" style="font-size:1.25rem">${esc(c.prompt)}</p><p class="small muted" style="margin-top:-8px;margin-bottom:12px">${esc(c.en)}</p>`:`<p class="prompt-en">${esc(c.en)}</p>`}
     <div class="answer">${ta("ans",isGap?"Andika neno linalokosekana…":"Jibu lako…",1)}${micBtn("ans")}</div>
-    ${fb?"":`<div class="row" style="margin-top:12px;display:grid;grid-template-columns:2fr 1fr;gap:10px"><button class="btn primary" data-act="rCheck">Angalia</button><button class="btn ghost" data-act="rDunno">Sikumbuki</button></div><button class="link hear-answer" lang="en" data-act="rHear" ${Voices.source(c.sw,learner.voice).type==='none'?'hidden':''}>${icon("voice")} Hear answer and review again</button>`}
+    ${fb?"":`<div class="row" style="margin-top:12px;display:grid;grid-template-columns:2fr 1fr;gap:10px"><button class="btn primary" data-act="rCheck">Angalia</button><button class="btn ghost" data-act="rDunno">Sikumbuki</button></div><button class="link hear-answer" lang="en" data-act="rHear" ${Voices.source(c.sw,courseVoice()).type==='none'?'hidden':''}>${icon("voice")} Hear answer and review again</button>`}
     ${fbHTML}
   </div>`;
 }
@@ -996,7 +996,7 @@ $("#panel").addEventListener("close",()=>{
 go(location.hash.slice(1),false);
 function updateVoiceLabels(){
   document.querySelectorAll('.sound').forEach(box=>{
-    const model=Voices.source(box.querySelector('.audio-play').dataset.value,learner.voice);
+    const model=Voices.source(box.querySelector('.audio-play').dataset.value,courseVoice());
     box.querySelector('.model-name').textContent=model.label;
     box.classList.toggle('missing',model.type==='none');
   });

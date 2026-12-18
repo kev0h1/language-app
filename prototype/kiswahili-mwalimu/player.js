@@ -22,14 +22,19 @@ function fullText(text, words) {
     return Object.hasOwn(words,word) ? `<button data-word class="term" data-do="term" data-value="${esc(word)}">${esc(part)}</button>` : `<span data-word>${esc(part)}</span>`;
   }).join('');
 }
+function voiceLabel(text,model,changeable=true) {
+  const name = `<small class="model-name">${esc(model.label)}</small>`;
+  if (!changeable || !window.MIZIZI_PACK?.speakers || !Voices.course(text,'auto')) return name;
+  return `<button class="voice-link" type="button" data-do="line-voices" data-value="${esc(text)}">${name} ${icon('down')}</button>`;
+}
 function speechTools(text, listening=false) {
   const t = esc(text);
-  const source = Voices.source(text,learner.voice);
+  const source = Voices.source(text,courseVoice());
   return `<div class="sound ${source.type==='none'?'missing':''}"><div class="controls">
     <button class="audio-play" data-do="play" data-value="${t}" aria-pressed="false">${icon('voice')} <span>${listening?'Play line':'Listen'}</span><span>Stop</span></button>
     <button class="slow" data-do="slow" data-value="${t}" aria-label="Listen slowly" aria-pressed="false">0.75×</button>
     ${listening?'':`<button class="note-button" data-do="model" data-value="${t}">${icon('speak')} Voice note</button>`}
-    </div><small class="model-name">${esc(source.label)}</small>
+    </div>${voiceLabel(text,source,!listening && !$("#panel").open)}
     <p class="audio-error" role="status"></p></div>`;
 }
 function storyControl(page, total) {
@@ -42,7 +47,7 @@ function playStory(button) {
   const story = byId(session.id);
   const text = story.pages[session.page][1];
   button.hidden = false;
-  Voices.play(text,learner.voice,false,button,()=>{
+  Voices.play(text,courseVoice(),false,button,()=>{
     if (session.page === story.pages.length-1) return;
     session.page++;
     refreshStep();
@@ -285,31 +290,42 @@ function playerClick(cmd, value, el) {
   }
 }
 
-function voiceComparison() {
-  const ke = ['auto','Kenya','Rafiki','Zuri'];
-  const tz = ['cast-tz','Tanzania','Daudi','Rehema'];
-  const casts = window.MIZIZI_PACK?.tz ? [ke,tz] : [ke];
-  const samples = STORIES[0].pages.slice(1,3);
-  if (!window.MIZIZI_PACK?.speakers) return '';
-  return `<div class="audition">
-    <span class="category">Compare the same lines</span>
-    ${samples.map(([,text],i)=>`<p lang="sw">${esc(text)}</p>
-      <div class="controls">${casts.map(([id,region,...names])=>`<button class="audio-play" data-do="sample" data-value="${id}" data-line="${i+1}" aria-pressed="false">${icon('voice')}<span>${names[i]} · ${region}</span><span>Stop</span></button>`).join('')}</div>`).join('')}
-    <p class="audio-error" role="status"></p>
-  </div>`;
+function voiceChoices() {
+  const main = window.MIZIZI_PACK;
+  if (!main?.speakers) return '';
+  const single = Object.entries(Voices.names).filter(([key])=>
+    key.startsWith('sw-KE-') ? main.alternate : main.tz?.alternate);
+  const pairs = [['auto','Kenya','Rafiki & Zuri']];
+  if (main.tz) pairs.push(['cast-tz','Tanzania','Daudi & Rehema']);
+  const choice = (value,name,detail)=>`<button class="voice-choice" type="button" data-voice-choice="${value}" aria-pressed="${learner.voice===value}">
+      <span class="choice-mark">${icon('play')}${icon('check')}${icon('voice')}</span>
+      <span><strong>${name}</strong><small>${detail}</small></span>
+    </button>`;
+  return `<section class="audition">
+    <div class="listen-sample"><small class="category" id="audition-label">Compare the same line</small>
+      <p lang="sw" id="audition-text"></p></div>
+    ${single.length?`<div class="category">One voice · lessons and cards</div><div class="voice-grid">
+      ${single.map(([key,name])=>choice(key,name,key.startsWith('sw-KE-')?'Kenya':'Tanzania')).join('')}</div>`:''}
+    <div class="category">Two voices · by character</div>
+    <div class="voice-grid">${pairs.map(([id,region,names])=>choice(id,region,names)).join('')}</div>
+    <p class="voice-hint">In a pair, Zuri or Rehema reads the flashcard words.</p>
+    <p class="audio-error" role="status"></p></section>`;
 }
-function voiceSettings() {
+function voiceSettings(currentLine) {
   const available = Voices.available();
-  modal('Kiswahili voices',`<div class="stack">
-    <p>Choose the voices for your lessons and flashcards. Saved notes take priority for their exact lines.</p>
-    ${voiceComparison()}
-    <label>My course voices<select id="voice-select">${selectOptions([
-      ['auto', window.MIZIZI_PACK?.speakers?'Kenya · Rafiki & Zuri · AI':'Automatic'],
-      ...(window.MIZIZI_PACK?.tz?[['cast-tz','Tanzania · Daudi & Rehema · AI']]:[]),
-      ...available.map(v=>[v.voiceURI,v.name+' · '+v.lang+' · device'])
-    ],learner.voice)}</select></label>
-    <small id="voice-saved" role="status" class="muted">${available.length?'Device voices may need an internet connection.':''}</small>
-    ${rowButton('data-do="family-link"','book','Hear a human storyteller','Lauwo George reads two picture books in Kiswahili.')}
+  const pack = window.MIZIZI_PACK;
+  const samples = currentLine && Voices.course(currentLine,'auto') ? [currentLine] :
+    STORIES[0].pages.slice(1,3).map(page=>page[1]);
+  const options = voiceChoices();
+  modal('Kiswahili voices',`<div class="stack voice-settings">
+    ${options?'<p>Tap to hear and use a voice. These voices are AI-generated.</p>':'<p>Choose the voice for your lessons and flashcards.</p>'}
+    <div class="voice-current" role="status">${icon('check')}<span id="voice-saved"></span></div>
+    ${options}
+    ${available.length?`<label>Device voice<select id="voice-select">${selectOptions([
+      ['',options?'Use course voices':'Automatic'],...available.map(v=>[v.voiceURI,v.name+' · '+v.lang])
+    ],learner.voice)}</select><small class="muted">Device voices may need an internet connection.</small></label>`:''}
+    ${Voices.stored().length?`<label class="check"><input type="checkbox" id="prefer-notes" ${learner.useNotes!==false?'checked':''}> Play my saved voice notes first on matching lines</label>`:''}
+    ${rowButton('data-do="family-link"','book','Hear a human storyteller','Family books always use Lauwo George’s recordings.')}
     <h3>Voice notes</h3>
     <p class="muted small">Choose a line to record or import a familiar voice.</p>
     <select aria-label="Story to record" id="voice-story">${selectOptions(STORIES.map(s=>[s.id,s.title]),learner.session?.id || 'matatu')}</select>
@@ -317,13 +333,71 @@ function voiceSettings() {
     ${Voices.stored().length?`<details><summary>Saved recordings (${Voices.stored().length})</summary>${Voices.stored().map(text=>lineButton(text)).join('')}</details>`:''}
     </div>`);
   const select = $('#voice-select');
-  select.onchange = () => {
+  const buttons = [...document.querySelectorAll('[data-voice-choice]')];
+  const text = $('#audition-text'), label = $('#audition-label');
+  const notes = $('#prefer-notes');
+  function resetSample() {
+    if (!text) return;
+    text.textContent = samples[0];
+    label.textContent = currentLine ? 'Your line' : 'Compare the same line';
+  }
+  function showChoice(saved=false) {
+    const active = learner.voice;
+    for (const button of buttons) button.setAttribute('aria-pressed',String(button.dataset.voiceChoice===active));
+    const system = available.find(v=>v.voiceURI===active);
+    if (select) select.value = system?.voiceURI || '';
+    const name = Voices.names[active] || system?.name ||
+      (active==='cast-tz' && pack?.tz ? 'Daudi & Rehema' : options?'Rafiki & Zuri':'Automatic');
+    const prefix = saved ? (storeOK?'Saved':'This visit only') : 'In use';
+    $('#voice-saved').textContent = prefix+' · '+name+(notes?.checked?' · Notes first':'');
+  }
+  function choose(voice) {
     Voices.stop();
-    learner.voice = select.value;
+    resetSample();
+    learner.voice = voice;
     persist();
+    showChoice(true);
     updateVoiceLabels();
-    $('#voice-saved').textContent = storeOK ? 'Saved for this learner.' : 'Selected for this visit.';
+    const language = $('#mast .language');
+    if (language) language.innerHTML = languageButton();
+  }
+  if (notes) notes.onchange = () => {
+    learner.useNotes = notes.checked;
+    choose(learner.voice);
   };
+  if (select) select.onchange = ()=>choose(select.value || 'auto');
+  for (const button of buttons) {
+    button.onclick = () => {
+      if (button.classList.contains('playing')) {
+        Voices.stop();
+        resetSample();
+        return;
+      }
+      const choice = button.dataset.voiceChoice;
+      const message = $('.audition .audio-error');
+      message.textContent = '';
+      choose(choice);
+      function playSample(i) {
+        const line = samples[i];
+        const model = Voices.course(line,choice);
+        function failed() {
+          resetSample();
+          message.textContent = 'This voice couldn’t play. Tap it to retry.';
+        }
+        if (!model) return failed();
+        text.textContent = line;
+        label.textContent = 'Playing · '+Voices.names[model.speaker]+' · Tap again to stop';
+        Voices.play(line,choice,false,button,()=>{
+          if (!Voices.names[choice] && samples[i+1]) playSample(i+1);
+          else resetSample();
+        },failed,model);
+      }
+      playSample(0);
+    };
+  }
+  resetSample();
+  showChoice();
+
   const story = $('#voice-story');
   story.onchange = () => {
     const s = byId(story.value);
@@ -356,12 +430,12 @@ function modelDialog(text, back) {
   modal('Voice note',`<div class="stack voice-editor">
     <p lang="sw" class="line-sw compact">${esc(text)}</p>
     <div class="controls">
-      ${Voices.source(text,learner.voice).type==='none'?'':`<button class="link" data-do="play" data-value="${esc(text)}">${icon('voice')} ${Voices.has(text)?'Play saved note':'Hear the line'}</button>`}
+      ${!Voices.has(text)&&Voices.source(text,courseVoice()).type==='none'?'':`<button class="link" data-do="${Voices.has(text)?'play-note':'play'}" data-value="${esc(text)}">${icon('voice')} ${Voices.has(text)?'Play saved note':'Hear the line'}</button>`}
       ${Voices.has(text)?'<button class="link" data-do="delete-model">Remove note</button>':''}
     </div><p class="audio-error" role="status"></p>
     <label class="check"><input type="checkbox" id="consent"> I’m an adult using my own voice or have the adult speaker’s permission to save this recording here.</label>
     ${micBox(text)}
-    <p class="muted small">Saving replaces the narration for this line in this browser. Anyone using it can play or remove your note.</p>
+    <p class="muted small">Anyone using this browser can play or remove the note. Choose whether saved notes play first in voice settings.</p>
     <button class="btn primary" id="store-clip" disabled>${Voices.has(text)?'Replace voice note':'Save voice note'}</button>
     ${back?'<button class="link" data-do="voices">Back to voices</button>':''}</div>`);
   const consent = $('#consent'), saveButton = $('#store-clip'), box = $('#panel .mic-box');
@@ -473,17 +547,7 @@ async function copyApp(button) {
 function voiceClick(cmd, value, el) {
   switch (cmd) {
     case 'family-link': $('#panel').close(); go('together'); break;
-    case 'sample': {
-      if (el.classList.contains('playing')) return Voices.stop();
-      const text = STORIES[0].pages[Number(el.dataset.line)][1];
-      const target = $('.audition .audio-error');
-      target.textContent = '';
-      const sample = Voices.course(text,value);
-      const failed = () => { target.textContent = 'That sample couldn’t play. Try again.'; };
-      if (!sample) return failed();
-      Voices.play(text,value,false,el,null,failed,sample);
-      break;
-    }
+    case 'line-voices': Voices.stop(); voiceSettings(value); break;
     case 'voices': Voices.clear(); voiceSettings(); break;
     case 'model': modelDialog(value,!!$('#voice-story')); break;
     case 'record': takeInput(el.closest('.mic-box')); break;
@@ -494,16 +558,16 @@ function voiceClick(cmd, value, el) {
       break;
     }
     case 'copy-app': copyApp(el); break;
-    case 'play': case 'slow': {
+    case 'play-note': case 'play': case 'slow': {
       if (el.classList.contains('playing')) return Voices.stop();
       document.querySelectorAll('audio').forEach(a=>a.pause());
       const message = el.closest('.sound')?.querySelector('.audio-error') || $('#panel .audio-error');
       if (message) message.textContent='';
-      Voices.play(value,learner.voice,cmd==='slow',el,()=>{
+      Voices.play(value,courseVoice(),cmd==='slow',el,()=>{
         if (!$('#panel').open && $('#transcript')) enableChoices();
       },()=>{
-        if (message) message.textContent='Couldn’t play this line. Try again or use the text.';
-      });
+        if (message) message.textContent='Couldn’t play this line. Try again or choose a different voice.';
+      },cmd==='play-note'?Voices.note():undefined);
       break;
     }
   }
