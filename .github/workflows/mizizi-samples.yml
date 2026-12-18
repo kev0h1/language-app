@@ -1,0 +1,65 @@
+name: Mizizi voice samples
+on:
+  push:
+    branches: [codex/mizizi-voice-samples]
+    paths:
+      - .github/workflows/mizizi-samples.yml
+      - .github/mizizi-recipient.crt
+
+permissions:
+  contents: read
+
+jobs:
+  sample:
+    if: github.repository == 'kev0h1/language-app'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      # Only an explicit request with a fresh public recipient certificate
+      # can access the secret or generate the four lines for two speakers.
+      - name: Check sample size offline
+        working-directory: prototype/kiswahili-mwalimu
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          python3 scripts/gen_swahili_audio.py --sample --dry-run | tee "$RUNNER_TEMP/out/plan.txt"
+          grep -Fx '2 voice(s), 8 requests, 322 characters before caching' "$RUNNER_TEMP/out/plan.txt"
+
+      - name: Verify public certificate
+        id: recipient
+        if: github.event.head_commit.message == 'Request Mizizi voice samples' && hashFiles('.github/mizizi-recipient.crt') != ''
+        run: |
+          openssl x509 -in .github/mizizi-recipient.crt -checkend 300 -noout
+          echo "ready=yes" >> "$GITHUB_OUTPUT"
+
+      - name: Generate eight samples
+        if: steps.recipient.outputs.ready == 'yes'
+        working-directory: prototype/kiswahili-mwalimu
+        env:
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+        run: |
+          if [ -z "$GOOGLE_TTS_API_KEY" ]; then
+            echo 'Missing GOOGLE_TTS_API_KEY repository secret.'
+            exit 1
+          fi
+          python3 scripts/gen_swahili_audio.py --sample
+
+      - name: Encrypt only the sample MP3s for the requester
+        if: steps.recipient.outputs.ready == 'yes'
+        working-directory: prototype/kiswahili-mwalimu
+        shell: bash
+        run: |
+          set -euo pipefail
+          clips=(samples/sw-KE-Chirp3-HD-{Charon,Kore}/{dafa5081,d5981fc0,9e94ee60,02879fde}.mp3)
+          tar -cf - -- "${clips[@]}" | openssl cms -encrypt -binary -aes256 -outform DER \
+            -out "$RUNNER_TEMP/out/samples.cms" "$GITHUB_WORKSPACE/.github/mizizi-recipient.crt"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mizizi-samples
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: error
+          retention-days: 1
