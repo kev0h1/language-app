@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   course:
-    if: github.repository == 'kev0h1/language-app' && github.event.head_commit.message == 'Record Karibu Nyumbani dialogue and practice for days 1 to 8'
+    if: github.repository == 'kev0h1/language-app' && github.event.head_commit.message == 'Record Mtaani Kiswahili on the journey to the blue door'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -25,9 +25,9 @@ jobs:
       - name: Check the recipient and fixed course script
         run: |
           openssl x509 -in "$GITHUB_WORKSPACE/.github/mizizi-stories.crt" -checkend 1800 -noout
-          echo '5eda93f3bd32526d528d613a9db5110aacb47416de83276a29c3d2465e85ddd2  scripts/story-delta.json' | sha256sum -c -
+          echo '86f47c87247187f75c9c1b32719459dff0562226925fbe95102d1ce57f189751  scripts/story-delta.json' | sha256sum -c -
           echo 'b95122d784645670c26c1c11ebac8423dedc1d76394c8ab0e2942d34f50448f6  scripts/gen_swahili_audio.py' | sha256sum -c -
-          echo "fcaa4a4f2c86bbeda574d4eaa2b1d16eb826c4f589611f160d87e76db2d8b8f9  $GITHUB_WORKSPACE/.github/mizizi-stories.crt" | sha256sum -c -
+          echo "f148f8611483f3530caf620250e37cbeae720b6599348d8b301cf75fc921df5d  $GITHUB_WORKSPACE/.github/mizizi-stories.crt" | sha256sum -c -
 
       - name: Record new lines in Kenyan Kiswahili
         env:
@@ -42,7 +42,7 @@ jobs:
           batch = json.loads(Path('scripts/story-delta.json').read_text())
           lines = batch['lines']
           nia = [p for p in lines if p['id'] in batch['nia']]
-          assert len(lines) == 85 and sum(len(p['text']) for p in lines) == 1583 and len(nia) == 13
+          assert len(lines) == 72 and sum(len(p['text']) for p in lines) == 1455 and len(nia) == 6
           request = cli_request()
           available = discovery(request)
           speakers = select_voices(available, list(DEFAULT_VOICES))
@@ -95,7 +95,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: mizizi-nyumbani
+          name: mizizi-mtaani
           path: ${{ runner.temp }}/*.cms
           retention-days: 1
           if-no-files-found: error
