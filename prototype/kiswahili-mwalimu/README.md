@@ -4,15 +4,15 @@
 
 ## Run the narrated edition
 
-The narrated edition uses Google’s Kenyan Kiswahili voices Charon and Kore by default. Juma asks the fare in Charon’s voice. The conductor replies in Kore’s voice. Kore also reads flashcards. A learner can select a solo speaker, another pair, Lauwo’s available recordings or a Kiswahili device voice.
+The narrated edition uses Google’s Kenyan Kiswahili voices Charon and Kore by default. Juma asks the fare in Charon’s voice. The conductor replies in Kore’s voice. Kore also reads flashcards. In **A Saturday with Nia**, Leda takes Nia’s five lines. Leda is a synthetic character voice. Google’s [voice catalogue](https://cloud.google.com/text-to-speech/docs/chirp3-hd) does not identify a child speaker for Kenyan Kiswahili. **Charon & Kore only** restores Kore on Nia’s lines. A learner can select a solo speaker, another pair, Lauwo’s available recordings or a Kiswahili device voice.
 
 ### Reuse a private release
 
-If you have a trusted copy of the narrated edition’s `dist` directory, use the matching Git revision and an empty workspace for the cache. Run `python3 scripts/restore_audio.py /path/to/dist audio`. This recovers the six speakers, original MP3s, timings and cache markers locally. It refuses to overwrite an existing folder. Run the packaging command below and [audit the rebuild](#checks). For the same source revision, `diff -qr /path/to/dist build-full` should report no differences. Restore before editing the prompt list. After a content change, only new and changed prompts need fresh audio.
+If you have a trusted copy of the narrated edition’s `dist` directory, use the matching Git revision and an empty workspace for the cache. Run `python3 scripts/restore_audio.py /path/to/dist audio`. This recovers the six complete voices, any Nia guest takes, original MP3s, timings and cache markers locally. It refuses to overwrite an existing folder. Run the packaging command below and [audit the rebuild](#checks). For the same source revision, `diff -qr /path/to/dist build-full` should report no differences. Restore before editing the prompt list. After a content change, only new and changed prompts need fresh audio.
 
 ### Generate and package
 
-Use Node.js 20+, Python 3.10+, FFmpeg and a separate folder for each speaker. To generate missing recordings, first [configure Google Cloud](#google-cloud-recordings). The generation commands below contact speech services and may incur charges. If all six verified packs already exist, start at the alignment step. With current `cues.json` files you can go straight to packaging. Packaging and playback never call a synthesis API.
+Use Node.js 20+, Python 3.10+, FFmpeg and a separate folder for each speaker. To generate missing recordings, first [configure Google Cloud](#google-cloud-recordings). The generation commands below contact speech services and may incur charges. If the six verified packs and the optional guest takes already exist, start at the alignment step. With current `cues.json` files you can go straight to packaging. Packaging and playback never call a synthesis API.
 
 ```bash
 python3 -m venv .venv
@@ -26,26 +26,28 @@ python3 scripts/narrate.py audio/ke-alt --include-deck --alternate
 python3 scripts/narrate.py audio/tz-alt --include-deck --region TZ --alternate
 python3 scripts/gen_swahili_audio.py --voice sw-KE-Chirp3-HD-Charon --directory audio/charon
 python3 scripts/gen_swahili_audio.py --voice sw-KE-Chirp3-HD-Kore --directory audio/kore
+python3 scripts/gen_swahili_audio.py --nia --directory audio/leda
 
 # Estimate read-along timings locally for each new recording.
 python3 scripts/align_chirp.py audio/charon audio/ke audio/ke-alt audio/tz audio/tz-alt
 python3 scripts/align_chirp.py audio/kore audio/ke audio/ke-alt audio/tz audio/tz-alt
+python3 scripts/align_chirp.py audio/leda audio/ke audio/ke-alt audio/tz audio/tz-alt
 
 # Package and serve a fresh output directory.
-python3 scripts/voice_pack.py audio/ke build-full --embed --tz audio/tz --alternates audio/ke-alt audio/tz-alt --chirp audio/charon --chirp audio/kore
+python3 scripts/voice_pack.py audio/ke build-full --embed --tz audio/tz --alternates audio/ke-alt audio/tz-alt --chirp audio/charon --chirp audio/kore --nia audio/leda
 python3 -m http.server 8000 --bind 127.0.0.1 --directory build-full
 ```
 
-Open [the local app](http://127.0.0.1:8000/). Serve all of `build-full` over HTTPS on phones. The page is about 25.8 MB before transport compression. Each of the six synthetic voices covers 496 distinct prompts. The 25 illustrated scenes load first. Both Google voices include all remaining MP3s in the page, so even a newly saved vocabulary card can play without a separate request once the page loads. The other four speakers fetch their remaining clips from the site on demand.
+Open [the local app](http://127.0.0.1:8000/). Serve all of `build-full` over HTTPS on phones. The page is about 24.2 MB before transport compression. Each of the six full synthetic voices covers 551 distinct prompts. The Google cast covers 35 illustrated scenes, including the five extra Leda takes. All Google MP3s are embedded in the page, so even a newly saved vocabulary card can play without a separate request once the page loads. Two comparison lines for each of the other four speakers are included. Their other clips load from the same site on demand.
 
 [The alignment script](scripts/align_chirp.py) estimates word starts for each Google recording by matching it against four timed readings of the exact scene. These highlights are approximate. Keep them out of pronunciation scoring. Rerun alignment if the recording or wording changes. The packer rejects stale timings and omits highlighting if the file is absent. Both playback speeds use the same recording and timeline.
 
-The 12 original illustrations, local fonts, scripts, 16 illustrated book pages, 16 full readings and 36 short human recordings are also in the page. Opening [index.html](index.html) directly from the source tree works for visual development and human-read books. The original recordings and story cards work in that version. Other adult lines need a saved note or device voice. Generated packs and builds stay out of Git.
+The 16 original illustrations, local fonts, scripts, 16 illustrated book pages, 16 full readings and 36 short human recordings are also in the page. Opening [index.html](index.html) directly from the source tree works for visual development and human-read books. The original recordings and story cards work in that version. Other adult lines need a saved note or device voice. Generated packs and builds stay out of Git.
 
 ## A first visit
 
-1. Start **Matatu to town**. Select **Play whole story** to follow Juma from the stage to the market. Use **Listen** or **0.75×** to hear one line. Tap an underlined word to hear it or save it to the flashcard deck.
-2. Read the note about Nairobi matatu art. Practise listening, speaking, reading and writing. Use **Read instead** when audio is unavailable. Transcript use leaves listening progress unchanged.
+1. Start **Matatu to town** and choose **10 min**. Select **Play whole story** to follow Juma from the stage to the market. Use **Listen** or **0.75×** to hear one line. Tap an underlined word to hear it or save it to the flashcard deck.
+2. Try switching who gets off at the market. Compare the two forms and read the note about Nairobi matatu art. Practise listening, speaking, reading and writing. Use **Read instead** when audio is unavailable. Transcript use leaves listening progress unchanged.
 3. Mark a speaking attempt **Needs practice**. Check **Progress** for the next review. **Today** recommends a different story once you finish.
 4. Try **My plan** with Immersion, Speaking and History. With no prior progress this recommends the Fort Jesus story in Mombasa. You can always pick any story in **Explore**.
 5. Tap the avatar to add another local adult learner. Each profile has its own story session, bookmarks, progress and flashcards. The first profile inherits the existing prototype name and `ksw_state` on the same origin. Additional profiles use separate storage keys. The original optional Claude integrations are restricted to the first profile.
@@ -53,11 +55,31 @@ The 12 original illustrations, local fonts, scripts, 16 illustrated book pages, 
 7. Open **Read together** on Today or Explore. Choose a book. Read aloud yourself, reveal English, listen to one page, or tap **Read to us**. Use the family prompt and return to the book later. Each adult profile remembers its page locally. Finishing resets that book. The two [credited books](books/README.md) use the original human recordings only. There is no child login, voice capture or grading in this reader.
 8. Choose **My plan → Find my starting point** or open the check from Progress. The check is optional. You can skip questions, keep your existing plan or choose your own support. A saved session always stays available.
 
+## A Saturday with Nia
+
+1. On **Today**, choose **Before the rain** and **2 min**. Hear Nia ask where they’ll play if it rains. Dad answers in Charon’s voice. Save *mvua* to the deck. Try the conditional and replay its complete sentence at either speed.
+2. Choose **Wrap up → Save for later**. After reopening, the catch-up card should mention Dad’s improvised football. Change to five minutes and continue at the note on the rains in Nairobi. The next two activities follow the learner’s skill order.
+3. Open **The third cup**. Help Nia count the cups. Compare *kikombe kimoja kiko* with *vikombe vitatu viko*. Reopen the first episode from **Practice**. Both episodes should retain their own places.
+4. In **Kiswahili**, the default cast preview starts with Nia’s question in Leda’s voice. Repeat with **Charon & Kore only** to hear Kore on the same question. A picker opened from a specific line always previews that line for these two casts. Check *mvua* and its example separately in the deck.
+5. Try **Practice → Grammar in stories → Active & passive → Who built the fort?** Choose *ilijengwa*. Try the other way and choose *walijenga*. This leaves the story session intact.
+
+### Pauses and returns
+
+The time choices are estimates. [Journey](journey.js) sets a stopping point after the grammar prompt, after two adaptive activities or at the end. Shortening a visit keeps the remaining activities. When partway through practice, two minutes adds one task and five adds up to two. Learners can continue, stop, change time or ask for a reminder at any point. Only finishing the activities marks a lesson complete.
+
+The local adult profile retains a place per story and practice type, including feedback, choice order and hints. **Catch up** on Today replays context on request. The reminder appears automatically after a planned pause or 30 minutes away, including when the same tab returns to the foreground. In the middle of a story it offers the previous line. Later it reconnects the plot to the last example and names the next activity. A writing draft is kept in the same tab’s session storage. Unsubmitted microphone practice stays temporary. There is no cross-device sync.
+
+### Teaching a pattern
+
+For every story, add a concise English recap to [stories.js](stories.js) and a pair of sentences to [patterns.js](patterns.js). Put square brackets around one changing word in each. Give it a plausible alternative, translation and explanation. Both complete sentences need matching audio in all full packs. Guided support models the contrast first. On a return the learner can try the opposite direction. Explicit hints and errors schedule a retry in ten minutes. Successful recalls schedule 1, 3, 7 and 21 days independently of the skill record. An early success leaves the due date intact.
+
+Check agreement and verb forms against the University of Kansas lessons on [noun classes](https://kiswahili.ku.edu/sites/kiswahili/files/documents/lessons/Lesson%201-10/all.pdf#page=34) and [passive verbs](https://kiswahili.ku.edu/sites/kiswahili/files/documents/lessons/Lesson%201-10/all.pdf#page=281), and the [Swahili Grammar Guide on conditional -ki-](https://swahiligrammar.com/when-we-get-to-the-market-the-situational-ki-tense). The weather and tea notes link to Kenya Meteorological Department and Tea Board of Kenya material in the lessons. Have Kenyan contributors review dialogue, model answers, voice delivery and the location details before a wider pilot.
+
 ## Practise with Lauwo
 
 Open **Practice → Practise with Lauwo** or `#lauwo`. In **Taxi ride**, listen to *Mbuzi* alone and then use **Hear the page** to hear the same word in the original sentence. Reveal the meaning, then save the card and find it in **Spaced flashcards → Maneno yangu**. Both recordings remain available in review, even after switching the course voice. **At home** brings six cards from the shorter book. **Course words** lists all 22 standalone recordings that also match the course. This view plays only the original narrator. It stores its position on the adult profile, separately from family reading and any paused lesson.
 
-[The clip list](lauwo.js) matches entire strings. No text is generated in the narrator’s voice. Choosing him in the picker uses his recordings for the 22 matching course words and the default pair for other course lines. A picker demonstration can preview an individual word from the current line or a labelled book sample. The lesson always plays the displayed line. For new dialogue, obtain a matching recording with reuse permission and preserve the [edition credits and cut information](books/README.md). The 14 story cards use existing page assets and original recordings, outside the synthetic prompt list.
+[The clip list](lauwo.js) matches entire strings. No text is generated in the narrator’s voice. Choosing him in the picker uses his recordings for the 22 matching course words and the default cast for other course lines. A picker demonstration can preview an individual word from the current line or a labelled book sample. The lesson always plays the displayed line. For new dialogue, obtain a matching recording with reuse permission and preserve the [edition credits and cut information](books/README.md). The 14 story cards use existing page assets and original recordings, outside the synthetic prompt list.
 
 ## A starting suggestion
 
@@ -81,14 +103,14 @@ Each story has a separate memory record for each skill. After an error or hint t
 - The Kenya and Tanzania settings describe Microsoft’s presets. The Rafiki and Daudi clips can sound nearly identical. Zuri and Rehema also sound alike. Avoid claiming that the settings demonstrate regional accents. **Compare** follows the current line’s part and uses a second model. Only tapping a name or cast saves a change.
 - [narrate_voca.py](scripts/narrate_voca.py) can reproduce the retired Jabali and Neema experiment locally using [tiny-voca Kiswahili by adoamesh](https://huggingface.co/adoamesh/tiny-voca-swahili/tree/e1b97760bc6897b2dd6aae4cacd350197bc0ee85), trained on [Google WAXAL](https://huggingface.co/datasets/google/WaxalNLP) (`swa_tts`). The names are app labels for model indices 3 and 4. Both are synthetic. The model and training data use [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Keep the credits and that licence with these two rendered audio sets. The generator checks the graph hash and reference pronunciation examples. It trims non-speech boundary frames, normalises levels and uses the actual phoneme durations for scene highlights. The packer trims trailing silence on compact clips. The browser needs no model download. No family notes or learner text enter either generator.
 - Review short words, names, numbers and borrowed words with Kiswahili speakers before a pilot. The current release leaves Jabali and Neema out of the picker. Profiles using either experimental voice return to automatic selection.
-- **By character** uses the original role assignments. Automatic profiles use Charon and Kore when both are installed. **More AI voices** includes Rafiki and Zuri (`cast-ke`) and Daudi and Rehema (`cast-tz`). **Solo** uses a single speaker throughout the synthetic course. Existing supported selections and saved-note preferences stay in place. A device voice may need a network connection.
+- **By character** uses the original role assignments. Automatic profiles use Charon and Kore when both are installed, plus Leda for Nia where available. **More AI voices** includes Rafiki and Zuri (`cast-ke`) and Daudi and Rehema (`cast-tz`). **Solo** uses a single speaker throughout the synthetic course. Existing supported selections and saved-note preferences stay in place. A device voice may need a network connection.
 - **Voice note** lets an adult record after confirming permission. **Choose audio** opens a local audio file, including a note from a phone recorder. Use up to 30 seconds and 8 MB. File support depends on the browser. **Recording help** offers phone capture and a link to the same line for Chrome or Safari if the embedded browser blocks recording or file selection.
 - Preview a take before saving. A saved note plays first on that exact line by default. Each learner can turn off **Play my saved voice notes first on matching lines** without deleting a recording. The voice comparison always plays the selected speaker. **Kiswahili → Saved recordings** lets you play or remove notes. IndexedDB stays local to this browser and origin. Clearing site data deletes saved notes. There is no voice upload, cross-device sync or private boundary between profiles. Speaking exercise takes are temporary.
 - The legacy reading room, shadowing drills, spaced cards and proverbs are in **Practice** and **Progress**. Generated lessons, AI roleplay and optional legacy sync require the original `window.claude` runtime.
 
 ## Rebuild with other voices
 
-Run `node scripts/extract.js index.html scripts/phrases.json` after content changes. The regular list contains 496 prompts. Write to a separate file with `--stories` for the 124 story phrases or `--cards` for the 432 lesson and card prompts.
+Run `node scripts/extract.js index.html scripts/phrases.json` after content changes. The regular list contains 551 prompts. Write to a separate file with `--stories` for the 179 story phrases or `--cards` for the 487 lesson and card prompts.
 
 An existing single-voice build can use `python3 scripts/voice_pack.py audio build-other --embed` with a complete `audio/manifest.json` and matching MP3s. Omit `--embed` for a partial pack with separate asset files. Keep provider credentials out of the app and Git.
 
@@ -101,7 +123,7 @@ python3 scripts/gen_swahili_audio.py --dry-run --voice sw-KE-Chirp3-HD-Charon
 python3 scripts/gen_swahili_audio.py --voices
 ```
 
-A dry run counts [prompts](scripts/phrases.json) offline. Discovery checks the project’s available [Google voices](https://cloud.google.com/text-to-speech/docs/chirp3-hd). A full voice takes 496 requests and 14,893 characters. Both together take 29,786 characters before cache hits. The optional `--sample` mode generates four examples per voice (322 characters combined) in `samples/<voice>/`. To reuse those takes on a first full build, copy the matching sample folder with its voice marker and checksums into the empty destination for that voice first.
+A dry run counts [prompts](scripts/phrases.json) offline. Discovery checks the project’s available [Google voices](https://cloud.google.com/text-to-speech/docs/chirp3-hd). A full voice takes 551 requests and 16,152 characters. Both together take 32,304 characters before cache hits. The optional `--nia` mode adds 199 characters in five requests for Leda. Omit the Leda generation, alignment and `--nia audio/leda` arguments to build without her. The optional `--sample` mode generates four examples per voice (322 characters combined) in `samples/<voice>/`. To reuse those takes on a first full build, copy the matching sample folder with its voice marker and checksums into the empty destination for that voice first.
 
 Rerun an interrupted job in its existing folder. A cached take must match the speaker, exact prompt and audio bytes. A completed ZIP contains MP3s and a manifest. To rebuild from an archive, pass its extracted voice folder to alignment and `--chirp`. Keep the original cache to resume synthesis later. Generated packs stay outside Git.
 
@@ -114,7 +136,7 @@ node --test tests/*.test.js
 python3 -m unittest discover -s tests -p 'test_*.py'
 python3 -m py_compile scripts/*.py tests/check_build.py
 # After the full build, with ffmpeg installed
-python3 tests/check_build.py build-full audio/ke audio/tz --alternates audio/ke-alt audio/tz-alt --chirp audio/charon --chirp audio/kore
+python3 tests/check_build.py build-full audio/ke audio/tz --alternates audio/ke-alt audio/tz-alt --chirp audio/charon --chirp audio/kore --nia audio/leda
 ```
 
-Node tests cover placement, scheduling, content and voice routing. The build audit decodes 2,976 synthetic takes, 16 full human readings and 36 human clips. It checks signatures, embedded art, source MP3s and timing alignment. It also runs [the playback audit](tests/check_voices.js) against the built app, checking which audio actually reaches the player for six solo voices, three pairings and Lauwo’s exact-word mode across 496 phrases, plus the two audio targets on each of the 14 story cards. It verifies each Google comparison uses the same text with a different speech model. Check speech quality, microphone permissions and recording playback on physical phones before release.
+Node tests cover placement, scheduling, time changes, an evening return, saved places, patterns, content and voice routing. The build audit decodes 3,311 synthetic takes including five guest lines, 16 full human readings and 36 human clips. It checks signatures, embedded art, source MP3s and timing alignment. It also runs [the playback audit](tests/check_voices.js) against the built app, checking which audio actually reaches the player for six solo voices, three pairings, Nia’s guest voice and Lauwo’s exact-word mode across 551 phrases, plus the two audio targets on each of the 14 story cards. It verifies each Google comparison uses the same text with a different speech model. Check speech quality, microphone permissions and recording playback on physical phones before release.

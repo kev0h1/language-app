@@ -70,6 +70,8 @@ def align_pack(directory, references):
     takes = [(d, json.loads((d / "manifest.json").read_text())) for d in references]
     result = {}
     for key in takes[0][1]["timings"]:
+        if key not in source["ids"]:
+            continue  # A guest speaker records only their own role.
         path = directory / (key + ".mp3")
         digest = signature(source["voice"], texts[key], path.read_bytes())
         if digest != source["digests"][key]:

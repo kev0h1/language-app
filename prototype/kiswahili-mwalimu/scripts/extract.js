@@ -8,6 +8,7 @@ const html = fs.readFileSync(process.argv[2],'utf8');
 const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const deck = js.split('/* ================= STATE')[0];
 const stories = require('../stories.js');
+const patterns = require('../patterns.js');
 const {DECK, READS, SHADOW, QUICK, METHALI, SCENES, speakNorm, audioId,
   gapSent, readText} = vm.runInNewContext(deck + `
   ;({DECK,READS,SHADOW,QUICK,METHALI,SCENES,speakNorm,audioId,gapSent,readText})
@@ -43,6 +44,7 @@ for (const story of stories) {
   add(story.transfer.cue);
   add(story.transfer.say[1]);
   add(story.transfer.write[1]);
+  patterns[story.id].lines.forEach(line=>add(line.sw));
 }
 const arr = [...out].map(([id,text])=>({id,text}));
 fs.writeFileSync(path.resolve(process.argv[3]),JSON.stringify(arr));

@@ -1,20 +1,41 @@
 // A session stores page, task order and feedback so reloading never re-grades an answer.
 // Microphone data and unfinished answers never go into the session.
-function startSession(kind, id, replace=false) {
-  const active = learner.session;
-  if (active && !replace) {
-    if (active.kind===kind && active.id===id) return go('lesson');
-    return modal('Start something new?',`<p>Your answers are saved. Starting a new session will close your unfinished one.</p>
-      <div class="choices"><button class="btn primary" data-do="replace" data-value="${kind}/${id||''}">Start new session</button>
-      <button class="btn" data-do="resume">Resume current session</button></div>`);
-  }
-  const session = kind==='lesson' ? Learning.lesson(learner,byId(id),Date.now())
-    : Learning.practice(learner,STORIES,kind,Date.now());
-  if (!session.tasks.length) return go('practice');
-  learner.session = session;
-  persist();
-  go('lesson');
+function startSession(kind, id) {
+  if (kind==='lesson') return JourneyUI.openStory(id);
+  JourneyUI.startPractice(kind);
 }
+// The draft stays in this tab, scoped to the learner and the exact task.
+// Only a submitted answer enters persistent feedback. Audio takes are never restored.
+function draftKey(a) {
+  const task=a?.tasks?.[a.index];
+  if (task?.skill!=='write') return;
+  return [stateKey,'draft',Journey.key(a),a.index,task.id,Number(!!task.transfer)].join('/');
+}
+function saveDraft() {
+  const input=$('#writing input'), key=draftKey(learner.session);
+  if (!input || !key) return;
+  try { sessionStorage.setItem(key,input.value); } catch {}
+}
+function restoreExercise() {
+  const a=learner.session;
+  if (!a || a.feedback) return;
+  if ($('#writing')) {
+    try { $('#writing input').value=sessionStorage.getItem(draftKey(a))||''; } catch {}
+    if (a.usedHint) { $('#hint').hidden=false; $('[data-do="hint"]').hidden=true; }
+  }
+  if ($('#transcript') && (a.transcript || a.heard)) {
+    $('#transcript').hidden=!a.transcript;
+    $('[data-do="transcript"]').hidden=!!a.transcript;
+    enableChoices();
+  }
+  if ($('#model') && a.comparing) {
+    $('#model').hidden=false;
+    $('[data-do="compare"]').hidden=true;
+  }
+}
+document.addEventListener('input',event=>{
+  if (event.target.closest('#writing')) saveDraft();
+});
 function fullText(text, words) {
   return text.split(/(\p{L}+)/u).map(part=>{
     const word = part.toLowerCase();
@@ -30,14 +51,14 @@ function voiceLabel(text,model,changeable=true) {
   if (!changeable || !window.MIZIZI_PACK?.speakers || !Voices.course(text,'auto')) return name;
   return `<button class="voice-link" type="button" data-do="line-voices" data-value="${esc(text)}">${name} ${icon('down')}</button>`;
 }
-function speechTools(text, listening=false) {
+function speechTools(text, listening=false, compact=false, allowSwitch=true) {
   const t = esc(text);
   const source = Voices.source(text,courseVoice());
   return `<div class="sound ${source.type==='none'?'missing':''}"><div class="controls">
     <button class="audio-play" data-do="play" data-value="${t}" aria-pressed="false">${icon('voice')} <span>${listening?'Play line':'Listen'}</span><span>Stop</span></button>
     <button class="slow" data-do="slow" data-value="${t}" aria-label="Listen slowly" aria-pressed="false">0.75×</button>
-    ${listening?'':`<button class="note-button" data-do="model" data-value="${t}">${icon('speak')} Voice note</button>`}
-    </div>${voiceLabel(text,source,!listening && !$("#panel").open)}
+    ${listening || compact?'':`<button class="note-button" data-do="model" data-value="${t}">${icon('speak')} Voice note</button>`}
+    </div>${voiceLabel(text,source,allowSwitch && !listening && !$("#panel").open)}
     <p class="audio-error" role="status"></p></div>`;
 }
 function storyControl(page, total) {
@@ -69,7 +90,7 @@ function scene(story, page) {
     ${page===0?'<p class="small muted">Tap an underlined word to hear it or save it to your flashcards.</p>':''}
     <div class="player-actions">
       ${page?`<button class="round" aria-label="Previous scene" data-do="previous">${icon('back')}</button>`:''}
-      <button class="btn primary" data-do="forward">${page===story.pages.length-1?'Culture note':'Next scene'} ${icon('arrow')}</button>
+      <button class="btn primary" data-do="forward">${page===story.pages.length-1?'Try the grammar':'Next scene'} ${icon('arrow')}</button>
     </div>`;
 }
 function note(story) {
@@ -86,7 +107,9 @@ function question(task,story) {
 function options(task, story) {
   const q = question(task,story);
   const listen = task.skill==='listen';
-  const options = shuffle(q.slice(2));
+  const s=learner.session;
+  if (!s.order) { s.order=shuffle(q.slice(2)); persist(); }
+  const options=s.order;
   return `<h2>${q[1]}</h2>
     ${listen?`${speechTools(q[0],true)}
       <button class="link" data-do="transcript">Read instead</button>
@@ -181,6 +204,7 @@ function recap(session, story) {
   return `<div class="category">${story?'Story complete':'Practice complete'}</div>
     <h2>${story?'Take it home':'Keep it fresh'}</h2>
     <p>${story?.home || 'Try using one of these lines in a conversation today.'}</p>
+    ${story?.id==='rain' && !learner.completed.cups?`<button class="episode-link" data-do="start" data-value="cups">${artwork('cups')}<span>Join Nia for tea<strong>The third cup</strong></span>${icon('right')}</button>`:''}
     ${toRevisit.length?`<div class="reminder"><b>For your next review</b>${toRevisit.map(t=>`<p>${labels[t.skill]} · ${byId(t.id).title}</p>`).join('')}</div>`:'<p class="muted">Check Progress to see when your next review is ready.</p>'}
     ${skipped?'<p class="muted small">Transcript-only exercises didn’t change your listening record.</p>':''}
     <div class="player-actions"><button class="link" data-do="finish" data-value="progress">View progress</button>
@@ -189,32 +213,41 @@ function recap(session, story) {
 function player() {
   const a = learner.session;
   if (!a) return home();
-  const main = byId(a.id), task = a.tasks[a.index];
-  const story = byId(task?.id) || main || byId(a.tasks[0].id);
-  const pages = main ? main.pages.length+1 : 0;
-  const inStory = main && a.page<pages;
-  const step = inStory?a.page:pages+a.index;
-  const total = pages+a.tasks.length;
-  const image = (inStory && main.pages[a.page]?.[3]) || story.id;
-  const art = artwork(image,'scene-image');
+  const main=byId(a.id), task=a.tasks[a.index];
+  const pages=main ? main.pages.length+2 : 0;
+  const where=main?Journey.phase(a,main):null;
+  const returning=main && (JourneyUI.returning() || a.breakPoint);
+  const story=main && where!=='practice'?main:byId(task?.id)||main||byId(a.tasks[0].id);
+  const step=main && a.page<pages?a.page:pages+a.index;
+  const total=pages+a.tasks.length;
+  const image=returning?JourneyUI.fromLast(a,main)[3]:
+    where==='scene'?main.pages[a.page][3]||main.id:story.id;
+  const frameStory=returning?(byId(image)||main):story;
+  const art=artwork(image,'scene-image');
   let content;
-  if (inStory) content = a.page===pages-1 ? note(main) : scene(main,a.page);
-  else if (task) content = exercise(a,task,Learning.material(story,task));
-  else content = recap(a,main);
+  if (returning) content=JourneyUI.returnCard(a,main);
+  else if (where==='scene') content=scene(main,a.page);
+  else if (where==='pattern') content=JourneyUI.pattern(a);
+  else if (where==='culture') content=note(main);
+  else if (task) content=exercise(a,task,Learning.material(story,task));
+  else content=recap(a,main);
+  const change=main && where!=='done';
   return `<div class="lesson-bar">
       <button class="round" data-do="exit" aria-label="Save and exit">${icon('close')}</button>
       <div class="lesson-track"><strong>${main?.title || labels[a.kind] || 'Spaced review'}</strong>
         <div class="track">${Array.from({length:total},(_,i)=>`<i class="${i<step?'complete':i===step?'active':''}"></i>`).join('')}</div></div>
-      <span>${Math.min(step+1,total)} / ${total}</span></div>
-    <section class="stage"><div class="frame">
-      ${art}${image==='matatu'||image==='lamu'?birds():''}
-      <div class="caption"><span>${icon('pin')} ${story.region}</span><h2 lang="sw">${story.sw}</h2></div>
+      ${change?`<button class="lesson-pace" data-do="change-pace" aria-label="Change time, ${a.minutes} minutes">${icon('clock')} ${a.minutes} min</button>`:''}
+      <span class="lesson-count">${Math.min(step+1,total)} / ${total}</span></div>
+    <section class="stage ${returning?'rejoin':where==='pattern'?'in-grammar':''}"><div class="frame">
+      ${art}${image==='rain'?'<div class="shower" aria-hidden="true"></div>':''}${image==='matatu'||image==='lamu'?birds():''}
+      <div class="caption"><span>${icon('pin')} ${frameStory.region}</span><h2 lang="sw">${frameStory.sw}</h2></div>
       ${['nyatiti','rooftop','isukuti'].includes(image)?'<div class="music-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>':''}
     </div>
     <div class="script">${content}</div></section>`;
 }
-function refreshStep() {
+function refreshStep(touch=true) {
   Voices.clear();
+  if (touch) Journey.stamp(learner.session,Date.now());
   persist();
   paint();
   $('#view').focus({preventScroll:true});
@@ -225,6 +258,9 @@ function score(result, given='', example=false) {
   if (!a || a.feedback) return;
   const task = a.tasks[a.index];
   Learning.grade(learner,task,result,Date.now());
+  if(task.skill==='write') {
+    try { sessionStorage.removeItem(draftKey(a)); } catch {}
+  }
   a.feedback = {result,given,example};
   a.results.push(result);
   refreshStep();
@@ -247,15 +283,20 @@ function enableChoices() {
 }
 function playerClick(cmd, value, el) {
   const a = learner.session;
+  if (JourneyUI.handle(cmd,value)) return;
   switch (cmd) {
     case 'start': startSession('lesson',value); break;
     case 'practice': startSession(value); break;
     case 'resume': $('#panel').close(); go('lesson'); break;
-    case 'replace': $('#panel').close(); startSession(...value.split('/'),true); break;
-    case 'exit': if (a.index===a.tasks.length) { learner.session=null; persist(); } go(a.kind==='lesson'?'nyumbani':'practice'); break;
+    case 'exit':
+      if (a.index===a.tasks.length) { learner.session=null; persist(); }
+      else if (a.breakPoint || JourneyUI.returning()) return JourneyUI.pause(a);
+      else { Journey.stamp(a,Date.now());persist(); }
+      go(a.kind==='lesson'?'nyumbani':'practice');
+      break;
     case 'finish': learner.session=null; persist(); go(value); break;
     case 'previous': a.page--; refreshStep(); break;
-    case 'forward': a.page++; refreshStep(); break;
+    case 'forward': Journey.forward(a,byId(a.id)); refreshStep(); break;
     case 'play-story': playStory(el); break;
     case 'term': {
       Voices.stop();
@@ -268,6 +309,7 @@ function playerClick(cmd, value, el) {
       break;
     }
     case 'transcript':
+      a.transcript=true;persist();
       $('#transcript').hidden=false;
       el.hidden=true;
       enableChoices();
@@ -279,14 +321,12 @@ function playerClick(cmd, value, el) {
       score(assisted ? 'skip' : value===q[2]?'pass':'miss',value);
       break;
     }
-    case 'hint': $('#hint').hidden=false; el.hidden=true; break;
+    case 'hint': a.usedHint=true;persist();$('#hint').hidden=false; el.hidden=true; break;
     case 'reveal': score('miss'); break;
-    case 'compare': $('#model').hidden=false; el.hidden=true; $('#model').scrollIntoView({block:'nearest'}); break;
+    case 'compare': a.comparing=true;persist();$('#model').hidden=false; el.hidden=true; $('#model').scrollIntoView({block:'nearest'}); break;
     case 'rate': score(value); break;
     case 'next-task':
-      a.index++;
-      delete a.feedback;
-      if (a.id && a.index===a.tasks.length) learner.completed[a.id] = Date.now();
+      Journey.nextTask(learner,Date.now());
       refreshStep();
       break;
     default: voiceClick(cmd,value,el);
@@ -299,6 +339,7 @@ function voiceChoices(line, currentLine) {
   const googleCast = Voices.hasGoogleCast();
   const extra = !googleCast && main?.jabali && main.neema;
   const pair = Voices.castName();
+  const guest = googleCast && main?.nia;
   const choice = (value,name,detail,art='')=>`<button class="voice-choice" type="button" data-voice-choice="${value}" aria-pressed="${learner.voice===value}">
       ${art}<span class="choice-mark">${icon('play')}${icon('check')}${icon('voice')}</span>
       <span><strong>${name}</strong><small>${detail}</small></span>
@@ -314,18 +355,20 @@ function voiceChoices(line, currentLine) {
   return `<section class="audition">
     ${main?.speakers?`<div class="category">Kenya · ${googleCast?'Google HD':'AI voices'}</div>
       <div class="voice-grid">
-        ${choice('auto',esc(pair),'Default · By character')}
+        ${choice('auto',esc(pair),guest?'By character · Leda as Nia':'Default · By character')}
         ${!googleCast?kenya.map(([key,name])=>choice(key,name,'Solo')).join(''):''}
         ${chirp.map(id=>choice(id,Voices.nameOf(id),googleCast?'Solo':'Google HD')).join('')}
       </div>
-      <p class="voice-hint">${googleCast?'Charon and Kore':'Rafiki and Zuri'} take turns in stories. ${googleCast?'Kore':'Zuri'} reads the flashcards. Pick a solo voice to hear it throughout.</p>`:''}
+      <p class="voice-hint">${googleCast?'Charon and Kore':'Rafiki and Zuri'} take turns in stories. ${googleCast?'Kore':'Zuri'} reads the flashcards. Pick a solo voice to hear it throughout.</p>
+      ${guest?`<p class="voice-hint">Leda is the guest AI voice for Nia in both Saturday stories. For Kore on Nia’s lines too, choose the duo below.</p>
+        <div class="voice-grid guest-duo">${choice('duo','Charon &amp; Kore only','Kore reads Nia')}</div>`:''}`:''}
     <div class="listen-sample" hidden><small class="category" role="status" id="audition-label"></small>
       <p lang="sw" id="audition-text"></p></div>
     <p class="audio-error" role="status"></p>
     ${extra || chirp.length?`<button id="compare-voices" type="button" aria-pressed="false" class="link" hidden>${icon('listen')}<span></span></button>`:''}
     <div class="reader-pick">
       ${choice('lauwo','Lauwo George','Human · Read together',`<img src="${Lauwo.media(taxi.page+'.jpg')}" alt="">`)}
-      <p class="voice-hint">${Lauwo.words.length} course words and ${Lauwo.cards.length} story cards in his own voice.${main?.speakers?' '+esc(pair)+' read the rest.':''}</p>
+      <p class="voice-hint">${Lauwo.words.length} course words and ${Lauwo.cards.length} story cards in his own voice.${guest?' The course cast reads the rest.':main?.speakers?' '+esc(pair)+' read the rest.':''}</p>
       ${fallback?`<p class="voice-limit">${fallback} reads the full line. Tap Lauwo to hear ${demo}.</p>`:''}
       <button class="link" type="button" data-do="lauwo-link">${icon('listen')} Practise with Lauwo</button>
     </div>
@@ -392,8 +435,9 @@ function voiceSettings(currentLine) {
     const name = (active==='lauwo' && 'Lauwo George') || Voices.nameOf(active) || system?.name ||
       (active==='cast-tz' && pack?.tz ? 'Daudi & Rehema' : active==='cast-ke'?'Rafiki & Zuri' :
         pack?.speakers?Voices.castName():'Automatic');
+    const cast = active==='duo'?'Charon & Kore only':active==='auto' && pack?.nia?'Charon & Kore · Leda as Nia':name;
     const prefix = saved ? (storeOK?'Saved':'This visit only') : expired?'Unavailable':'In use';
-    $('#voice-saved').textContent = prefix+' · '+name+(notes?.checked?' · Notes first':'');
+    $('#voice-saved').textContent = prefix+' · '+cast+(notes?.checked?' · Notes first':'');
   }
   function choose(voice) {
     Voices.stop();
@@ -455,7 +499,11 @@ function voiceSettings(currentLine) {
         const line = Lauwo.preview(currentLine);
         return audition(button,[{line,model:Lauwo.recording(line)}]);
       }
-      const lines = Voices.nameOf(choice) ? [samples[0]] : samples;
+      // Start both cast previews on the one role that changes. A preview
+      // launched from a specific line must always use that exact line.
+      const previewNia = !currentLine && pack?.nia && ['auto','duo'].includes(choice);
+      const lines = previewNia ? [byId('rain').pages[0][1],...samples] :
+        Voices.nameOf(choice) ? [samples[0]] : samples;
       audition(button,lines.map(line=>({line,model:Voices.course(line,choice)})));
     };
   }
@@ -629,7 +677,11 @@ function voiceClick(cmd, value, el) {
       const message = el.closest('.sound')?.querySelector('.audio-error') || $('#panel .audio-error');
       if (message) message.textContent='';
       Voices.play(value,courseVoice(),cmd==='slow',el,()=>{
-        if (!$('#panel').open && $('#transcript')) enableChoices();
+        if (!$('#panel').open && $('#transcript') && el.closest('.script')) {
+          learner.session.heard=true;
+          persist();
+          enableChoices();
+        }
       },()=>{
         if (message) message.textContent='Couldn’t play this line. Try again or choose a different voice.';
       },cmd==='play-note'?Voices.note():undefined);

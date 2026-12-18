@@ -8,7 +8,7 @@ import re
 from tempfile import TemporaryDirectory
 
 from gen_swahili_audio import DEFAULT_VOICES, signature
-from voice_pack import phrases
+from voice_pack import phrases, nia_lines
 
 
 def embedded_pack(html):
@@ -45,9 +45,17 @@ def restore(build, output):
         if model['voice'] != voice or set(model['audio']) != set(texts):
             raise ValueError(f"Missing {name} recordings or mismatched course.")
         models.append((name.lower(), model, None))
+    if 'nia' in pack:
+        models.append(('leda', pack['nia'], None))
+    count = 0
     with TemporaryDirectory(dir=output.parent) as tmp:
         staging = Path(tmp) / 'cache'
         for name, model, folder in models:
+            if name == 'leda':
+                texts = {p['id']: p['text'] for p in nia_lines()}
+                if model['voice'] != 'sw-KE-Chirp3-HD-Leda':
+                    raise ValueError("Unexpected guest voice")
+            count += len(texts)
             if set(model['ids']) != set(texts) or (folder and model['folder'] != folder):
                 raise ValueError(f"Unexpected audio pack for {name}.")
             target = staging / name
@@ -84,7 +92,7 @@ def restore(build, output):
                     (target / 'cues.json').write_text(json.dumps(cues))
             (target / 'manifest.json').write_text(json.dumps(manifest))
         staging.rename(output)
-    print(f"Restored {len(models) * len(texts)} recordings to {output}.")
+    print(f"Restored {count} recordings to {output}.")
 
 
 if __name__ == '__main__':

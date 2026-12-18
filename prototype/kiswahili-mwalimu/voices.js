@@ -56,6 +56,13 @@ const Voices = (() => {
     const voices = googleVoices();
     return voices.includes(charon) && voices.includes(kore);
   }
+  function guest(text) {
+    const pack = window.MIZIZI_PACK?.nia;
+    const id = audioId(text);
+    if (!hasGoogleCast() || pack?.voice!=='sw-KE-Chirp3-HD-Leda' || !pack.audio?.[id]) return;
+    return {type:'pack',speaker:pack.voice,id,pack,timings:pack.timings?.[id],
+      label:'Leda as Nia · Kenyan Kiswahili · Google AI'};
+  }
   function preferred(voice) {
     // Keep explicit choices. Only migrate the retired experimental recordings.
     if (hasGoogleCast() && (voice==='sw-voca-jabali' || voice==='sw-voca-neema')) return 'auto';
@@ -73,7 +80,9 @@ const Voices = (() => {
     }
     const main = window.MIZIZI_PACK;
     const id = audioId(text);
-    if ((!variant || variant==='auto') && hasGoogleCast()) {
+    if ((!variant || variant==='auto' || variant==='duo') && hasGoogleCast()) {
+      const nia = variant!=='duo' && guest(text);
+      if (nia) return nia;
       // Follow the original character assignment, including Kore for the deck.
       const role = main.speakers?.[id];
       if (role!==rafiki && role!==zuri) return;
@@ -103,12 +112,12 @@ const Voices = (() => {
   // and any exact-line voice note untouched. Resolve a cast to this line's role.
   function comparison(text, variant) {
     if (!Object.hasOwn(names,variant) && !google.test(variant) &&
-        !['auto','cast-ke','cast-tz'].includes(variant)) return [];
+        !['auto','duo','cast-ke','cast-tz'].includes(variant)) return [];
     const first = course(text, variant);
     if (!first) return [];
     if (hasGoogleCast()) {
       const counterpart = {
-        [charon]:rafiki, [kore]:zuri, [rafiki]:charon, [zuri]:kore,
+        'sw-KE-Chirp3-HD-Leda':kore, [charon]:rafiki, [kore]:zuri, [rafiki]:charon, [zuri]:kore,
         'sw-TZ-DaudiNeural':charon, 'sw-TZ-RehemaNeural':kore
       }[first.speaker];
       const match = counterpart && course(text,counterpart);
@@ -140,7 +149,7 @@ const Voices = (() => {
     const voices = available();
     const chosen = voices.find(v => v.voiceURI === voice);
     const device = chosen || voices[0];
-    const explicit = Object.hasOwn(names,voice) || google.test(voice) || voice==='cast-ke' || voice==='cast-tz';
+    const explicit = Object.hasOwn(names,voice) || google.test(voice) || voice==='duo' || voice==='cast-ke' || voice==='cast-tz';
     const model = course(text, explicit || voice==='lauwo' ? voice : 'auto');
     if (chosen && !explicit) {
       result.push({type:'speech', device, label:device.name+' · '+device.lang});
@@ -293,6 +302,6 @@ const Voices = (() => {
     Recorder.clear();
     stop();
   }
-  return {init, available, source, course, comparison, note, names, nameOf, googleVoices, hasGoogleCast, castName, preferred, play, stop, clear, save,
+  return {init, available, source, course, guest, comparison, note, names, nameOf, googleVoices, hasGoogleCast, castName, preferred, play, stop, clear, save,
     has:text => family.has(text), stored:() => [...family.keys()]};
 })();

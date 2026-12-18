@@ -115,7 +115,7 @@ def load_pack(directory, embed, compact=False, scenes_only=False):
     embedded = set()
     if embed and scenes_only:
         package["audio"] = {k: data_url(directory / (k + ".mp3"), "audio/mpeg")
-                            for k in sorted(package["timings"])}
+                            for k in sorted(package["timings"]) if k in {"dafa5081", "d5981fc0"}}
     elif embed:
         # A stories-only build is useful during editing. A full build must include every card.
         stories = core_ids(False)
@@ -151,14 +151,26 @@ def defer_deck(html, packs):
     return html.replace("</body>", "\n".join(chunks) + "\n</body>")
 
 
-def google_pack(folder, ids, existing):
+def nia_lines():
+    scenes = json.loads(subprocess.check_output(
+        ["node", "-p", "JSON.stringify(require('./stories.js'))"], cwd=ROOT))
+    wanted = {page[1] for s in scenes for page in s['pages'] if page[0] == 'Nia'}
+    lines = [p for p in phrases() if p['text'] in wanted]
+    if not wanted or len(lines) != len(wanted):
+        raise ValueError("Regenerate the course prompts to include Nia's dialogue.")
+    return lines
+
+
+def google_pack(folder, ids, existing, *, guest=False):
     """Only expose a complete set of distinct, verified sw-KE recordings."""
     from gen_swahili_audio import CHIRP, signature
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     voice = manifest["voice"]
     if not CHIRP.fullmatch(voice) or any(pack.get("voice") == voice for _, pack, _, _ in existing):
         raise ValueError("Expected a distinct sw-KE Chirp 3 HD voice.")
-    lines = {p["id"]: p["text"] for p in phrases()}
+    if guest and voice != "sw-KE-Chirp3-HD-Leda":
+        raise ValueError("Expected the Leda recordings for Nia.")
+    lines = {p["id"]: p["text"] for p in (nia_lines() if guest else phrases())}
     if set(ids) != set(lines) or set(manifest["ids"]) != set(lines) or len(manifest["ids"]) != len(lines):
         raise ValueError("Google voices need the full course, including every flashcard.")
     for key, text in lines.items():
@@ -171,7 +183,7 @@ def google_pack(folder, ids, existing):
     cues = folder / "cues.json"
     if cues.exists():
         timings = json.loads(cues.read_text(encoding="utf-8"))
-        if set(timings) != set(existing[0][1]["timings"]):
+        if set(timings) != set(existing[0][1]["timings"]).intersection(ids):
             raise ValueError(f"Missing scene cues for {voice}")
         for key, cue in timings.items():
             ms = cue["ms"]
@@ -182,7 +194,7 @@ def google_pack(folder, ids, existing):
     return model
 
 
-def assemble(directory, output, embed=False, tz=None, alternates=None, voca=None, chirp=None):
+def assemble(directory, output, embed=False, tz=None, alternates=None, voca=None, chirp=None, nia=None):
     if output.exists():
         raise FileExistsError(f"Choose a new output directory instead of {output}.")
     if voca and not alternates:
@@ -192,7 +204,7 @@ def assemble(directory, output, embed=False, tz=None, alternates=None, voca=None
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     from gen_swahili_audio import DEFAULT_VOICES
     # Keep both Kenyan HD takes at source quality for every prompt, including the deck.
-    # Other casts still have inline scenes, with the remaining MP3s available on demand.
+    # Keep regional comparison samples inline. Other Microsoft clips load on demand.
     voices = {json.loads((folder / "manifest.json").read_text())["voice"] for folder in chirp or []}
     hd = embed and set(DEFAULT_VOICES).issubset(voices)
     package = load_pack(directory, embed, bool(alternates), scenes_only=hd)
@@ -238,6 +250,13 @@ def assemble(directory, output, embed=False, tz=None, alternates=None, voca=None
             package.setdefault("chirpPacks", {})[name] = model
             suffix = ".chirpPacks." + name
         packs.append((folder, model, "audio-" + voice, suffix))
+    if nia:
+        if not hd:
+            raise ValueError("Nia requires both embedded Kenyan Google voices.")
+        ids = [p["id"] for p in nia_lines()]
+        guest = google_pack(nia, ids, packs, guest=True)
+        guest["audio"] = {key: data_url(nia / (key + ".mp3"), "audio/mpeg") for key in ids}
+        package["nia"] = guest
     for _, model, dest, _ in packs:
         model["folder"] = dest
     if embed:
@@ -279,5 +298,6 @@ if __name__ == "__main__":
                         help="Complementary takes for individual speaker selection. Embedding uses ffmpeg.")
     parser.add_argument("--voca", type=Path, help="Folder of Jabali and Neema clips from narrate_voca.py")
     parser.add_argument("--chirp", type=Path, action="append", help="Complete Google sw-KE speaker folder. Repeat per voice.")
+    parser.add_argument("--nia", type=Path, help="Leda’s five guest lines for Nia, embedded only")
     args = parser.parse_args()
-    assemble(args.directory, args.output, args.embed, args.tz, args.alternates, args.voca, args.chirp)
+    assemble(args.directory, args.output, args.embed, args.tz, args.alternates, args.voca, args.chirp, args.nia)

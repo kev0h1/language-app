@@ -33,6 +33,8 @@ A child wants to play outside and an adult is watching the clouds. How do the pe
 
 *First task* · Ask a family for one phrase they use when rain starts. Sketch three views from the same doorway. Invite the child to make a sound for each view.
 
+**Related work** · *Before the rain* and *The third cup* are original fiction in the adult course. The family project remains open for locally contributed expressions, permission and a human reading.
+
 ## Places and languages
 
 ### C03

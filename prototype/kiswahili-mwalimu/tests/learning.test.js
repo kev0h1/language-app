@@ -10,7 +10,7 @@ const first = stories[0], write = {id:first.id,skill:'write'};
 const root = path.resolve(__dirname,'..');
 
 test('each original story has artwork, four exercises, a cited note and a scene to listen to',()=>{
-  assert.equal(new Set(stories.map(s=>s.id)).size,8);
+  assert.equal(new Set(stories.map(s=>s.id)).size,10);
   for (const story of stories) {
     assert.ok(story.pages[story.listen[0]] && story.pages.length>=3);
     assert.ok(story.source[1].startsWith('https://'));
@@ -50,7 +50,7 @@ test('skills don’t share credit and transcript-only listening never counts',()
   assert.equal(L.due(s,start+599999).length,0);
   assert.deepEqual(L.due(s,start+600000),[write]);
   const next = L.lesson(s,stories[1],start+600000);
-  assert.deepEqual(next.tasks.map(L.key),['matatu/write','lamu/write','lamu/listen','lamu/speak','lamu/read']);
+  assert.deepEqual(next.tasks.map(L.key),['lamu/write','lamu/listen','lamu/speak','lamu/read','matatu/write']);
   assert.equal(L.lesson(s,first,start+day).tasks.length,4);
   assert.equal(L.practice(s,stories,'write',start+day).tasks[0].id,first.id);
   assert.equal(L.practice(s,stories,'review',start+day).tasks.length,2);

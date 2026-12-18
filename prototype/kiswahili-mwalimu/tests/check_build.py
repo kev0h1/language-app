@@ -14,6 +14,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from restore_audio import embedded_pack
+from voice_pack import nia_lines
 
 
 def unpack(data):
@@ -30,7 +31,7 @@ def decode(raw):
     return len(samples) / 24
 
 
-def check(build, kenya, tanzania, alternates=None, voca=None, chirp=None):
+def check(build, kenya, tanzania, alternates=None, voca=None, chirp=None, nia=None):
     src = (build / 'index.html').read_text(encoding='utf-8')
     pack = embedded_pack(src)
     assert '<script src=' not in src
@@ -94,14 +95,29 @@ def check(build, kenya, tanzania, alternates=None, voca=None, chirp=None):
         with ThreadPoolExecutor(max_workers=4) as pool:
             list(pool.map(verify_google, phrases))
         print(voice, 'verified', len(phrases), 'embedded' if model else 'on-demand', 'MP3s', flush=True)
+    assert bool(nia) == bool(pack.get('nia'))
+    if nia:
+        guest = pack['nia']
+        ids = {p['id'] for p in nia_lines()}
+        assert set(guest['ids']) == set(guest['timings']) == set(guest['audio']) == ids
+        cues = json.loads((nia / 'cues.json').read_text())
+        for key in ids:
+            raw = unpack(guest['audio'][key])
+            assert raw == (nia / (key + '.mp3')).read_bytes()
+            expected = sha256((guest['voice'] + '\n' + phrases[key] + '\n').encode() + raw).hexdigest()
+            ms = guest['timings'][key]
+            assert cues[key] == {'digest':expected,'ms':ms}
+            assert sorted(set(ms)) == ms and len(ms) == len(pack['timings'][key])
+            assert 0 <= ms[0] < ms[-1] < decode(raw)
+        print('Verified',len(ids),'guest lines with Leda.')
     for region, folder, model, extra in packs:
         assert set(model['ids']) == set(phrases)
-        embedded_keys = set(model['timings']) if hd else core
+        embedded_keys = {'dafa5081', 'd5981fc0'} if hd else core
         assert set(model['audio']) == embedded_keys
         assert model['folder'] == extra
-        standalone = set(phrases) - (set(model['timings']) if alternates else core)
+        standalone = set(phrases) - (set(model['timings']) if alternates and not hd else embedded_keys)
         assert {p.stem for p in (build / extra).glob('*.mp3')} == standalone
-        assert len(model['timings']) == 25
+        assert len(model['timings']) == 35
 
         def verify(key):
             speaker = model['speakers'][key]
@@ -140,5 +156,6 @@ if __name__ == '__main__':
     parser.add_argument("--alternates", type=Path, nargs=2)
     parser.add_argument("--voca", type=Path)
     parser.add_argument("--chirp", type=Path, action="append")
+    parser.add_argument("--nia", type=Path)
     args = parser.parse_args()
-    check(args.build, args.kenya, args.tanzania, args.alternates, args.voca, args.chirp)
+    check(args.build, args.kenya, args.tanzania, args.alternates, args.voca, args.chirp, args.nia)

@@ -4,6 +4,7 @@
 const STORIES = [
   {
     id: 'matatu', title: 'Matatu to town', sw: 'Matatu ya kwenda mjini', region: 'Nairobi',
+    recap: 'Juma took a matatu to buy mangoes for Grandma. She beat him to the market.',
     topic: 'Modern life', level: 1, goal: 'Ask the fare and say where you’d like to get off.',
     pages: [
       ['Juma', 'Ninasubiri matatu. Nataka kwenda sokoni kumnunulia bibi yangu maembe.', 'I’m waiting for a matatu. I want to go to the market to buy my grandmother some mangoes.', 'stage'],
@@ -28,6 +29,7 @@ const STORIES = [
   },
   {
     id: 'lamu', title: 'The doors of Lamu', sw: 'Milango ya Lamu', region: 'Lamu',
+    recap: 'Amina found three carved doors. Grandpa opened the middle one.',
     topic: 'History', level: 1, goal: 'Find your way through the old town using landmarks.',
     pages: [
       ['Amina', 'Jahazi linafika Lamu. Nina picha ya nyumba ya babu, lakini sijui njia.', 'The dhow arrives in Lamu. I have a photo of Grandpa’s house, but I don’t know the way.'],
@@ -51,6 +53,7 @@ const STORIES = [
   },
   {
     id: 'nyatiti', title: 'Eight strings in Kisumu', sw: 'Nyuzi nane', region: 'Kisumu',
+    recap: 'Atieno heard a beat by the lake and spotted the ring on the musician’s toe.',
     topic: 'Communities', level: 2, goal: 'Listen for numbers and describe what you hear.',
     pages: [
       ['Atieno', 'Tukiwa kando ya ziwa, nasikia muziki. Sioni anayepiga ngoma.', 'By the lake, I hear music. I can’t see who’s playing the drum.'],
@@ -74,6 +77,7 @@ const STORIES = [
   },
   {
     id: 'seedlings', title: 'A seedling for tomorrow', sw: 'Mche wa kesho', region: 'Nyeri',
+    recap: 'Wanjiru found the tree she had planted with Grandma behind the school.',
     topic: 'History', level: 2, goal: 'Tell a family memory in the past tense.',
     pages: [
       ['Wanjiru', 'Nilipokuwa mtoto, nilipanda mti na nyanya yangu. Kila siku nilibeba maji.', 'When I was a child, I planted a tree with my grandmother. Every day I carried water.'],
@@ -97,6 +101,7 @@ const STORIES = [
   },
   {
     id: 'rooftop', title: 'Nairobi after dark', sw: 'Usiku wa Nairobi', region: 'Nairobi',
+    recap: 'Imani wanted the song played again. Her sister arrived just in time.',
     topic: 'Modern life', level: 2, goal: 'Request a song and pick out a change of plan.',
     pages: [
       ['Imani', 'Nimefika mapema. Juu ya paa, rafiki yangu anajaribu spika mpya.', 'I’ve arrived early. On the rooftop, my friend is testing a new speaker.'],
@@ -120,6 +125,7 @@ const STORIES = [
   },
   {
     id: 'isukuti', title: 'Follow the drums', sw: 'Fuata mdundo', region: 'Western Kenya',
+    recap: 'Linet was nervous about dancing. Her aunt took her hand and pointed out the small drum.',
     topic: 'Communities', level: 1, goal: 'Compare sizes and invite a friend to join in.',
     pages: [
       ['Linet', 'Ninasikia ngoma tatu. Moja ni kubwa, nyingine ni ya kati, na ya mwisho ni ndogo.', 'I hear three drums. One is large, another is medium and the last is small.'],
@@ -143,6 +149,7 @@ const STORIES = [
   },
   {
     id: 'kaya', title: 'At the forest’s edge', sw: 'Pembezoni mwa msitu', region: 'Kilifi',
+    recap: 'Rehema waited for permission at the forest’s edge and heard a story there.',
     topic: 'Communities', level: 3, goal: 'Ask permission and understand a reason to wait.',
     pages: [
       ['Rehema', 'Tumefika pembezoni mwa msitu. Ninamwuliza mwenyeji wetu, “Tunaweza kuingia?”', 'We’ve reached the forest’s edge. I ask our host, “May we enter?”'],
@@ -166,6 +173,7 @@ const STORIES = [
   },
   {
     id: 'fort', title: 'The view from the fort', sw: 'Mandhari ya bandari', region: 'Mombasa',
+    recap: 'From the wall of Fort Jesus, Salim could see the ships entering Mombasa’s harbour.',
     topic: 'History', level: 3, goal: 'Describe a historic place using the passive voice.',
     pages: [
       ['Salim', 'Tulisoma kuhusu Ngome ya Yesu darasani. Leo nimesimama karibu na ukuta wake.', 'We read about Fort Jesus in class. Today I’m standing beside its wall.'],
@@ -186,6 +194,58 @@ const STORIES = [
       write: ["Write “When was the fort built?”","Ngome ilijengwa lini?","lini","Use lini after the passive verb.","Ni lini ngome ilijengwa?"]
     },
     home: 'Choose an old building you know. Ask when it was built and what it was used for.'
+  },
+  {
+    id:'rain', series:1, title:'Before the rain', sw:'Kabla ya mvua', region:'Nairobi',
+    recap: 'When rain kept Nia inside, Dad made a football out of two socks.',
+    topic:'Home', level:1, goal:'Make a plan for a rainy afternoon with Nia and her dad.',
+    pages:[
+      ['Nia','Baba, mvua ikinyesha, tutacheza wapi?','Dad, if it rains, where will we play?'],
+      ['Baba','Tutacheza sebuleni. Niletee soksi mbili.','We’ll play in the living room. Bring me two socks.'],
+      ['Nia','Mbili tu? Na wewe utavaa nini?','Just two? And what will you wear?'],
+      ['Baba','Hizi ni za kutengeneza mpira! Mimi nitakuwa kipa.','These are for making a ball! I’ll be the goalkeeper.','goal'],
+      ['Nia','Goli! Kumbe hapa ndipo soksi zangu zinapotelea!','Goal! So this is where my socks disappear to!','goal']
+    ],
+    words:{mvua:'rain',ikinyesha:'if it rains',tutacheza:'we will play',sebuleni:'in the living room',niletee:'bring me',soksi:'socks',mbili:'two',mpira:'ball',kipa:'goalkeeper',goli:'goal'},
+    noteTitle:'When do the rains come?',
+    note:'In Nairobi, the long rains usually fall from March to May. A second, shorter rainy season often comes between October and December. The timing varies across Kenya. What did your family do when a downpour interrupted a game?',
+    source:['Kenya Meteorological Department · Seasons','https://meteo.go.ke/documents/105/SoC_Kenya_2023_final.pdf#page=6'],
+    listen:[1,'Where does Dad suggest playing?','In the living room','In the kitchen','In the garden'],
+    read:['Mvua ikikoma, tutacheza nje. Kwa sasa, Baba ni kipa sebuleni.','When will they go outside?','When the rain stops','As soon as it rains','When Dad scores'],
+    say:['Ask Dad where you’ll play if it rains.','Baba, mvua ikinyesha, tutacheza wapi?','Pause after ikinyesha. The question comes in the second half.'],
+    write:['Write “If it rains, we’ll play inside.”','Mvua ikinyesha, tutacheza ndani.','ikinyesha','Use i-ki-nyesha for the condition and tu-ta-cheza for the plan.','Tutacheza ndani mvua ikinyesha.','Ikiwa mvua itanyesha, tutacheza ndani.'],
+    transfer:{
+      cue:'Mvua ikikoma, tutacheza wapi?',
+      say:['Say that if the rain stops, we’ll play outside.','Mvua ikikoma, tutacheza nje.','Keep the -ki- in ikikoma. Change the plan to nje.'],
+      write:['Write “If the rain stops, we’ll go outside.”','Mvua ikikoma, tutatoka nje.','tutatoka','Use tu- for we and -ta- for what happens next.','Tutatoka nje mvua ikikoma.']
+    },
+    home:'Finish “Mvua ikinyesha…” with a plan of your own. Then ask someone what they used for a ball when they were small.'
+  },
+  {
+    id:'cups', series:2, title:'The third cup', sw:'Kikombe cha tatu', region:'Nairobi',
+    recap: 'The spare cup belonged to Bibi. She came to referee Nia’s match.',
+    topic:'Home', level:1, goal:'Find out who is coming for tea by counting the cups.',
+    pages:[
+      ['Baba','Nia, tafadhali weka vikombe vitatu mezani.','Nia, please put three cups on the table.'],
+      ['Nia','Vikombe vitatu? Lakini sisi ni wawili tu!','Three cups? But there are only two of us!'],
+      ['Baba','Kikombe hiki cha bluu ni cha nani? Unakumbuka?','Whose blue cup is this? Do you remember?'],
+      ['Nia','Ni cha Bibi! Baba, kuna mtu anagonga mlango!','It’s Grandma’s! Dad, someone is knocking at the door!'],
+      ['Bibi','Hodi! Nimesikia kuna mechi. Nimekuja kuwa mwamuzi!','May I come in? I hear there’s a match. I’ve come to be the referee!','bibi']
+    ],
+    words:{weka:'put or set down',vikombe:'cups',vitatu:'three, with vikombe',mezani:'on the table',wawili:'two people',kikombe:'cup',bluu:'blue',anagonga:'is knocking on',mlango:'door',hodi:'may I come in?',mwamuzi:'referee'},
+    noteTitle:'How do you take your chai?',
+    note:'In Nia’s kitchen, Baba brews black tea with milk. Other Kenyan tea drinkers take it black or add spices. At your table, would you offer chai ya maziwa (tea with milk) or chai ya tangawizi (ginger tea)?',
+    source:['Tea Board of Kenya · Kenyan teas','https://www.teaboard.or.ke/images/downloads/dealer-profiles/Melvins-Teas-Product-Catalouge.pdf#page=33'],
+    listen:[4,'What role has Grandma come to play?','Referee','Goalkeeper','Coach'],
+    read:['Kikombe kimoja kiko jikoni. Vikombe viwili viko mezani.','Where are the two cups?','On the table','In the kitchen','At the door'],
+    say:['Invite Grandma in and offer her tea.','Karibu, Bibi. Utakunywa chai?','Answer Hodi with Karibu. Pause, then offer tea.'],
+    write:['Write “Three cups are on the table.”','Vikombe vitatu viko mezani.','vitatu','The vi- of vikombe appears in vitatu and viko too.','Mezani kuna vikombe vitatu.','Kuna vikombe vitatu mezani.','Vikombe vitatu vipo mezani.'],
+    transfer:{
+      cue:'Nilete vikombe vingapi?',
+      say:['Ask someone to bring two cups.','Leta vikombe viwili, tafadhali.','Hear vi- twice in vikombe viwili.'],
+      write:['Write “One cup is on the table.”','Kikombe kimoja kiko mezani.','kimoja','Use ki- for one cup, including on the number.','Kikombe kimoja kipo mezani.','Kuna kikombe kimoja mezani.','Mezani kuna kikombe kimoja.']
+    },
+    home:'Set a real table. Name one cup, then two, then three. Who would you love to put the third cup out for?'
   }
 ];
 if (typeof module !== 'undefined') module.exports = STORIES;

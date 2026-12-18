@@ -69,7 +69,9 @@ const Learning = (() => {
   function lesson(state, story, now) {
     const review = due(state, now).filter(t => t.id !== story.id).slice(0,2);
     const tasks = order(state).map(skill => ({id:story.id,skill}));
-    return {kind:'lesson', id:story.id, page:0, tasks:vary(state,[...review,...tasks]), index:0, results:[]};
+    // Finish the current story together. A due exercise from elsewhere is a coda.
+    return {kind:'lesson', flow:1, id:story.id, page:0, tasks:vary(state,[...tasks,...review]), index:0,
+      minutes:10,stopAt:tasks.length+review.length,updated:now,results:[]};
   }
   function practice(state, stories, skill, now) {
     let tasks = due(state, now);

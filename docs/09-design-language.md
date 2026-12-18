@@ -6,7 +6,7 @@ Mizizi means roots. Imagine a learner recognising their grandmother’s turn of 
 
 ## Screens to match
 
-These are captures of the working prototype. Tap a screen for full size. The mobile captures use a 393 CSS pixel phone frame with browser scrollbars. The orange ring shows keyboard focus. A returning learner sees their own lesson, review count and name. The captures predate the new Kenyan voice pair. Use the narrator order below when building the picker or labelling lesson and card audio.
+These are captures of the working prototype. Tap a screen for full size. The mobile captures use a 393 CSS pixel phone frame with browser scrollbars. The orange ring shows keyboard focus. A returning learner sees their own lesson, review count and name. The first set predates the Kenyan voice pair, Saturday episodes and time choices. Use the narrator order below when building the picker or labelling lesson and card audio.
 
 | Today | Story lesson | Flashcards |
 | --- | --- | --- |
@@ -17,6 +17,21 @@ These are captures of the working prototype. Tap a screen for full size. The mob
 | --- | --- | --- |
 | [![Optional reading prompt](screens/check.jpg)](screens/check.jpg) | [![Lauwo George selected above the Kenyan course voices](screens/voices.jpg)](screens/voices.jpg) | [![A child reads while a baby sleeps](screens/reading.jpg)](screens/reading.jpg) |
 | A single decision and a visible skip. | Name the narrator and explain where the recordings are available. | Leave space to pause, whisper or talk. |
+
+### A Saturday with Nia and lesson length
+
+| Before the rain | The third cup |
+| --- | --- |
+| [![Nia and Dad watching a Nairobi shower](../prototype/kiswahili-mwalimu/art/rain.webp)](../prototype/kiswahili-mwalimu/art/rain.webp) | [![Nia holds the third cup as Dad pours tea](../prototype/kiswahili-mwalimu/art/cups.webp)](../prototype/kiswahili-mwalimu/art/cups.webp) |
+| **Part 1 · Conditionals** opens on Nia asking where they’ll play. | **Part 2 · Ngeli** asks who the extra cup is for. |
+
+Use these examples to check the 393 px phone layout. Reproduce them with a local demo profile.
+
+- **Today** places both episode cards directly under the hero on a returning learner’s screen. The label can wrap. Keep both titles visible above the bottom navigation.
+- **How long have you got?** opens in a dialog. Stack three full-width choices. Put the minutes at left and the actual skills in the second line. Closing leaves the learner on Today.
+- **One cup or three?** uses a shallow illustration above the script. After an answer, highlight *vitatu* in the full sentence and explain the repeated *vi-* in *vikombe vitatu viko*. Put **Compare both forms** below playback.
+- **Where we left off** pairs Bibi’s arrival with the reminder about the spare cup. The last Kiswahili line has a mint rule. The bookmark panel below it names the next step. **Change time** and **Continue** sit together at the bottom.
+- **Kiswahili voices** shows the active cast and the speaker used for the preview separately. For a quick check, switch between the two cast buttons and listen to *Baba, mvua ikinyesha, tutacheza wapi?*
 
 ### Story cards for adults
 
@@ -34,10 +49,13 @@ The page and book covers above include artwork from African Storybook via Storyb
 
 | Surface | Layout and behaviour |
 | --- | --- |
-| **Today** · `#nyumbani` | Greeting and My plan. One illustrated hero holds a place, title, practical goal, time and one yellow action. Give a saved session priority. Offer the level check below the hero when no plan or session exists. Four skill tiles lead to practice. A shorter family banner and story shelf follow. |
+| **Today** · `#nyumbani` | Greeting and My plan. One illustrated hero holds a place, title, practical goal, time and one yellow action. Give a saved session priority. Offer the level check below the hero when no plan or session exists. Place the two illustrated **A Saturday with Nia** episode cards side by side with their grammar topics. Four skill tiles lead to practice. A shorter family banner and story shelf follow. |
 | **My plan** | Keep the learner in context with a native dialog. Starting support, automatic adaptation, preferred skill, interests and motion are editable. The optional six-prompt check recommends support and previews a story. Skips carry no score. Show the learner the effect before saving. |
-| **Lesson** · open a story | Replace navigation with exit, title, segmented progress and position. The picture establishes place. Name the speaker, set the Kiswahili line in large serif type, add translation and one audio group. Underlined words open a meaning and a path to flashcards. Follow the scene with a sourced cultural note, four skills and a practical question to try at home. |
-| **Kiswahili voices** | Open from the header or the speaker under a line. Show the saved choice, then a full-width **Charon & Kore** button with **Default · By character**. Place the two **Solo** buttons side by side below. Compare plays the same line without saving. Follow with Lauwo George, the taxi illustration, recording coverage and a link to practice. Keep Rafiki, Zuri, Daudi and Rehema under **More AI voices**. Tapping a name previews and saves. Announce playback only once sound starts. Stop on close. |
+| **Lesson** · open a story | Replace navigation with exit, title, segmented progress and position. The picture establishes place. Name the speaker, set the Kiswahili line in large serif type, add translation and one audio group. Underlined words open a meaning and a path to flashcards. After the last line, ask for one change in a sentence. Follow it with a sourced cultural note, four skills and a practical question to try at home. |
+| **Choose time** | Show a small illustration and three estimates. A short visit ends after the grammar question. Five minutes adds culture and two skills. Ten includes the whole lesson. The clock in the title bar changes the plan. Never run a countdown. Use **Keep going** or **Save for later** at a pause. |
+| **Where we left off** | Give the learner the previous line with optional translation, its speaker and a replay button. After the story include one sentence to recall the plot. Say what comes next and offer **Change time** and **Continue**. Avoid revealing the next answer. |
+| **Grammar in stories** · `#grammar` | Let learners filter by pattern and revisit either direction. Use the same illustration, highlight the changing word in the model and offer full-line audio. Write feedback about the specific contrast in the sentence. Explain the grammar term in plain language. |
+| **Kiswahili voices** | Open from the header or the speaker under a line. Show the saved choice, then a full-width **Charon & Kore** button with **By character · Leda as Nia** when the guest is installed. **Charon & Kore only** uses Kore for Nia. Start both cast previews with Nia’s question unless the learner has opened a specific line. Place the two **Solo** buttons side by side below. Compare plays the same line without saving. Follow with Lauwo George, the taxi illustration, recording coverage and a link to practice. Keep Rafiki, Zuri, Daudi and Rehema under **More AI voices**. Tapping a name previews and saves. Announce playback only once sound starts. Stop on close. |
 | **Practise with Lauwo** · `#lauwo` | Offer Taxi ride, At home and Course words. Record the adult’s position separately from the picture book and the story lesson. The adult chooses which cards enter spaced review. Keep the page credits one action away. |
 | **Practice** · `#practice` | Give equal visual weight to listening, speaking, reading and writing. Show reviews if due. Study tools use title, one useful line and a chevron. Keep the model distinct from the learner’s recording. |
 | **Cards** · `#kumbuka` | Reveal word and sentence as separate audio targets. Give each its own normal speed, slow speed, voice note and source. In recall, explicitly label hearing the answer as help and schedule another attempt. |
@@ -79,6 +97,10 @@ Mizizi’s original pictures use **screen-printed gouache**. Keep rich petrol an
 3. Leave all interface text, labels and controls to HTML. Keep pictures free of built-in buttons, fake writing, decorative flags and unrelated cultural symbols. Preserve licensed book illustrations in full at their original aspect ratio.
 4. Export WebP into `art/`. Reuse the story ID for its cover, then specify any page-specific asset in the fourth slot of its page tuple. Set focal points with `.art-ID` selectors. Verify the still at phone size and at desktop width. The original art is generated and still needs local review. Never present it as historical evidence.
 
+### A Saturday with Nia
+
+Keep Nia recognisable through both episodes. Use two hair puffs and a mustard football shirt, Dad in teal and Bibi in a patterned dress. Keep their eyes and the key object clear of the lower caption. Carry the action from the rainy veranda into the living room and on to the tea table. Use [rain](../prototype/kiswahili-mwalimu/art/rain.webp), [goal](../prototype/kiswahili-mwalimu/art/goal.webp), [cups](../prototype/kiswahili-mwalimu/art/cups.webp) and [Bibi](../prototype/kiswahili-mwalimu/art/bibi.webp) as references. The light rain effect is decorative and respects reduced motion.
+
 ### Brief to adapt
 
 > Paint a wide editorial gouache illustration of [people and relationship] in [specific place] at [time]. Capture [one action] through [gesture or expression]. Include [two observed details]. Use layered screen-print texture, deep green shadows, warm ochre light and a controlled coral accent. Keep [focal point] visible in [target crop]. Leave [area] quiet for live copy. Match the attached Mizizi scene’s print texture and the character reference. No typesetting or interface.
@@ -86,13 +108,13 @@ Mizizi’s original pictures use **screen-printed gouache**. Keep rich petrol an
 ## Motion, sound and language
 
 - A scene enters over 580 ms and the text over 320 ms. A distant bird can drift or a voice icon can pulse during playback. Stop motion on exit. Honour system reduced motion and the learner’s setting. A static frame must communicate the same action.
-- Use Kiswahili first in the passage. Keep English support optional beyond Guided. Mark Kiswahili with `lang="sw"`. A source label should name the speaker and region where known. Label AI. Charon and Kore use Google’s Kenyan Kiswahili preset. The optional Microsoft Kenya and Tanzania presets can sound alike. Keep the [model credits](../prototype/kiswahili-mwalimu/README.md#audio-and-privacy) accessible in the dialog. Keep the visible name, audio and highlights tied to the same take, including at slow speed. Google’s story highlights use approximate word times. A replay always uses the same speaker’s recording. Explain when a saved note takes priority. Family books keep their credited human reader.
+- Use Kiswahili first in the passage. Keep English support optional beyond Guided. Mark Kiswahili with `lang="sw"`. A source label should name the speaker and region where known. Label AI. Charon, Kore and Leda use Google’s Kenyan Kiswahili preset. Leda plays a fictional young character in the adult course. Label the voice as AI and make no claim about the age of a speaker. The optional Microsoft Kenya and Tanzania presets can sound alike. Keep the [model credits](../prototype/kiswahili-mwalimu/README.md#audio-and-privacy) accessible in the dialog. Keep the visible name, audio and highlights tied to the same take, including at slow speed. Google’s story highlights use approximate word times. A replay always uses the same speaker’s recording. Explain when a saved note takes priority. Family books keep their credited human reader.
 - Test the narrator order in **Matatu to town**. Scene two should show Juma with **Charon · Kenyan Kiswahili · Google AI**. Scene three should switch to Kore for the conductor. Save *nauli* to a card, listen for Kore, then choose Charon solo and replay the card. The word, example and both speed controls should honour the choice. Check the saved-note override separately. **Mbuzi, Mbwa na Ng’ombe** always credits and plays Lauwo George.
 - Provide visible focus, text alongside colour feedback, named icon buttons and an accessible stop action. When the microphone is blocked, keep the upload and phone-recorder routes. When audio fails, keep the text and retry. Never award listening credit for reading a transcript.
 - Prefer a small, kind invitation such as “Who could we read to?” or “Ask to get off at the market.” Give a reason to return to a phrase. Avoid rankings, guilt and unsupported claims about fluency.
 
 ## Agent handoff
 
-Start in [the prototype guide](../prototype/kiswahili-mwalimu/README.md). The app uses static scripts loaded in order. `mizizi.js` owns routes, plans and profiles. `stories.js` owns fictional lesson content. `learning.js` owns scheduling and support. `player.js`, `voices.js` and `recording.js` own narration, playback and adult voice notes. `placement.js` owns the check. `books.js` and `family.js` own the family reader. `lauwo.js` maps exact text to recordings and credits. `story-cards.js` owns adult practice. Keep changes to classic cards in `index.html` aligned with `scripts/extract.js`.
+Start in [the prototype guide](../prototype/kiswahili-mwalimu/README.md). The app uses static scripts loaded in order. `mizizi.js` owns routes, plans and profiles. `stories.js` owns fictional lesson content. `learning.js` owns scheduling and support. `patterns.js` holds the paired sentences. `journey.js` handles checkpoints, saved places and grammar reviews. `journey-ui.js` presents them. `player.js`, `voices.js` and `recording.js` own narration, playback and adult voice notes. `placement.js` owns the check. `books.js` and `family.js` own the family reader. `lauwo.js` maps exact text to recordings and credits. `story-cards.js` owns adult practice. Keep changes to classic cards in `index.html` aligned with `scripts/extract.js`.
 
 Before handing work on, run the checks in the prototype guide, refresh affected screen references, record content sources and identify anything that still needs a speaker, cultural reviewer or physical device. Keep generated voice packs, builds, private family references and credentials out of Git.

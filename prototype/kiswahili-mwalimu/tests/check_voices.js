@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
+const niaLines = new Set(require('../stories.js').flatMap(s=>s.pages).filter(p=>p[0]==='Nia').map(p=>p[1]));
 const phrases = require('../scripts/phrases.json');
 const html = fs.readFileSync(path.join(process.argv[2],'index.html'),'utf8');
 const pack = JSON.parse(html.match(/^window\.MIZIZI_PACK = (.*?); \/\/ AUDIO_MANIFEST$/m)[1]);
@@ -35,13 +36,19 @@ async function check() {
   const hd = Object.values(pairByRole).every(key=>pack.chirp?.includes(key));
   assert.equal(router.hasGoogleCast(),hd);
   assert.equal(router.castName(),hd?'Charon & Kore':'Rafiki & Zuri');
+  if (pack.nia) {
+    assert.equal(Object.keys(pack.nia.audio).length,niaLines.size);
+    assert.equal(pack.nia.voice,'sw-KE-Chirp3-HD-Leda');
+  }
   for (const {id,text} of phrases) {
     const heard = new Set();
     const clip = narrator.words.find(x=>x.sw===text);
     playing=null;
     await router.play(text,{voice:'lauwo'},false,null,assert.fail,assert.fail);
-    const role = hd ? pairByRole[pack.speakers[id]] : pack.speakers[id];
-    const automatic = hd ? pack.chirpPacks[role.split('-').pop()] : pack;
+    const isNia = pack.nia && niaLines.has(text);
+    const duoRole=pairByRole[pack.speakers[id]];
+    const role = isNia ? pack.nia.voice : hd ? duoRole : pack.speakers[id];
+    const automatic = isNia ? pack.nia : hd ? pack.chirpPacks[role.split('-').pop()] : pack;
     const autoSrc = automatic.audio[id] || automatic.folder+'/'+id+'.mp3';
     const expected = clip ? books[clip.file] : autoSrc;
     assert.ok(playing && playing===expected,'Incorrect human recording or Kenya fallback for '+id);
@@ -56,7 +63,14 @@ async function check() {
     if(hd){
       const [first,second]=router.comparison(text,'auto');
       assert.equal(first.speaker,role);
-      assert.equal(second.speaker,pack.speakers[id]);
+      assert.equal(second.speaker,isNia?'sw-KE-Chirp3-HD-Kore':pack.speakers[id]);
+      await router.play(text,{voice:'duo'},false,null,assert.fail,assert.fail);
+      assert.equal(router.source(text,'duo').speaker,duoRole);
+      assert.ok(playing===pack.chirpPacks[duoRole.split('-').pop()].audio[id]);
+      if (isNia) {
+        assert.notEqual(playing,autoSrc);
+        assert.equal(router.source(text,'auto').timings,pack.nia.timings[id]);
+      }
       assert.equal(first.id,second.id);
     }
     for (const voice of voices) {
@@ -111,6 +125,6 @@ async function check() {
     }
   }
   console.log('Verified',narrator.words.length,'course words and',narrator.cards.length,'story cards with full pages.');
-  console.log(voices.length+(pack.chirp?.length||0),'individual voices and',hd?3:2,'pairs verified for',phrases.length,'phrases.');
+  console.log(voices.length+(pack.chirp?.length||0),'solo voices,',hd?3:2,'pairs,',pack.nia?niaLines.size:0,'guest lines,',phrases.length,'prompts.');
 }
 check().catch(error=>{ console.error(error); process.exitCode=1; });

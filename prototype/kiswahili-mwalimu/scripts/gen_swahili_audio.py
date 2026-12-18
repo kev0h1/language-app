@@ -152,6 +152,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--voices", action="store_true", help="List the project's sw-KE Chirp 3 HD voices")
+    mode.add_argument("--nia", action="store_true", help="Record only the lines for Nia with Leda")
     mode.add_argument("--sample", action="store_true", help="Read four actual course prompts per voice")
     parser.add_argument("--voice", default=os.getenv("VOICE"), help="Full voice name returned by --voices")
     parser.add_argument("--directory", type=Path, help="Output folder for a single course voice")
@@ -166,6 +167,11 @@ def main():
         parser.error("Samples are kept separately in samples/<voice>.")
     lines = sample_lines(phrases()) if args.sample else phrases()
     requested = [args.voice] if args.voice else list(DEFAULT_VOICES if args.sample else DEFAULT_VOICES[:1])
+    if args.nia:
+        from voice_pack import nia_lines
+        lines, requested = nia_lines(), ["sw-KE-Chirp3-HD-Leda"]
+        if not args.directory and not args.dry_run:
+            parser.error("Choose a separate --directory for Nia.")
     print(f"{len(requested)} voice(s), {len(lines)*len(requested)} requests, "
           f"{sum(len(p['text']) for p in lines)*len(requested)} characters before caching")
     if args.dry_run:

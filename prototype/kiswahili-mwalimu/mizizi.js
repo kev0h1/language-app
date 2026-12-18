@@ -29,8 +29,6 @@ function persist() {
 }
 const courseVoice = () => ({voice:learner.voice, useNotes:learner.useNotes !== false});
 const dueNow = () => Learning.due(learner,Date.now());
-const duration = story => story.pages.length + 2;
-const minutes = story => `${icon('clock')} ${duration(story)} min`;
 const action = (tab, title) => `<button class="link" data-act="go" data-tab="${tab}">${title} ${icon('arrow')}</button>`;
 // The mobile build includes full-resolution artwork in the page itself.
 // Keep the unpacked source usable on disk and retry transient asset failures.
@@ -59,7 +57,7 @@ function languageButton() {
   return `${mark}Kiswahili${icon('down')}`;
 }
 function navBar() {
-  const here = U.tab === 'together' ? 'explore' : U.tab === 'stats' ? 'progress' : legacy[U.tab] ? 'practice' : U.tab;
+  const here = U.tab === 'grammar'?'practice':U.tab === 'together' ? 'explore' : U.tab === 'stats' ? 'progress' : legacy[U.tab] ? 'practice' : U.tab;
   const nav = sections.map(([id,name,ic]) => `<button data-act="go" data-tab="${id}" ${here===id?'aria-current="page"':''}>${icon(ic)}${name}</button>`).join('');
   return `<div class="shell mast-inner">
     <button data-act="go" data-tab="nyumbani" class="brand">${brand}Mizizi</button>
@@ -86,7 +84,7 @@ function storyCard(story) {
   const saved = learner.saved.includes(story.id);
   return `<article class="story">
     <button class="cover" data-do="start" data-value="${story.id}">
-      <div class="picture">${artwork(story.id,'','loading="lazy"')}<span class="time">${minutes(story)}</span></div>
+      <div class="picture">${artwork(story.id,'','loading="lazy"')}<span class="time">${JourneyUI.find(story.id)?icon('bookmark')+'Continue':icon('clock')+'2–10 min'}</span></div>
       <span class="story-copy"><span class="category">${story.topic} <i>·</i> ${story.region}</span>
         <strong>${story.title} ${learner.completed[story.id]?icon('check'):''}</strong></span>
     </button>
@@ -113,7 +111,7 @@ function home() {
   const midLesson = resume?.kind === 'lesson';
   const heading = midLesson?'Continue your lesson':learner.completed[story.id]?'Revisit a lesson':'Today’s lesson';
   const region = `<span class="location">${icon('pin')} ${story.region}</span>`;
-  const shelf = STORIES.filter(s => s.id !== story.id && s.id !== 'matatu').slice(0,4);
+  const shelf = STORIES.filter(s => s.id !== story.id && s.id !== 'matatu' && !s.series).slice(0,4);
   return `${intro(`<span lang="sw">Habari${learner.name?', '+esc(learner.name):''}!</span><svg class="rays" aria-hidden="true" viewBox="0 0 36 35"><path d="m5 17 6-14M13 23 30 10m-13 21 15-1"/></svg>`,planLink())}
   ${resume && !midLesson ? resumeRow() : ''}
   <section class="hero ${story.id==='matatu'?'ride':''}">
@@ -122,17 +120,18 @@ function home() {
     <div class="hero-copy">
       <div class="kicker">${icon('book')} ${heading}</div>
       <h2>${story.title}</h2>
-      <p>${story.goal}</p>
+      <p>${midLesson?JourneyUI.next(resume):story.goal}</p>
       <div class="hero-actions">
         <button class="start" data-do="${midLesson?'resume':'start'}" data-value="${story.id}">${midLesson?'Continue':'Start lesson'}${icon('arrow')}</button>
-        <span>${minutes(story)}</span>
+        ${midLesson?`<button class="hero-remind" data-do="hero-remind">${icon('review')} Catch up</button>`:`<span>${icon('clock')} 2, 5 or 10 min</span>`}
       </div>
     </div>
     ${region}
   </section>
   ${!learner.planChosen && !resume ? `<div class="start-check"><span>Unsure where to start?</span>${levelLink()}</div>` : ''}
+  ${JourneyUI.saturday()}
   <section><div class="section-title"><h2>Practise by skill</h2>${action('practice','All practice')}</div>
-    ${skillGrid()}${reviewRow()}</section>
+    ${skillGrid()}${reviewRow()}${JourneyUI.grammarRow()}</section>
   ${Family.feature()}
   <section><div class="section-title"><h2>Explore Kenya</h2>${action('explore','All stories')}</div>
     ${storiesGrid(shelf,true)}</section>`;
@@ -148,12 +147,12 @@ function resumeRow() {
   const session = learner.session;
   if (!session) return '';
   const title = session.id ? byId(session.id).title : labels[session.kind] || 'Review';
-  return rowButton('data-do="resume"','play',`Resume · ${title}`,'Continue where you left off.');
+  return rowButton('data-do="resume"','play',`Resume · ${title}`,JourneyUI.next(session));
 }
 function practiceHub() {
   const c = counts();
   return `${intro('Practice', planLink(), 'Try three short exercises in one skill or work through your study materials.')}
-    ${resumeRow()}${reviewRow()}${skillGrid()}
+    ${resumeRow()}${JourneyUI.savedRows()}${reviewRow()}${skillGrid()}${JourneyUI.grammarRow()}
     <div class="section-title"><h2>Study tools</h2></div>
     <div class="tool-list">
       ${rowButton('data-act="go" data-tab="kumbuka"','practice','Spaced flashcards',`${c.due} to revisit · ${c.newAvail} new today · ${allCards().length} cards`)}
@@ -164,7 +163,7 @@ function practiceHub() {
     </div>`;
 }
 function explore() {
-  const list = STORIES.filter(s => filter === 'All' || s.topic === filter || (filter === 'Saved' && learner.saved.includes(s.id)));
+  const list = [...STORIES.filter(s=>s.series),...STORIES.filter(s=>!s.series)].filter(s => filter === 'All' || s.topic === filter || (filter === 'Saved' && learner.saved.includes(s.id)));
   return `${intro('Explore Kenya','','Meet the people and places behind the words. Each story includes a short Kiswahili lesson.')}
     <div class="filters">${topics.concat('Saved').map(t=>`<button data-do="filter" aria-pressed="${filter===t}" data-value="${t}">${t==='Saved'?icon('bookmark'):''}${t}</button>`).join('')}</div>
     ${storiesGrid(list)}${Family.feature()}`;
@@ -177,7 +176,7 @@ function progress() {
     learner.suggestedSkill ? 'Your starting check suggested this skill. After you practise, your answers guide the order.' :
     'Your lesson starts with the skill that needs the most practice.';
   const next = Learning.recommend(learner, STORIES);
-  return `${intro('Your progress',planLink())}${resumeRow()}${reviewRow()}
+  return `${intro('Your progress',planLink())}${resumeRow()}${JourneyUI.savedRows()}${reviewRow()}${JourneyUI.grammarRow()}
     <div class="note"><span class="category">${levels[Learning.level(learner)]} · ${done.length} of ${STORIES.length} stories complete</span>
     <h2>${upcoming.length || learner.focus!=='auto' || learner.suggestedSkill ? labels[first]+' comes first' : 'Get to know your level'}</h2>
     <p>${upcoming.length||learner.focus!=='auto'||learner.suggestedSkill?reason:'Your first answers will shape your next lesson.'} A missed phrase comes back in ten minutes. Recall it without help and it waits at least a day.</p>
@@ -201,7 +200,7 @@ function paint() {
   const isLegacy = Object.hasOwn(legacy, tab);
   const book = Family.bookFor(tab);
   const immersive = tab==='lesson' || tab==='lauwo' || !!book;
-  const screen = book ? ()=>Family.reader(book) : {lauwo:StoryCards.view, together:Family.library, nyumbani:home, explore, practice:practiceHub, progress, lesson:player,
+  const screen = book ? ()=>Family.reader(book) : {grammar:JourneyUI.grammar,lauwo:StoryCards.view, together:Family.library, nyumbani:home, explore, practice:practiceHub, progress, lesson:player,
     stats:viewStats, kumbuka:viewRecall, soma:viewRead, ongea:viewSpeak}[tab];
   document.documentElement.dataset.motion = learner.motion ? 'on':'off';
   $('#mast').hidden = immersive;
@@ -212,13 +211,15 @@ function paint() {
   const back = tab==='stats'?'progress':'practice';
   view.innerHTML = (storeOK?'':'<p role="alert">Storage is unavailable. Progress will only last for this visit.</p>')
     + (isLegacy ? `<button class="link return" lang="en" data-act="go" data-tab="${back}">${icon('back')} Back to ${back}</button>`:'') + screen();
+  if (tab==='lesson') restoreExercise();
   renderSheet();
 }
 function go(tab, push=true) {
   Voices.clear();
   U.sheet = null;
-  if (tab!=='lauwo' && tab!=='together' && !Family.bookFor(tab) && !sections.some(([id])=>id===tab) && !Object.hasOwn(legacy,tab) && !(tab==='lesson' && learner.session)) tab='nyumbani';
+  if (tab!=='grammar' && tab!=='lauwo' && tab!=='together' && !Family.bookFor(tab) && !sections.some(([id])=>id===tab) && !Object.hasOwn(legacy,tab) && !(tab==='lesson' && learner.session)) tab='nyumbani';
   U.tab = tab;
+  JourneyUI.onRoute(tab);
   if (push && location.hash !== '#'+tab) {
     try { history.pushState(null,'','#'+tab); } catch {}
   }
@@ -302,6 +303,7 @@ function courseClick(cmd, value, el) {
   if (cmd.startsWith('book-')) return Family.handle(cmd,el);
   switch (cmd) {
     case 'close': $('#panel').close(); break;
+    case 'hero-remind': learner.session.paused=true;go('lesson');break;
     case 'check-level': Placement.begin(); break;
     case 'plan': editPlan(); break;
     case 'profiles': profiles(); break;
