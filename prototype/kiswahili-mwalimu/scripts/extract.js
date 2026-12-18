@@ -46,6 +46,7 @@ for (const story of stories) {
   add(story.transfer.write[1]);
   patterns[story.id].lines.forEach(line=>add(line.sw));
 }
+require('../nyumbani.js').prompts.forEach(add);
 const arr = [...out].map(([id,text])=>({id,text}));
 fs.writeFileSync(path.resolve(process.argv[3]),JSON.stringify(arr));
 console.log(arr.length,'phrases',arr.reduce((a,b)=>a+b.text.length,0),'chars');

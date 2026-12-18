@@ -42,8 +42,8 @@ def restore(build, output):
     for voice in DEFAULT_VOICES:
         name = voice.rsplit('-', 1)[-1]
         model = pack['chirpPacks'][name]
-        if model['voice'] != voice or set(model['audio']) != set(texts):
-            raise ValueError(f"Missing {name} recordings or mismatched course.")
+        if model['voice'] != voice or not set(model['audio']).issubset(texts):
+            raise ValueError(f"Unexpected {name} recordings or mismatched course.")
         models.append((name.lower(), model, None))
     if 'nia' in pack:
         models.append(('leda', pack['nia'], None))
@@ -70,7 +70,10 @@ def restore(build, output):
                         raise ValueError(f"Expected an original MP3 for {key}.")
                     raw = b64decode(url.split(',', 1)[1], validate=True)
                 else:
-                    raw = (build / folder / path.name).read_bytes()
+                    if not folder and name == 'leda':
+                        raise ValueError("Missing guest recording.")
+                    source = folder or ('audio-' + model['voice'])
+                    raw = (build / source / path.name).read_bytes()
                 if not raw:
                     raise ValueError(f"Empty recording for {key}.")
                 path.write_bytes(raw)

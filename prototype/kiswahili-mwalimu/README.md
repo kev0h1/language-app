@@ -4,7 +4,7 @@
 
 ## Run the narrated edition
 
-The narrated edition uses Google’s Kenyan Kiswahili voices Charon and Kore by default. Juma asks the fare in Charon’s voice. The conductor replies in Kore’s voice. Kore also reads flashcards. In **A Saturday with Nia**, Leda takes Nia’s five lines. Leda is a synthetic character voice. Google’s [voice catalogue](https://cloud.google.com/text-to-speech/docs/chirp3-hd) does not identify a child speaker for Kenyan Kiswahili. **Charon & Kore only** restores Kore on Nia’s lines. A learner can select a solo speaker, another pair, Lauwo’s available recordings or a Kiswahili device voice.
+The narrated edition uses Google’s Kenyan Kiswahili voices Charon and Kore by default. Juma asks the fare in Charon’s voice. The conductor replies in Kore’s voice. Kore also reads flashcards. Leda takes Nia’s 18 lines across **Karibu Nyumbani** and **A Saturday with Nia**. Leda is a synthetic character voice. Google’s [voice catalogue](https://cloud.google.com/text-to-speech/docs/chirp3-hd) does not identify a child speaker for Kenyan Kiswahili. **Charon & Kore only** restores Kore on Nia’s lines. A learner can select a solo speaker, another pair, Lauwo’s available recordings or a Kiswahili device voice.
 
 ### Reuse a private release
 
@@ -38,11 +38,36 @@ python3 scripts/voice_pack.py audio/ke build-full --embed --tz audio/tz --altern
 python3 -m http.server 8000 --bind 127.0.0.1 --directory build-full
 ```
 
-Open [the local app](http://127.0.0.1:8000/). Serve all of `build-full` over HTTPS on phones. The page is about 24.2 MB before transport compression. Each of the six full synthetic voices covers 551 distinct prompts. The Google cast covers 35 illustrated scenes, including the five extra Leda takes. All Google MP3s are embedded in the page, so even a newly saved vocabulary card can play without a separate request once the page loads. Two comparison lines for each of the other four speakers are included. Their other clips load from the same site on demand.
+Open [the local app](http://127.0.0.1:8000/). Serve all of `build-full` over HTTPS on phones. The page is about 25.1 MB before transport compression. Each of the six full synthetic voices covers 636 distinct prompts. The Google cast covers 57 timed lines, including 18 extra Leda takes. All chapter, story and flashcard Google recordings are in the page. The eight longest classic reading and studio passages per Google speaker load from the same site as MP3s. Two comparison lines for each of the other four speakers are included. Their other clips load from the same site on demand.
 
 [The alignment script](scripts/align_chirp.py) estimates word starts for each Google recording by matching it against four timed readings of the exact scene. These highlights are approximate. Keep them out of pronunciation scoring. Rerun alignment if the recording or wording changes. The packer rejects stale timings and omits highlighting if the file is absent. Both playback speeds use the same recording and timeline.
 
-The 16 original illustrations, local fonts, scripts, 16 illustrated book pages, 16 full readings and 36 short human recordings are also in the page. Opening [index.html](index.html) directly from the source tree works for visual development and human-read books. The original recordings and story cards work in that version. Other adult lines need a saved note or device voice. Generated packs and builds stay out of Git.
+The 18 original illustrations, local fonts, scripts, 16 illustrated book pages, 16 full readings and 36 short human recordings are also in the page. Opening [index.html](index.html) directly from the source tree works for visual development and human-read books. The original recordings and story cards work in that version. Other adult lines need a saved note or device voice. Generated packs and builds stay out of Git.
+
+## Karibu Nyumbani
+
+Open **Today → All 8 days**, **Explore → Karibu Nyumbani** or `#karibu`. A learner with a standalone lesson underway keeps that lesson at the top of Today. Every chapter day opens directly. These are visits in a suggested order, with no calendar locks.
+
+| Day | What happens | What to try |
+| --- | --- | --- |
+| 1 · Nia calls | Answer a call from Nairobi. | Try five optional speaking turns before seeing examples. Try a made-up name and place, or skip straight to the story. |
+| 2 · Who is in the picture? | Meet Baba the goalkeeper. | Switch from *niko* to *yuko* when talking about someone else. |
+| 3 · Before the rain | A pair of socks saves the match. | Make a plan with *mvua ikinyesha* and *tutacheza*. |
+| 4 · The third cup | Two people set out three cups. | Compare *wawili* and *vitatu*. Guess who uses the blue cup. |
+| 5 · The referee at the door | A knock resolves the guess. | Respond to *Hodi!* and offer tea. |
+| 6 · Ginger or milk? | Bibi chooses ginger. Nia notes your choice. | Talk about what you like and what Bibi likes. |
+| 7 · The spoon test | The tray is missing two spoons. | Try *vijiko viwili* before Nia gives the answer. |
+| 8 · Bibi takes your seat | Become the host. Use the choice from Day 6. | Welcome Bibi, offer a drink, listen for her new order and ask for two cups. |
+
+### Chapter checks
+
+1. Use the **2 min** option on Day 1. Mark how much help you used, save and exit. Reopen the day and check the next question. **5 min** pauses after two skill activities, **10 min** runs through the day, and **25 min · Mwalimu** adds five scripted dialogue turns. Time estimates never stop an answer mid-turn. A workshop you already chose stays in your saved visit.
+2. Open **Support**. Set Reconnecting for speaking, Guided for writing and Immersion for reading. In automatic mode each skill uses its own practice history. Reconnecting hides the prompt until requested. Try **Read instead** on a listening activity and check that no listening credit appears. Speaking uses self-assessment. A learner can accept another valid written response after comparing it to an example.
+3. Leave the day and open another one. Return after 30 minutes, or reopen a saved place immediately. The recap uses only scenes already completed. Try Day 4 through the guess, then enter Day 5. Choose water on Day 6 and check the example offered on Day 8. Due grammar or skill exercises return one at a time, including from **Progress**.
+4. Open **Pamoja** from the map or a day’s time choices. Read the dialogue aloud together, reveal English if helpful, then try that day’s game. Reopening `#pamoja` restores the family page. This mode has no narrator, recording or grading. **Books with a storyteller** opens the original human recordings.
+5. Use a second local profile. The visits, family page and first-call support choices must be separate. A first call stores the level of help used for each question. Practice writing drafts stay in session storage. Submitted text can remain in local feedback until the learner continues. The app sends no chapter responses to a tutor service.
+
+[nyumbani.js](nyumbani.js) holds the script and exact narration text. Days 3–5 borrow the Saturday story pages. [visit.js](visit.js) stores progress separately under `learner.nyumbani` and uses the shared memory schedule. [chapter-ui.js](chapter-ui.js) presents the adult and family routes. Keep story character assignments in `actors` and extend [visits.test.js](tests/visits.test.js) when adding a day. The rainfall and Kenyan tea notes link to the same sources as their stories. The rest of the family details are fictional. Review the new dialogue, art, recorded pronunciations and in-person prompts with Kenyan speakers before wider release.
 
 ## A first visit
 
@@ -57,7 +82,7 @@ The 16 original illustrations, local fonts, scripts, 16 illustrated book pages, 
 
 ## A Saturday with Nia
 
-1. On **Today**, choose **Before the rain** and **2 min**. Hear Nia ask where they’ll play if it rains. Dad answers in Charon’s voice. Save *mvua* to the deck. Try the conditional and replay its complete sentence at either speed.
+1. On **Explore**, choose **Before the rain** and **2 min**. Hear Nia ask where they’ll play if it rains. Dad answers in Charon’s voice. Save *mvua* to the deck. Try the conditional and replay its complete sentence at either speed.
 2. Choose **Wrap up → Save for later**. After reopening, the catch-up card should mention Dad’s improvised football. Change to five minutes and continue at the note on the rains in Nairobi. The next two activities follow the learner’s skill order.
 3. Open **The third cup**. Help Nia count the cups. Compare *kikombe kimoja kiko* with *vikombe vitatu viko*. Reopen the first episode from **Practice**. Both episodes should retain their own places.
 4. In **Kiswahili**, the default cast preview starts with Nia’s question in Leda’s voice. Repeat with **Charon & Kore only** to hear Kore on the same question. A picker opened from a specific line always previews that line for these two casts. Check *mvua* and its example separately in the deck.
@@ -110,7 +135,7 @@ Each story has a separate memory record for each skill. After an error or hint t
 
 ## Rebuild with other voices
 
-Run `node scripts/extract.js index.html scripts/phrases.json` after content changes. The regular list contains 551 prompts. Write to a separate file with `--stories` for the 179 story phrases or `--cards` for the 487 lesson and card prompts.
+Run `node scripts/extract.js index.html scripts/phrases.json` after content changes. The regular list contains 636 prompts. Write to a separate file with `--stories` for the 264 story phrases or `--cards` for the 572 lesson and card prompts.
 
 An existing single-voice build can use `python3 scripts/voice_pack.py audio build-other --embed` with a complete `audio/manifest.json` and matching MP3s. Omit `--embed` for a partial pack with separate asset files. Keep provider credentials out of the app and Git.
 
@@ -123,11 +148,11 @@ python3 scripts/gen_swahili_audio.py --dry-run --voice sw-KE-Chirp3-HD-Charon
 python3 scripts/gen_swahili_audio.py --voices
 ```
 
-A dry run counts [prompts](scripts/phrases.json) offline. Discovery checks the project’s available [Google voices](https://cloud.google.com/text-to-speech/docs/chirp3-hd). A full voice takes 551 requests and 16,152 characters. Both together take 32,304 characters before cache hits. The optional `--nia` mode adds 199 characters in five requests for Leda. Omit the Leda generation, alignment and `--nia audio/leda` arguments to build without her. The optional `--sample` mode generates four examples per voice (322 characters combined) in `samples/<voice>/`. To reuse those takes on a first full build, copy the matching sample folder with its voice marker and checksums into the empty destination for that voice first.
+A dry run counts [prompts](scripts/phrases.json) offline. Discovery checks the project’s available [Google voices](https://cloud.google.com/text-to-speech/docs/chirp3-hd). A full voice takes 636 requests and 17,735 characters. Both together take 35,470 characters before cache hits. The optional `--nia` mode adds 504 characters in 18 requests for Leda. Omit the Leda generation, alignment and `--nia audio/leda` arguments to build without her. The optional `--sample` mode generates four examples per voice (322 characters combined) in `samples/<voice>/`. To reuse those takes on a first full build, copy the matching sample folder with its voice marker and checksums into the empty destination for that voice first.
 
 Rerun an interrupted job in its existing folder. A cached take must match the speaker, exact prompt and audio bytes. A completed ZIP contains MP3s and a manifest. To rebuild from an archive, pass its extracted voice folder to alignment and `--chirp`. Keep the original cache to resume synthesis later. Generated packs stay outside Git.
 
-If only one Google voice is supplied, the picker offers it individually and the automatic pair remains Rafiki and Zuri. Packaging both Charon and Kore with `--embed` enables the full inline edition. Run the audit below before releasing it.
+If only one Google voice is supplied, the picker offers it individually and the automatic pair remains Rafiki and Zuri. Packaging both Charon and Kore with `--embed` enables the narrated edition. Run the audit below before releasing it.
 
 ## Checks
 
@@ -139,4 +164,4 @@ python3 -m py_compile scripts/*.py tests/check_build.py
 python3 tests/check_build.py build-full audio/ke audio/tz --alternates audio/ke-alt audio/tz-alt --chirp audio/charon --chirp audio/kore --nia audio/leda
 ```
 
-Node tests cover placement, scheduling, time changes, an evening return, saved places, patterns, content and voice routing. The build audit decodes 3,311 synthetic takes including five guest lines, 16 full human readings and 36 human clips. It checks signatures, embedded art, source MP3s and timing alignment. It also runs [the playback audit](tests/check_voices.js) against the built app, checking which audio actually reaches the player for six solo voices, three pairings, Nia’s guest voice and Lauwo’s exact-word mode across 551 phrases, plus the two audio targets on each of the 14 story cards. It verifies each Google comparison uses the same text with a different speech model. Check speech quality, microphone permissions and recording playback on physical phones before release.
+Node tests cover placement, scheduling, time changes, an evening return, saved places, patterns, content and voice routing. The build audit decodes 3,834 synthetic takes including 18 guest lines, 16 full human readings and 36 human clips. It checks signatures, embedded art, source MP3s and timing alignment. It also runs [the playback audit](tests/check_voices.js) against the built app, checking which audio actually reaches the player for six solo voices, three pairings, Nia’s guest voice and Lauwo’s exact-word mode across 636 phrases, plus the two audio targets on each of the 14 story cards. It verifies each Google comparison uses the same text with a different speech model. Check speech quality, microphone permissions and recording playback on physical phones before release.

@@ -360,7 +360,7 @@ function voiceChoices(line, currentLine) {
         ${chirp.map(id=>choice(id,Voices.nameOf(id),googleCast?'Solo':'Google HD')).join('')}
       </div>
       <p class="voice-hint">${googleCast?'Charon and Kore':'Rafiki and Zuri'} take turns in stories. ${googleCast?'Kore':'Zuri'} reads the flashcards. Pick a solo voice to hear it throughout.</p>
-      ${guest?`<p class="voice-hint">Leda is the guest AI voice for Nia in both Saturday stories. For Kore on Nia’s lines too, choose the duo below.</p>
+      ${guest?`<p class="voice-hint">Leda is the guest AI voice for Nia throughout the chapter and both Saturday stories. For Kore on Nia’s lines too, choose the duo below.</p>
         <div class="voice-grid guest-duo">${choice('duo','Charon &amp; Kore only','Kore reads Nia')}</div>`:''}`:''}
     <div class="listen-sample" hidden><small class="category" role="status" id="audition-label"></small>
       <p lang="sw" id="audition-text"></p></div>
@@ -522,6 +522,7 @@ function lineButton(line) {
 }
 function recordableLines() {
   return [
+    ...Nyumbani.prompts,
     ...STORIES.flatMap(s=>[...s.pages.map(p=>p[1]),...Object.keys(s.words),
       s.say[1],s.read[0],s.write[1],s.transfer.say[1],s.transfer.write[1],s.transfer.cue]),
     ...DECK.flatMap(c=>[c.sw,c.type==='gap'?gapSent(c):c.ex]),
@@ -677,6 +678,7 @@ function voiceClick(cmd, value, el) {
       const message = el.closest('.sound')?.querySelector('.audio-error') || $('#panel .audio-error');
       if (message) message.textContent='';
       Voices.play(value,courseVoice(),cmd==='slow',el,()=>{
+        if (U.tab==='visit' && !$('#panel').open && el.closest('[data-hearing]')) Chapter.heard();
         if (!$('#panel').open && $('#transcript') && el.closest('.script')) {
           learner.session.heard=true;
           persist();

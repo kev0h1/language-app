@@ -75,13 +75,15 @@ def check(build, kenya, tanzania, alternates=None, voca=None, chirp=None, nia=No
         assert set(google['ids']) == set(phrases)
         model = pack.get('chirpPacks', {}).get(voice.rsplit('-', 1)[-1])
         if model:
-            assert model['voice'] == voice and set(model['audio']) == set(phrases)
-            assert set(model['pending']) == set(phrases) - set(pack['timings'])
+            external = {k for k, text in phrases.items() if k not in core and len(text)>150}
+            assert model['voice'] == voice and set(model['audio']) == set(phrases) - external
+            assert {p.stem for p in files.glob('*.mp3')} == external
+            assert set(model['pending']) == set(model['audio']) - set(pack['timings'])
         else:
             assert {p.stem for p in files.glob('*.mp3')} == set(phrases)
 
         def verify_google(key):
-            raw = unpack(model['audio'][key]) if model else (files / (key + '.mp3')).read_bytes()
+            raw = unpack(model['audio'][key]) if model and key in model['audio'] else (files / (key + '.mp3')).read_bytes()
             assert raw == (directory / (key + '.mp3')).read_bytes()
             expected = sha256((voice + '\n' + phrases[key] + '\n').encode() + raw).hexdigest()
             assert expected == google['digests'][key], key
@@ -94,7 +96,7 @@ def check(build, kenya, tanzania, alternates=None, voca=None, chirp=None, nia=No
 
         with ThreadPoolExecutor(max_workers=4) as pool:
             list(pool.map(verify_google, phrases))
-        print(voice, 'verified', len(phrases), 'embedded' if model else 'on-demand', 'MP3s', flush=True)
+        print(voice, 'verified', len(phrases), 'verified from page and assets' if model else 'on-demand', 'MP3s', flush=True)
     assert bool(nia) == bool(pack.get('nia'))
     if nia:
         guest = pack['nia']
@@ -117,7 +119,9 @@ def check(build, kenya, tanzania, alternates=None, voca=None, chirp=None, nia=No
         assert model['folder'] == extra
         standalone = set(phrases) - (set(model['timings']) if alternates and not hd else embedded_keys)
         assert {p.stem for p in (build / extra).glob('*.mp3')} == standalone
-        assert len(model['timings']) == 35
+        scene_lines = json.loads(subprocess.check_output(
+            ['node', '-p', "JSON.stringify([...require('./stories.js').flatMap(s=>s.pages),...require('./nyumbani.js').actors].map(p=>p[1]))"], cwd=ROOT))
+        assert {phrases[k] for k in model['timings']} == set(scene_lines)
 
         def verify(key):
             speaker = model['speakers'][key]

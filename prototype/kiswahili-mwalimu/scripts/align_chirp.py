@@ -64,6 +64,30 @@ def align(reference, target, cues):
     return mapping[np.rint(np.array(cues) / 10).astype(int)]
 
 
+def word_starts(estimates, level, key):
+    """Prefer consensus. After a long silence, use a single intact alignment
+    if snapping separate words to the restart would collapse their starts."""
+    def voiced(raw):
+        frames = np.rint(raw).astype(int)
+        frames[0] = np.flatnonzero(level > -32)[0]
+        for i, frame in enumerate(frames):
+            if level[frame] < -37:
+                upcoming = np.flatnonzero(level[frame:] > -33)
+                if len(upcoming):
+                    frames[i] += upcoming[0]
+        return frames
+
+    consensus = voiced(np.median(estimates, axis=0))
+    if np.all(np.diff(consensus) > 0):
+        return consensus
+    candidates = [voiced(e) for e in estimates]
+    intact = [e for e in candidates if np.all(np.diff(e) > 0)]
+    if not intact:
+        raise ValueError(f"Review ambiguous boundaries for {key}")
+    print(f"Used closest intact reading for {key} after pause")
+    return min(intact, key=lambda e: np.abs(e - consensus).sum())
+
+
 def align_pack(directory, references):
     source = json.loads((directory / "manifest.json").read_text())
     texts = {p["id"]:p["text"] for p in phrases()}
@@ -85,16 +109,7 @@ def align_pack(directory, references):
             if expected != clip.with_suffix(".key").read_text():
                 raise ValueError(f"Stale reference for {key}")
             estimates.append(align(features(clip)[0], target, model["timings"][key]))
-        frames = np.rint(np.median(estimates, axis=0)).astype(int)
-        frames[0] = np.flatnonzero(level > -32)[0]
-        # A word after a long pause should light up as speech restarts.
-        for i, frame in enumerate(frames):
-            if level[frame] < -37:
-                upcoming = np.flatnonzero(level[frame:] > -33)
-                if len(upcoming):
-                    frames[i] += upcoming[0]
-        if np.any(np.diff(frames) <= 0):
-            raise ValueError(f"Review ambiguous boundaries for {key}")
+        frames = word_starts(estimates, level, key)
         result[key] = {"digest": digest, "ms": (frames * 10).tolist()}
     (directory / "cues.json").write_text(json.dumps(result))
     print(source["voice"], len(result), "scenes aligned")

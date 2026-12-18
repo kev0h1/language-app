@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const niaLines = new Set(require('../stories.js').flatMap(s=>s.pages).filter(p=>p[0]==='Nia').map(p=>p[1]));
+const niaLines = new Set([...require('../stories.js').flatMap(s=>s.pages),...require('../nyumbani.js').actors].filter(p=>p[0]==='Nia').map(p=>p[1]));
 const phrases = require('../scripts/phrases.json');
 const html = fs.readFileSync(path.join(process.argv[2],'index.html'),'utf8');
 const pack = JSON.parse(html.match(/^window\.MIZIZI_PACK = (.*?); \/\/ AUDIO_MANIFEST$/m)[1]);
@@ -66,7 +66,8 @@ async function check() {
       assert.equal(second.speaker,isNia?'sw-KE-Chirp3-HD-Kore':pack.speakers[id]);
       await router.play(text,{voice:'duo'},false,null,assert.fail,assert.fail);
       assert.equal(router.source(text,'duo').speaker,duoRole);
-      assert.ok(playing===pack.chirpPacks[duoRole.split('-').pop()].audio[id]);
+      const duo=pack.chirpPacks[duoRole.split('-').pop()];
+      assert.ok(playing===(duo.audio[id] || duo.folder+'/'+id+'.mp3'));
       if (isNia) {
         assert.notEqual(playing,autoSrc);
         assert.equal(router.source(text,'auto').timings,pack.nia.timings[id]);

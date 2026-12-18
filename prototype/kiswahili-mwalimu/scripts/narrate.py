@@ -29,7 +29,7 @@ def script(include_deck, region="KE", alternate=False):
         if include_deck:
             lines += extract(path)
     stories = json.loads(subprocess.check_output(
-        ["node", "-p", "JSON.stringify(require('./stories.js'))"], cwd=ROOT))
+        ["node", "-p", "JSON.stringify([...require('./stories.js'),{pages:require('./nyumbani.js').actors}])"], cwd=ROOT))
     speakers = {text: RAFIKI if role in ("Juma", "Mvuvi", "Mjomba", "Mwenyeji", "Salim", "Baba")
                 else ZURI for story in stories for role, text, *_ in story["pages"]}
     entries = {line["id"]: line["text"] for line in lines}

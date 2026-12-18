@@ -18,6 +18,19 @@ These are captures of the working prototype. Tap a screen for full size. The mob
 | [![Optional reading prompt](screens/check.jpg)](screens/check.jpg) | [![Lauwo George selected above the Kenyan course voices](screens/voices.jpg)](screens/voices.jpg) | [![A child reads while a baby sleeps](screens/reading.jpg)](screens/reading.jpg) |
 | A single decision and a visible skip. | Name the narrator and explain where the recordings are available. | Leave space to pause, whisper or talk. |
 
+### Karibu Nyumbani
+
+| Day 1 · Answer Nia | Day 6 · Offer tea |
+| --- | --- |
+| ![Nia calls from the veranda](../prototype/kiswahili-mwalimu/art/call.webp) | ![Bibi chooses ginger tea](../prototype/kiswahili-mwalimu/art/chai.webp) |
+| Leave room around Nia’s phone and wave. | Keep the people and the choice of drinks in the frame. |
+
+- **Today** can open with the chapter. Give the call one primary action and a smaller **All 8 days** link. Keep the eight numbered controls within the phone width. A returning standalone learner keeps their original hero and sees the chapter underneath.
+- **All 8 days** shows a single column on phones and two on wider screens. Keep the title, concept, saved place and thumbnail together. Give the blue cup its own moment. Wait for the knock before showing the guest’s portrait in that scene.
+- **How long have you got?** offers four estimates for chapter visits. The 25-minute Mwalimu option adds five turns. A short visit ends at an answer boundary. The return card echoes the last spoken line and names the next task.
+- **The spoon test** starts with the learner’s turn. Check both the desktop caption and mobile task before revealing *viwili*. Include the noun in the prompt for anyone who needs it.
+- **Pamoja** keeps the illustrated frame, speaker and optional translation. End each scene with a family game. Use the reader’s own voice. Keep the microphone and practice scoring in the adult course.
+
 ### A Saturday with Nia and lesson length
 
 | Before the rain | The third cup |
@@ -27,7 +40,7 @@ These are captures of the working prototype. Tap a screen for full size. The mob
 
 Use these examples to check the 393 px phone layout. Reproduce them with a local demo profile.
 
-- **Today** places both episode cards directly under the hero on a returning learner’s screen. The label can wrap. Keep both titles visible above the bottom navigation.
+- **Today** can place both episode cards below the chapter link when a standalone lesson is in progress. The label can wrap. Keep both titles visible above the bottom navigation.
 - **How long have you got?** opens in a dialog. Stack three full-width choices. Put the minutes at left and the actual skills in the second line. Closing leaves the learner on Today.
 - **One cup or three?** uses a shallow illustration above the script. After an answer, highlight *vitatu* in the full sentence and explain the repeated *vi-* in *vikombe vitatu viko*. Put **Compare both forms** below playback.
 - **Where we left off** pairs Bibi’s arrival with the reminder about the spare cup. The last Kiswahili line has a mint rule. The bookmark panel below it names the next step. **Change time** and **Continue** sit together at the bottom.
@@ -115,6 +128,6 @@ Keep Nia recognisable through both episodes. Use two hair puffs and a mustard fo
 
 ## Agent handoff
 
-Start in [the prototype guide](../prototype/kiswahili-mwalimu/README.md). The app uses static scripts loaded in order. `mizizi.js` owns routes, plans and profiles. `stories.js` owns fictional lesson content. `learning.js` owns scheduling and support. `patterns.js` holds the paired sentences. `journey.js` handles checkpoints, saved places and grammar reviews. `journey-ui.js` presents them. `player.js`, `voices.js` and `recording.js` own narration, playback and adult voice notes. `placement.js` owns the check. `books.js` and `family.js` own the family reader. `lauwo.js` maps exact text to recordings and credits. `story-cards.js` owns adult practice. Keep changes to classic cards in `index.html` aligned with `scripts/extract.js`.
+Start in [the prototype guide](../prototype/kiswahili-mwalimu/README.md). The app uses static scripts loaded in order. `mizizi.js` owns routes, plans and profiles. `stories.js` owns standalone lesson content. `nyumbani.js`, `visit.js` and `chapter-ui.js` hold the connected chapter, saved visits and family play. `learning.js` owns scheduling and support. `patterns.js` holds the paired sentences. `journey.js` handles checkpoints, saved places and grammar reviews. `journey-ui.js` presents them. `player.js`, `voices.js` and `recording.js` own narration, playback and adult voice notes. `placement.js` owns the check. `books.js` and `family.js` own the family reader. `lauwo.js` maps exact text to recordings and credits. `story-cards.js` owns adult practice. Keep changes to classic cards in `index.html` aligned with `scripts/extract.js`.
 
 Before handing work on, run the checks in the prototype guide, refresh affected screen references, record content sources and identify anything that still needs a speaker, cultural reviewer or physical device. Keep generated voice packs, builds, private family references and credentials out of Git.

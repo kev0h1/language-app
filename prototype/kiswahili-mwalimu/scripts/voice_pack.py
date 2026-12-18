@@ -153,7 +153,7 @@ def defer_deck(html, packs):
 
 def nia_lines():
     scenes = json.loads(subprocess.check_output(
-        ["node", "-p", "JSON.stringify(require('./stories.js'))"], cwd=ROOT))
+        ["node", "-p", "JSON.stringify([...require('./stories.js'),{pages:require('./nyumbani.js').actors}])"], cwd=ROOT))
     wanted = {page[1] for s in scenes for page in s['pages'] if page[0] == 'Nia'}
     lines = [p for p in phrases() if p['text'] in wanted]
     if not wanted or len(lines) != len(wanted):
@@ -239,6 +239,11 @@ def assemble(directory, output, embed=False, tz=None, alternates=None, voca=None
             packs.append((voca / name, extra, "audio-" + name, "." + name))
     if chirp and not alternates:
         raise ValueError("Add Google voices to a complete regional build.")
+    # Keep every story, word and card inline. Only long legacy studio readings
+    # can use a same-origin MP3, keeping the HTML under the static file limit.
+    external = set()
+    if hd:
+        external = {p['id'] for p in phrases() if len(p['text']) > 150} - core_ids(True)
     for folder in chirp or []:
         model = google_pack(folder, package["ids"], packs)
         voice = model["voice"]
@@ -246,7 +251,7 @@ def assemble(directory, output, embed=False, tz=None, alternates=None, voca=None
         suffix = ""
         if hd and voice in DEFAULT_VOICES:
             name = voice.rsplit("-", 1)[-1]
-            model["audio"] = {k: data_url(folder / (k + ".mp3"), "audio/mpeg") for k in model["ids"]}
+            model["audio"] = {k: data_url(folder / (k + ".mp3"), "audio/mpeg") for k in model["ids"] if k not in external}
             package.setdefault("chirpPacks", {})[name] = model
             suffix = ".chirpPacks." + name
         packs.append((folder, model, "audio-" + voice, suffix))
@@ -298,6 +303,6 @@ if __name__ == "__main__":
                         help="Complementary takes for individual speaker selection. Embedding uses ffmpeg.")
     parser.add_argument("--voca", type=Path, help="Folder of Jabali and Neema clips from narrate_voca.py")
     parser.add_argument("--chirp", type=Path, action="append", help="Complete Google sw-KE speaker folder. Repeat per voice.")
-    parser.add_argument("--nia", type=Path, help="Leda’s five guest lines for Nia, embedded only")
+    parser.add_argument("--nia", type=Path, help="Leda’s guest lines for Nia, embedded only")
     args = parser.parse_args()
     assemble(args.directory, args.output, args.embed, args.tz, args.alternates, args.voca, args.chirp, args.nia)
