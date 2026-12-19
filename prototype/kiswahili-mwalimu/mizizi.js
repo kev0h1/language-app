@@ -116,10 +116,8 @@ function home() {
   const midLesson = resume?.kind === 'lesson';
   const heading = midLesson?'Continue your lesson':learner.completed[story.id]?'Revisit a lesson':'Today’s lesson';
   const region = `<span class="location">${icon('pin')} ${story.region}</span>`;
-  const shelf = STORIES.filter(s => s.id !== story.id && s.id !== 'matatu' && !s.series).slice(0,4);
   return `${intro(`<span lang="sw">Habari${learner.name?', '+esc(learner.name):''}!</span><svg class="rays" aria-hidden="true" viewBox="0 0 36 35"><path d="m5 17 6-14M13 23 30 10m-13 21 15-1"/></svg>`,planLink())}
-  ${resume && !midLesson ? resumeRow() : ''}
-  ${featured ? Chapter.hero() : `<section class="hero ${story.id==='matatu'?'ride':''}">
+  ${resume && !midLesson ? resumeRow() : featured ? Chapter.hero() : `<section class="hero ${story.id==='matatu'?'ride':''}">
     ${artwork(story.id,'landscape','fetchpriority="high"')}
     ${story.id==='matatu'?birds():''}
     <div class="hero-copy">
@@ -134,14 +132,8 @@ function home() {
     ${region}
   </section>`}
   ${featured ? Chapter.strip() : Chapter.banner()}
-  ${Visits.next(Visits.chapter(learner))>8?'':Chapter.banner(true)}
   ${!learner.planChosen && !resume ? `<div class="start-check"><span>Unsure where to start?</span>${levelLink()}</div>` : ''}
-  ${featured?rowButton('data-do="start" data-value="'+story.id+'"','book',story.title,story.goal):JourneyUI.saturday()}
-  <section><div class="section-title"><h2>Practise by skill</h2>${action('practice','All practice')}</div>
-    ${skillGrid()}${reviewRow()}${JourneyUI.grammarRow()}</section>
-  ${Family.feature()}
-  <section><div class="section-title"><h2>Explore Kenya</h2>${action('explore','All stories')}</div>
-    ${storiesGrid(shelf,true)}</section>`;
+  ${reviewRow()}`;
 }
 function rowButton(attrs, ic, title, description) {
   return `<button class="tool-row" ${attrs}>${icon(ic)}<span><strong>${title}</strong><small>${description}</small></span>${icon('right')}</button>`;
@@ -172,7 +164,7 @@ function practiceHub() {
 function explore() {
   const list = [...STORIES.filter(s=>s.series),...STORIES.filter(s=>!s.series)].filter(s => filter === 'All' || s.topic === filter || (filter === 'Saved' && learner.saved.includes(s.id)));
   return `${intro('Explore Kenya','','Meet the people and places behind the words. Each story includes a short Kiswahili lesson.')}
-    ${Chapter.banner()}
+    ${Chapter.banner()}${Chapter.banner(true)}${JourneyUI.saturday()}
     <div class="filters">${topics.concat('Saved').map(t=>`<button data-do="filter" aria-pressed="${filter===t}" data-value="${t}">${t==='Saved'?icon('bookmark'):''}${t}</button>`).join('')}</div>
     ${storiesGrid(list)}${Family.feature()}`;
 }

@@ -436,7 +436,7 @@ const Chapter = (()=>{
     const [title,question,a,b,outcome,source=d.culture[2]]=G.cards[id];
     const choice=v.discovery;
     const explain=choice===0||choice===1;
-    const reference=source?`<a class="source" href="${esc(source[1])}" target="_blank" rel="noopener noreferrer">${esc(source[0])}</a>`:'';
+    const reference=source?`<small class="source">${esc(source[0])}</small>`:'';
     return chip(t('Culture','Utamaduni')+' · '+place(id))+`<h2>${t(...title)}</h2>`+
       (explain?`<p class="ch-context">${t('Your choice','Umechagua')} · ${t(...[a,b][choice])}</p><p>${t(...outcome)}</p>${use?english(outcome[0],false):''}
         ${reference}${continueButton(t('Back to the story','Endelea'))}`:
@@ -465,7 +465,7 @@ const Chapter = (()=>{
         const prediction=id===4?`<div class="choices">${names.map((title,k)=>button('guess',title,k,'option')).join('')}</div>
           <div class="ch-tools">${link('advance',t('Keep it a surprise','Ngoja tuone'))}</div>`:continueButton(t('Continue','Endelea'));
         return chip(t('Culture','Utamaduni')+' · '+place(id))+`<h2>${use?d.ke.title:name}</h2><p>${use?d.ke.culture:text}</p>${use?help(v,text):''}
-          ${source?`<a class="source" href="${esc(source[1])}" target="_blank" rel="noopener noreferrer">${esc(source[0])}</a>`:''}`+prediction;
+          ${source?`<small class="source">${esc(source[0])}</small>`:''}`+prediction;
       }
       case 'landmark':return header+`<h2>${t('Where should Nia meet her guest?','Nia amsubiri mgeni wapi?')}</h2>
         <p>${t('Choose a line for her invitation. Keep it for day 15.','Chagua sentensi ya mwaliko wake. Utaiona tena siku ya 15.')}</p>

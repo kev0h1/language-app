@@ -224,3 +224,11 @@ test('mic troubleshooting distinguishes host policy, denial, availability and ca
   assert.match(R.diagnosis('ok',a=>a,null),/no speech recognition/);
   assert.match(R.diagnosis('policy',a=>a,null),/Chrome/);
 });
+
+test('speech repairs are scoped to the prompt and preserve directions',()=>{
+  const route={model:'Pita soko kisha geuka kulia'};
+  assert.equal(R.spokenText('Peter soko kisha geuka kushoto',route),'pita soko kisha geuka kushoto');
+  assert.equal(R.spokenText('Peter ana blue',{model:'Peter ana gari'}),'Peter ana blue');
+  assert.equal(R.spokenText('Mlango wa blue',D.days[12].speak),'Mlango wa bluu');
+  assert.equal(R.check('Peter soko kisha geuka kulia',route).ok,false);
+});

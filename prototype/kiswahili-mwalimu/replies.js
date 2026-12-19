@@ -104,6 +104,16 @@ const Replies=(()=>{
   // An utterance boundary is not a submit action. In continuous mode a
   // browser can still disconnect between phrases. Preserve earlier parts,
   // but never re-open after Stop, cancellation, a hard error or navigation.
+  function vocabulary(target){
+    return [...new Set(plain([target.model,...target.also||[]].join(' ')).split(' ').filter(Boolean))];
+  }
+  function spokenText(value,target){
+    const words=vocabulary(target);
+    return value.replace(/\b(peter|blue)\b/gi,original=>{
+      const key=original.toLowerCase(),sw=key==='peter'?'pita':'bluu';
+      return words.includes(sw)&&!words.includes(key)?sw:original;
+    });
+  }
   function listen(Engine,events,clock=globalThis){
     let active=true,stopping=false,engine=null,limit,restart,settle;
     let base='',part='',final=false,allFinal=true,emptyEnds=0,started=false;
@@ -127,6 +137,7 @@ const Replies=(()=>{
       settle=clock.setTimeout(()=>finish('',true),1600);
       try{engine.stop();}catch{finish('',true);}
     }
+    let useHints=true;
     function connect(){
       if(!active||stopping)return;
       try{
@@ -135,6 +146,11 @@ const Replies=(()=>{
         api.continuous=true;
         api.interimResults=true;
         api.maxAlternatives=1;
+        const Phrase=globalThis.SpeechRecognitionPhrase;
+        if(useHints && Phrase && 'phrases' in api && events.vocabulary){
+          try{api.phrases=events.vocabulary.map(word=>new Phrase(word,3));}
+          catch{useHints=false;}
+        }
         api.onstart=()=>{
           if(active&&api===engine&&!started&&!stopping){started=true;events.start();}
         };
@@ -152,6 +168,9 @@ const Replies=(()=>{
         };
         api.onerror=e=>{
           if(!active||api!==engine||e.error==='no-speech')return;
+          if(e.error==='phrases-not-supported'&&useHints&&!stopping){
+            useHints=false;engine=null;connect();return;
+          }
           if(stopping&&e.error==='aborted')return finish();
           finish(e.error||'unsupported',true);
         };
@@ -223,8 +242,13 @@ const Replies=(()=>{
     const t=(en,ks)=>sw?ks:en;
     return `<form id="spoken-answer" class="answer-form" autocomplete="off">
       <div class="answer-modes"><button type="button" class="btn primary" data-mic>${icon('speak')} <span>${t('Start mic','Washa maikrofoni')}</span></button>
-      <button type="button" class="btn" data-type>${icon('write')} ${t('Type instead','Andika')}</button></div>
+      <button type="button" class="link" data-erase hidden>${t('Clear','Futa')}</button></div>
       <div class="answer-message" role="status"></div>
+      <label>${t('Your reply','Jibu lako')}<textarea lang="sw-KE" rows="2" maxlength="280" autocapitalize="sentences" autocorrect="off" spellcheck="false" placeholder="${t('Speak or type in Kiswahili','Jibu kwa Kiswahili')}"></textarea></label>
+      <button class="btn primary answer-check" type="submit" disabled>${t('Check reply','Hakiki jibu')}</button>
+      <div class="answer-review" aria-live="polite" hidden></div>
+      <button type="button" class="link" data-type>${icon('write')} ${t('Type instead','Andika')}</button>
+      <p class="answer-notice">${t('Your browser may send speech to its recognition service. Mizizi doesn’t save your voice here.','Kivinjari kinaweza kutuma sauti kwa huduma ya utambuzi. Mizizi haihifadhi sauti yako hapa.')}</p>
       <details class="mic-check"><summary>${t('Mic help','Msaada wa maikrofoni')}</summary>
         <button type="button" class="btn" data-probe>${t('Test microphone','Jaribu maikrofoni')}</button>
         <p role="status" data-diagnosis>${t('Checks access, then releases the mic. Nothing is recorded.','Hukagua ruhusa kisha huzima maikrofoni. Hakuna sauti inayorekodiwa.')}</p>
@@ -236,11 +260,6 @@ const Replies=(()=>{
         <button type="button" class="link" data-do="copy-app">${t('Copy lesson map link','Nakili kiungo cha masomo')}</button>
         <input class="app-url" type="text" readonly hidden aria-label="App link" value="${esc(location.origin+location.pathname+'#'+chapter)}">
       </details>
-      <label>${t('Your reply','Jibu lako')}<textarea lang="sw-KE" rows="2" maxlength="280" autocapitalize="sentences" autocorrect="off" spellcheck="false" placeholder="${t('Speak or type in Kiswahili','Jibu kwa Kiswahili')}"></textarea></label>
-      <p class="answer-notice">${t('Your browser may send speech to its recognition service. Mizizi doesn’t save your voice here.','Kivinjari kinaweza kutuma sauti kwa huduma ya utambuzi. Mizizi haihifadhi sauti yako hapa.')}</p>
-      <button class="btn primary answer-check" type="submit" disabled>${t('Check reply','Hakiki jibu')}</button>
-      <button type="button" class="link" data-erase hidden>${t('Clear reply','Futa jibu')}</button>
-      <div class="answer-review" aria-live="polite" hidden></div>
     </form>`;
   }
   function mount(target,sw,finish,exampleVisible=false){
@@ -323,9 +342,10 @@ const Replies=(()=>{
       mic.querySelector('span').textContent=t('Stop mic','Zima maikrofoni');
       message.textContent=t('Starting the mic…','Maikrofoni inawashwa…');
       const events={
+        vocabulary:vocabulary(target),
         start(){message.textContent=t('Listening. Pause as you need, then tap Stop mic.','Nasikiliza. Unaweza kutulia, kisha ubonyeze Zima maikrofoni.');},
         text(value){
-          field.value=[before,value].filter(Boolean).join(' ').slice(0,280);
+          field.value=[before,spokenText(value,target)].filter(Boolean).join(' ').slice(0,280);
           field.scrollTop=field.scrollHeight;
         },
         error:explain,
@@ -343,6 +363,6 @@ const Replies=(()=>{
       live=listen(Engine,events);
     };
   }
-  return {widget,mount,clear,listen,check,matches,probe,diagnosis};
+  return {widget,mount,clear,spokenText,listen,check,matches,probe,diagnosis};
 })();
 if(typeof module!=='undefined')module.exports=Replies;

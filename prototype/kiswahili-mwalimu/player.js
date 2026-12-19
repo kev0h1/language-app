@@ -100,7 +100,13 @@ function scene(story, page) {
 function note(story) {
   return `<div class="category">Culture note · ${story.region}</div>
     <h2>${story.noteTitle}</h2><p>${story.note}</p>
-    <a class="source" href="${story.source[1]}" rel="noopener noreferrer" target="_blank">${story.source[0]} ↗</a>
+    ${story.id==='nyatiti'?`<section class="solo">
+      <strong>Listen for the strings and the beat</strong>
+      <p>Joginda Boys · 40 seconds · YouTube</p>
+      <button type="button" class="btn" id="solo-play">Play nyatiti solo</button>
+      <div id="solo-player"></div>
+    </section>`:''}
+    <small class="source">${esc(story.source[0])}</small>
     <div class="player-actions"><button class="round" aria-label="Previous scene" data-do="previous">${icon('back')}</button>
     <button class="btn primary" data-do="forward">Practise the story ${icon('arrow')}</button></div>`;
 }
@@ -706,3 +712,20 @@ function voiceClick(cmd, value, el) {
     }
   }
 }
+
+document.addEventListener('click',event=>{
+  if(event.target.id!=='solo-play')return;
+  Voices.stop();
+  const slot=document.getElementById('solo-player');
+  const playing=!!slot.firstChild;
+  slot.replaceChildren();
+  if(!playing){
+    const frame=document.createElement('iframe');
+    frame.title='Nyatiti solo · Joginda Boys · Singing Wells';
+    frame.allow='autoplay; encrypted-media';
+    frame.referrerPolicy='strict-origin-when-cross-origin';
+    frame.src='https://www.youtube-nocookie.com/embed/BQYtWOBQyBQ?autoplay=1&playsinline=1';
+    slot.append(frame);
+  }
+  event.target.textContent=playing?'Play nyatiti solo':'Close player';
+});

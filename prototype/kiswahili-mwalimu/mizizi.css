@@ -802,7 +802,7 @@ dialog::backdrop{background:#0825218a;backdrop-filter:blur(4px)}
 .stage details[open]>summary::after,#ch-settings details[open]>summary::after{content:' −'}
 .voice-link .model-name{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
 .answer-form{display:grid;gap:12px;margin:20px 0 8px;min-width:0;grid-template-columns:minmax(0,1fr)}
-.answer-modes:has([hidden]),.answer-message:empty{display:none}
+.answer-message:empty{display:none}
 .answer-modes .btn{min-height:46px;flex:1 0 auto}
 .answer-modes [aria-pressed=true]{background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}
 .answer-form label{display:grid;gap:6px;font-weight:700;min-width:0;font-size:.96rem}
@@ -925,4 +925,22 @@ button.look-word,button.look-word:active:not(:disabled){
 }
 @media(max-width:740px){
   .stage:not(.focused) .frame:has(.lesson-tools):not(.detail){min-height:194px}
+}
+
+.answer-modes [data-erase]{min-height:46px;padding-inline:12px}
+.answer-form [data-type]{justify-self:start}
+.answer-form .answer-check{justify-self:stretch}
+.solo{background:var(--chip);border-radius:18px;padding:16px;margin-top:16px}
+.solo iframe{display:block;width:100%;aspect-ratio:16/9;min-height:200px;border:0;border-radius:12px;margin-top:12px}
+@supports (appearance:base-select){
+  #panel select,#panel select::picker(select){appearance:base-select}
+  #panel select::picker(select){
+    color:var(--ink);background:var(--card);font:1rem/1.4 var(--body);
+    padding:6px;border:1px solid var(--line);border-radius:18px;
+    box-shadow:0 10px 30px #102c2426;max-height:50dvh;margin-block:5px
+  }
+  #panel option{padding:12px;border-radius:12px;white-space:normal}
+  #panel option:is(:hover,:focus){background:var(--chip)}
+  #panel option:checked{background:var(--good-soft);color:var(--good);font-weight:700}
+  #panel select::picker-icon{color:var(--accent)}
 }
