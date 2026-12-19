@@ -1,96 +1,191 @@
 #!/usr/bin/env python3
-"""Record every phrase in the Kiswahili Mwalimu app with Google Cloud Text-to-Speech (sw-KE).
+"""Build exact Kenyan Kiswahili recordings with Google Cloud Text-to-Speech.
 
-Usage:
-  export GOOGLE_TTS_API_KEY=...        # key restricted to the Cloud Text-to-Speech API
-  python3 gen_swahili_audio.py         # records all phrases into ./audio and builds kiswahili-audio.zip
-  python3 gen_swahili_audio.py --voices          # list the Kenyan Swahili voices available
-  VOICE=sw-KE-Chirp3-HD-Kore python3 gen_swahili_audio.py   # pick a specific voice
-  python3 gen_swahili_audio.py --sample          # one test phrase per voice into ./samples
-
-No API key? If gcloud is installed and logged in, the script uses `gcloud auth print-access-token`.
-Standard library only. Re-running skips files that already exist.
+Run with --voices, --sample or --dry-run first. Only the static script is sent.
+Use a signed-in gcloud CLI (or GOOGLE_TTS_API_KEY in the build environment).
 """
-import json, os, sys, base64, subprocess, urllib.request, urllib.error, zipfile, time
+import argparse
+import base64
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import time
+import urllib.error
+import urllib.request
+import zipfile
 
 API = "https://texttospeech.googleapis.com/v1"
-KEY = os.environ.get("GOOGLE_TTS_API_KEY", "").strip()
-PHRASES = json.loads('[{"id": "925eb34f", "text": "matatu"}, {"id": "e3b69896", "text": "matatu. Nilipanda matatu hadi mjini."}, {"id": "a65cafab", "text": "kituo"}, {"id": "5d9d2bef", "text": "kituo. Nishushe kituo kijacho."}, {"id": "9e94ee60", "text": "nauli"}, {"id": "4a352e78", "text": "nauli. Nauli ni shilingi themanini."}, {"id": "e653f755", "text": "kushuka"}, {"id": "3514acb7", "text": "kushuka. Nitashuka hapa, tafadhali."}, {"id": "d01171c3", "text": "kupanda"}, {"id": "4a44d3f9", "text": "kupanda. Tulipanda basi saa moja asubuhi."}, {"id": "0c54f14a", "text": "msongamano wa magari"}, {"id": "fdaf7da3", "text": "msongamano wa magari. Kuna msongamano wa magari Thika Road."}, {"id": "c09346ee", "text": "dereva"}, {"id": "afbd5f61", "text": "dereva. Dereva aliendesha polepole."}, {"id": "2ca6a4a4", "text": "chenji"}, {"id": "116a3639", "text": "chenji. Nirudishie chenji yangu."}, {"id": "21962271", "text": "njia mbadala"}, {"id": "fc673f5e", "text": "njia mbadala. Tutumie njia mbadala."}, {"id": "437b2056", "text": "kushoto"}, {"id": "a8ca8666", "text": "kushoto. Geuka kushoto kwenye kona."}, {"id": "d68eee9d", "text": "kulia"}, {"id": "844e9799", "text": "kulia. Ofisi iko upande wa kulia."}, {"id": "f3e52b8b", "text": "abiria"}, {"id": "9233ce1f", "text": "abiria. Abiria wote walishuka."}, {"id": "45770bfd", "text": "miadi"}, {"id": "b040d82a", "text": "miadi. Nina miadi na daktari saa nne."}, {"id": "e7b3b74e", "text": "kikao"}, {"id": "26ff2a2b", "text": "kikao. Kikao kitaanza saa tatu."}, {"id": "3dc35027", "text": "tarehe ya mwisho"}, {"id": "1cf128bf", "text": "tarehe ya mwisho. Tarehe ya mwisho ni Ijumaa."}, {"id": "e1cf859a", "text": "ripoti"}, {"id": "334e1dec", "text": "ripoti. Ripoti iko tayari."}, {"id": "3ee28ff0", "text": "kiliahirishwa"}, {"id": "8e250657", "text": "kiliahirishwa. Kikao kiliahirishwa hadi Jumatatu."}, {"id": "fd955f70", "text": "kuahirisha"}, {"id": "35f2bde2", "text": "kuahirisha. Tunaweza kuahirisha mkutano?"}, {"id": "d6f2cb14", "text": "barua pepe"}, {"id": "0a0dd622", "text": "barua pepe. Nimekutumia barua pepe."}, {"id": "b04cbeb7", "text": "barua pepe hiyo"}, {"id": "ee860ab8", "text": "barua pepe hiyo. Barua pepe hiyo ilifika jana."}, {"id": "1db3f39c", "text": "mkurugenzi"}, {"id": "79f5a58c", "text": "mkurugenzi. Mkurugenzi yuko safarini."}, {"id": "12d0c1b6", "text": "mfanyakazi mwenzangu"}, {"id": "55a41265", "text": "mfanyakazi mwenzangu. Mfanyakazi mwenzangu atanisaidia."}, {"id": "36992ec0", "text": "kuwasilisha"}, {"id": "fa867567", "text": "kuwasilisha. Lazima tuwasilishe ripoti leo."}, {"id": "83bde35d", "text": "likizo"}, {"id": "45d3fae0", "text": "likizo. Niko likizo wiki ijayo."}, {"id": "7f4c1560", "text": "kuidhinisha"}, {"id": "6901b5bb", "text": "kuidhinisha. Meneja ameidhinisha bajeti."}, {"id": "34c305cb", "text": "muhtasari"}, {"id": "5a9cc48c", "text": "muhtasari. Andika muhtasari wa kikao."}, {"id": "e8a8c1cc", "text": "kuthibitisha"}, {"id": "745e4be5", "text": "kuthibitisha. Naomba kuthibitisha miadi yangu."}, {"id": "39bb6f86", "text": "mradi"}, {"id": "bfd8469e", "text": "mradi. Mradi huu ni muhimu sana."}, {"id": "4a034c40", "text": "majukumu"}, {"id": "fbaab9b0", "text": "majukumu. Majukumu yangu ni mengi wiki hii."}, {"id": "91123fe0", "text": "mshahara"}, {"id": "e5cd04c4", "text": "mshahara. Mshahara hulipwa mwisho wa mwezi."}, {"id": "9892a94e", "text": "ingawa"}, {"id": "a01067fb", "text": "ingawa. Ingawa mvua ilinyesha, tulifika."}, {"id": "1ed675e9", "text": "kwa hivyo"}, {"id": "d688a733", "text": "kwa hivyo. Nimechoka, kwa hivyo nitalala mapema."}, {"id": "b08a464a", "text": "hata hivyo"}, {"id": "7b597232", "text": "hata hivyo. Hata hivyo, kazi iliendelea."}, {"id": "00598019", "text": "isitoshe"}, {"id": "66d79f1d", "text": "isitoshe. Isitoshe, bei ni nafuu."}, {"id": "824da1a2", "text": "badala ya"}, {"id": "b0d39c82", "text": "badala ya. Nilikunywa chai badala ya kahawa."}, {"id": "84e4b4ca", "text": "mwenye nyumba"}, {"id": "c58224bd", "text": "mwenye nyumba. Mwenye nyumba ameongeza kodi."}, {"id": "8e6b4178", "text": "kodi ya nyumba"}, {"id": "6c731392", "text": "kodi ya nyumba. Nimelipa kodi ya nyumba kwa M-Pesa."}, {"id": "e213292c", "text": "jirani"}, {"id": "afe64e0a", "text": "jirani. Jirani yangu ni mkarimu."}, {"id": "defd88d0", "text": "bomba"}, {"id": "5c8192b1", "text": "bomba. Bomba la jikoni limevunjika."}, {"id": "3ec3b665", "text": "fundi"}, {"id": "ace41549", "text": "fundi. Nitamwita fundi kesho."}, {"id": "294f77db", "text": "Lazima tumalize ripoti leo."}, {"id": "f7a321e7", "text": "Lazima utume barua pepe hiyo."}, {"id": "9dd2577b", "text": "Ni lazima nifike mapema kesho."}, {"id": "a4285afd", "text": "Lazima waidhinishe bajeti kabla ya Ijumaa."}, {"id": "bcc43660", "text": "Inabidi aongee na mkurugenzi."}, {"id": "64b9c460", "text": "Kikao kiliahirishwa hadi Jumatatu."}, {"id": "f9d9422a", "text": "Ripoti ilisomwa jana na meneja."}, {"id": "bbdd0cdf", "text": "Barua pepe ilitumwa asubuhi."}, {"id": "697990ab", "text": "Mradi huu uliidhinishwa na bodi."}, {"id": "937881b5", "text": "Ni muhimu tufike kwa wakati."}, {"id": "a65a84a5", "text": "mahojiano"}, {"id": "acbd2257", "text": "mahojiano. Nina mahojiano ya kazi kesho asubuhi."}, {"id": "6a4cea68", "text": "kuajiri"}, {"id": "2703239a", "text": "kuajiri. Kampuni inataka kuajiri wahandisi wawili."}, {"id": "0f1563e5", "text": "kujiuzulu"}, {"id": "b7020fe4", "text": "kujiuzulu. Meneja amejiuzulu baada ya miaka kumi."}, {"id": "07a579a7", "text": "kufukuzwa kazi"}, {"id": "569b2a1e", "text": "kufukuzwa kazi. Alifukuzwa kazi kwa kuchelewa kila siku."}, {"id": "bb2de332", "text": "mkataba"}, {"id": "c8987d18", "text": "mkataba. Tafadhali soma mkataba kabla ya kutia sahihi."}, {"id": "adfc6997", "text": "kutia sahihi"}, {"id": "97dc630d", "text": "kutia sahihi. Tia sahihi hapa, tafadhali."}, {"id": "cb684843", "text": "ankara"}, {"id": "8296aaef", "text": "ankara. Nimetuma ankara kwa mteja."}, {"id": "af37eaee", "text": "mteja"}, {"id": "30fd56f0", "text": "mteja. Mteja ameridhika na huduma yetu."}, {"id": "f06af816", "text": "ratiba"}, {"id": "ade4fdcb", "text": "ratiba. Ratiba ya wiki hii imebadilika."}, {"id": "12b624b6", "text": "kukamilisha"}, {"id": "977940dc", "text": "kukamilisha. Tumekamilisha mradi kabla ya tarehe ya mwisho."}, {"id": "9d03dc0b", "text": "mwenyekiti"}, {"id": "94453bd7", "text": "mwenyekiti. Mwenyekiti alifungua kikao saa tatu."}, {"id": "258b3e92", "text": "kupendekeza"}, {"id": "1c1a2079", "text": "kupendekeza. Napendekeza tuahirishe uamuzi."}, {"id": "14b67fd4", "text": "uamuzi"}, {"id": "059a08ca", "text": "uamuzi. Bodi itafanya uamuzi wiki ijayo."}, {"id": "bbf6c70f", "text": "kwa niaba ya"}, {"id": "04137f83", "text": "kwa niaba ya. Naandika kwa niaba ya mkurugenzi."}, {"id": "fd80888f", "text": "kiambatisho"}, {"id": "00299984", "text": "kiambatisho. Tafadhali angalia kiambatisho."}, {"id": "8b2b6132", "text": "natumaini u mzima"}, {"id": "1b7a646a", "text": "natumaini u mzima. Habari Bi. Achieng, natumaini u mzima."}, {"id": "a2f07a26", "text": "wako mwaminifu"}, {"id": "e337d346", "text": "wako mwaminifu. Wako mwaminifu, Kevin."}, {"id": "3e512e6b", "text": "uzoefu"}, {"id": "ffe82312", "text": "uzoefu. Nina uzoefu wa miaka mitano."}, {"id": "521e67e6", "text": "dalili"}, {"id": "61f908a1", "text": "dalili. Dalili zako zilianza lini?"}, {"id": "d6c8c8da", "text": "homa"}, {"id": "ccfe8b3b", "text": "homa. Nina homa tangu jana usiku."}, {"id": "38916078", "text": "kichwa kinauma"}, {"id": "19771c2e", "text": "kichwa kinauma. Kichwa kinauma sana leo."}, {"id": "11295599", "text": "tumbo linauma"}, {"id": "6aef0fa9", "text": "tumbo linauma. Tumbo linauma baada ya kula."}, {"id": "5b1fda55", "text": "kukohoa"}, {"id": "7bdb20e1", "text": "kukohoa. Mtoto amekuwa akikohoa usiku mzima."}, {"id": "f06f36d6", "text": "dawa"}, {"id": "3bde2ea2", "text": "dawa. Meza dawa hii mara tatu kwa siku."}, {"id": "2f63dd7a", "text": "kumeza"}, {"id": "5ccc9610", "text": "kumeza. Usimeze dawa bila kula."}, {"id": "71a59188", "text": "duka la dawa"}, {"id": "30543e2e", "text": "duka la dawa. Duka la dawa liko karibu na hospitali."}, {"id": "35f71cab", "text": "kuandikia dawa"}, {"id": "8e7111f8", "text": "kuandikia dawa. Daktari aliniandikia dawa ya kikohozi."}, {"id": "58d0edc3", "text": "muuguzi"}, {"id": "b1c7fca2", "text": "muuguzi. Muuguzi atakupima joto."}, {"id": "9a12162c", "text": "kupima"}, {"id": "2887b8ca", "text": "kupima. Tutakupima damu kwanza."}, {"id": "169b1816", "text": "mgonjwa"}, {"id": "48ba6dec", "text": "mgonjwa. Mgonjwa anapumzika wodini."}, {"id": "43fc09e1", "text": "bima ya afya"}, {"id": "6d3b90ed", "text": "bima ya afya. Je, una bima ya afya?"}, {"id": "26c78178", "text": "kulazwa"}, {"id": "19854da2", "text": "kulazwa. Alilazwa hospitalini kwa siku tatu."}, {"id": "08abfb39", "text": "kupona"}, {"id": "aca96b7b", "text": "kupona. Natumaini utapona haraka."}, {"id": "68d67d33", "text": "pole"}, {"id": "0c20523b", "text": "pole. Pole kwa ugonjwa, upone haraka!"}, {"id": "23a182b6", "text": "mzio"}, {"id": "ba97646b", "text": "mzio. Nina mzio wa penisilini."}, {"id": "beca1c6d", "text": "sindano"}, {"id": "dfdc5d31", "text": "sindano. Utapewa sindano moja."}, {"id": "d999a57b", "text": "kizunguzungu"}, {"id": "b3421d0d", "text": "kizunguzungu. Ninahisi kizunguzungu nikisimama."}, {"id": "40d3dbad", "text": "Mteja ambaye alipiga simu jana amerudi."}, {"id": "34aed9dc", "text": "Barua pepe ambayo ulinitumia imefika."}, {"id": "50468520", "text": "Mradi ambao tunaufanya ni mkubwa."}, {"id": "0d77533f", "text": "ukifika mapema, tutaanza kikao."}, {"id": "1039a895", "text": "Lazima tutume ankara leo."}, {"id": "2f434495", "text": "Daktari amesema nimeze dawa mara tatu kwa siku."}, {"id": "1d46369b", "text": "Ni lazima upumzike kwa siku tatu."}, {"id": "4243980a", "text": "Mgonjwa alilazwa jana usiku."}, {"id": "16154e5d", "text": "Habari za asubuhi Kevin. Kikao cha saa nne kimeahirishwa hadi kesho saa tatu. Mkurugenzi amesafiri Mombasa na atarudi leo jioni. Tafadhali hakikisha ripoti ya mradi iko tayari kabla ya kikao. Lazima tuiwasilishe kwa wakati. Ukipata nafasi, nitumie muhtasari wa bajeti leo mchana."}, {"id": "31ad0957", "text": "kimeahirishwa"}, {"id": "6223f5f3", "text": "saa nne"}, {"id": "59560cac", "text": "saa tatu"}, {"id": "478e7bd6", "text": "amesafiri"}, {"id": "240f2939", "text": "atarudi"}, {"id": "d9e6a828", "text": "hakikisha"}, {"id": "53dd31f1", "text": "tayari"}, {"id": "e6fd4040", "text": "tuiwasilishe"}, {"id": "6f430b21", "text": "kwa wakati"}, {"id": "3165d1c8", "text": "ukipata nafasi"}, {"id": "ed93ff04", "text": "nitumie"}, {"id": "c2fce5a3", "text": "mchana"}, {"id": "2af90384", "text": "jioni"}, {"id": "96a5e12e", "text": "TANGAZO KWA ABIRIA Kuanzia Jumatatu, matatu za njia ya 46 zitaanzia kituo kipya karibu na Kencom. Nauli ya asubuhi ni shilingi themanini, na jioni ni shilingi mia moja. Abiria wanaombwa kuwa na chenji kamili. Usipande gari lililojaa. Usalama wako ni muhimu kuliko haraka. Usimamizi wa Sacco"}, {"id": "ef32084f", "text": "tangazo"}, {"id": "2c56661a", "text": "kuanzia"}, {"id": "27ba7a3c", "text": "zitaanzia"}, {"id": "0fca7315", "text": "kipya"}, {"id": "7abcc87a", "text": "themanini"}, {"id": "c119ab5f", "text": "mia moja"}, {"id": "8d0f2576", "text": "wanaombwa"}, {"id": "a6d964dd", "text": "chenji kamili"}, {"id": "0ed807f4", "text": "usipande"}, {"id": "631e0e88", "text": "lililojaa"}, {"id": "5dafc5bd", "text": "usalama"}, {"id": "d71405bf", "text": "muhimu kuliko"}, {"id": "a155ef31", "text": "usimamizi"}, {"id": "4b90a2b1", "text": "Msongamano wa magari uliripotiwa kwenye barabara ya Mombasa asubuhi ya leo baada ya lori kuharibika karibu na uwanja wa ndege. Polisi wa trafiki waliwashauri madereva kutumia njia mbadala ya Expressway. Hata hivyo, wengi walilalamika kuhusu gharama ya kutumia barabara hiyo. Hali ilirudi kawaida saa sita mchana."}, {"id": "bf7a1b00", "text": "uliripotiwa"}, {"id": "e9323fa9", "text": "lori"}, {"id": "a480e9ba", "text": "kuharibika"}, {"id": "7a566928", "text": "uwanja wa ndege"}, {"id": "2b4e3d56", "text": "waliwashauri"}, {"id": "8bcaa27c", "text": "madereva"}, {"id": "d35da7c8", "text": "walilalamika"}, {"id": "fcb34d5a", "text": "gharama"}, {"id": "cdbeba79", "text": "hali"}, {"id": "5dae0659", "text": "ilirudi kawaida"}, {"id": "50ee2b4b", "text": "saa sita mchana"}, {"id": "96a90313", "text": "Kwa: Wafanyakazi wote Kutoka: Idara ya Rasilimali Watu Kuhusu: Likizo ya mwisho wa mwaka Wapendwa wafanyakazi, Ofisi itafungwa kuanzia tarehe 23 Desemba hadi tarehe 2 Januari. Kila mfanyakazi anaombwa kuwasilisha ombi la likizo kabla ya tarehe 5 Desemba. Maombi yatakayochelewa hayataidhinishwa. Kwa maswali yoyote, wasiliana na Bi. Achieng. Wenu, Rasilimali Watu"}, {"id": "7ca2f3b5", "text": "wafanyakazi"}, {"id": "41a6e396", "text": "idara"}, {"id": "9b608ac9", "text": "rasilimali watu"}, {"id": "11a35326", "text": "kuhusu"}, {"id": "e6d80480", "text": "wapendwa"}, {"id": "a2b7dfe5", "text": "itafungwa"}, {"id": "b67f1a29", "text": "anaombwa"}, {"id": "ed772648", "text": "ombi"}, {"id": "457346ce", "text": "maombi"}, {"id": "3052b341", "text": "yatakayochelewa"}, {"id": "ab48e857", "text": "hayataidhinishwa"}, {"id": "8406ab15", "text": "wasiliana na"}, {"id": "d7b9cd90", "text": "wenu"}, {"id": "65c85c69", "text": "Kwa: Kevin Maingi Kutoka: Bi. Njeri, Rasilimali Watu Kuhusu: Mwaliko wa mahojiano Habari Kevin, natumaini u mzima. Tunafurahi kukujulisha kwamba umechaguliwa kwa mahojiano ya nafasi ya mhandisi wa programu. Mahojiano yatafanyika Alhamisi, tarehe 10 Desemba, saa nne asubuhi, katika ofisi zetu Westlands. Tafadhali thibitisha kama utahudhuria, na ulete nakala ya kitambulisho chako. Wako mwaminifu, Njeri"}, {"id": "13195a25", "text": "mwaliko"}, {"id": "2e1004a9", "text": "natumaini"}, {"id": "f581bf2c", "text": "u mzima"}, {"id": "15125770", "text": "tunafurahi"}, {"id": "c520912f", "text": "kukujulisha"}, {"id": "d9122ddf", "text": "umechaguliwa"}, {"id": "f71a0d75", "text": "nafasi"}, {"id": "a7301c0f", "text": "mhandisi wa programu"}, {"id": "946a02bf", "text": "yatafanyika"}, {"id": "62ffae22", "text": "saa nne asubuhi"}, {"id": "1b15c794", "text": "thibitisha"}, {"id": "94e7768d", "text": "utahudhuria"}, {"id": "cf56df1f", "text": "nakala"}, {"id": "a39a18f1", "text": "kitambulisho"}, {"id": "bb042e7b", "text": "Kevin, mama hajisikii vizuri tangu jana. Ana homa na kichwa kinamuuma sana. Nimempeleka kliniki asubuhi hii. Daktari amesema ana malaria, lakini si kali. Ameandikiwa dawa za siku tatu, na lazima apumzike nyumbani. Usijali sana. Nitakupigia simu jioni kukueleza anavyoendelea."}, {"id": "a6d79ec7", "text": "hajisikii vizuri"}, {"id": "b69aeaeb", "text": "kinamuuma"}, {"id": "c56c7421", "text": "nimempeleka"}, {"id": "c1107314", "text": "kliniki"}, {"id": "2c999af4", "text": "si kali"}, {"id": "840cf2fa", "text": "ameandikiwa"}, {"id": "a5cca09f", "text": "apumzike"}, {"id": "e12d01de", "text": "usijali"}, {"id": "f2838073", "text": "nitakupigia simu"}, {"id": "c413d63e", "text": "kukueleza"}, {"id": "bc6e9a81", "text": "anavyoendelea"}, {"id": "02e74b9f", "text": "KLINIKI YA AFYA BORA Saa za kazi: Jumatatu hadi Ijumaa, saa mbili asubuhi hadi saa kumi na mbili jioni. Huduma: kupima damu, chanjo za watoto, na ushauri wa lishe. Wagonjwa wenye bima ya afya wanaombwa kuleta kadi zao. Kwa dharura, piga simu wakati wowote."}, {"id": "d0f5b82a", "text": "saa za kazi"}, {"id": "62ff6da8", "text": "saa mbili asubuhi"}, {"id": "c9b98c4d", "text": "kumi na mbili"}, {"id": "fe324b37", "text": "huduma"}, {"id": "8543531d", "text": "kupima damu"}, {"id": "88814de2", "text": "chanjo"}, {"id": "e3b4e2b8", "text": "ushauri"}, {"id": "537b5220", "text": "lishe"}, {"id": "e031723b", "text": "wagonjwa"}, {"id": "43463d70", "text": "dharura"}, {"id": "012f0525", "text": "wakati wowote"}, {"id": "be87fb75", "text": "Nitashuka hapa, tafadhali."}, {"id": "34dd8131", "text": "Nauli ni shilingi ngapi mpaka Westlands?"}, {"id": "4bf1f917", "text": "Kikao kimeahirishwa hadi kesho saa tatu."}, {"id": "9c47b34f", "text": "Lazima tumalize ripoti kabla ya Ijumaa."}, {"id": "824758c1", "text": "Ng\'ombe wanakula nyasi shambani."}, {"id": "b9a5f092", "text": "Samahani, naomba kuthibitisha miadi yangu."}, {"id": "2f53389a", "text": "Ingawa mvua ilinyesha, tulifika kwa wakati."}, {"id": "e80debc9", "text": "Habari za kazi? Salama, ila kuna msongamano."}, {"id": "db97e5bd", "text": "Nimekuletea chai na mandazi."}, {"id": "bd31e7d6", "text": "Ghorofa ya tatu, mlango wa kushoto."}, {"id": "923b3ab4", "text": "Natumaini u mzima."}, {"id": "25f84caa", "text": "Nina mahojiano ya kazi kesho."}, {"id": "45c05b0d", "text": "Kichwa kinauma sana."}, {"id": "713ccf1d", "text": "Meza dawa hii mara tatu kwa siku."}, {"id": "7e7da5ea", "text": "Pole sana, upone haraka!"}, {"id": "9620b6d8", "text": "Napendekeza tuahirishe uamuzi."}, {"id": "a555b7bb", "text": "Eleza jinsi unavyosafiri kwenda kazini."}, {"id": "dcc08989", "text": "Kwa kawaida mimi hupanda matatu hadi mjini, kisha natembea hadi ofisini. Safari huchukua dakika arobaini ikiwa hakuna msongamano."}, {"id": "3579375c", "text": "Mwambie bosi wako kwamba ripoti itachelewa kidogo."}, {"id": "56731e0d", "text": "Samahani, ripoti itachelewa kidogo kwa sababu bado nasubiri takwimu za bajeti. Nitaiwasilisha kesho asubuhi."}, {"id": "cb3e867c", "text": "Ulifanya nini wikendi iliyopita?"}, {"id": "0271b749", "text": "Wikendi iliyopita nilicheza mpira na marafiki zangu Jumamosi, na Jumapili nilipumzika nyumbani."}, {"id": "edcf9c8f", "text": "Agiza chakula kwenye mkahawa."}, {"id": "25d89c4a", "text": "Habari, naomba chapati mbili na chai ya maziwa, tafadhali. Pia nipe maji baridi."}, {"id": "23c6b0a1", "text": "Eleza kwa nini lazima mmalize mradi wiki hii."}, {"id": "66e94cb4", "text": "Lazima tumalize mradi wiki hii kwa sababu mteja anataka kuuona Jumatatu. Kwa hivyo, kila mtu afanye kazi yake kwa wakati."}, {"id": "983bd9f8", "text": "Mwambie kondakta kwamba utashuka kituo kijacho."}, {"id": "142c7b15", "text": "Kondakta, nitashuka kituo kijacho, tafadhali. Na nirudishie chenji yangu."}, {"id": "4fbe8f76", "text": "Eleza mpango wako wa kesho."}, {"id": "bf630e55", "text": "Kesho nitaamka mapema, nitafanya mazoezi, kisha nitakuwa na kikao saa nne asubuhi."}, {"id": "79c35d69", "text": "Mpigie simu fundi kuhusu bomba lililovunjika."}, {"id": "4293be3c", "text": "Habari fundi, bomba la jikoni limevunjika na maji yanamwagika. Unaweza kuja leo mchana?"}, {"id": "b135b4d2", "text": "Jitambulishe kwenye mahojiano ya kazi."}, {"id": "0a160f55", "text": "Habari, jina langu ni Kevin. Mimi ni mhandisi wa programu na nina uzoefu wa miaka kadhaa katika sekta ya fedha. Napenda kutatua matatizo kwa kutumia teknolojia."}, {"id": "58f7fb40", "text": "Mweleze daktari dalili zako."}, {"id": "9732babe", "text": "Daktari, nimekuwa na homa tangu juzi, na kichwa kinauma sana. Pia ninahisi kizunguzungu nikisimama."}, {"id": "d539baeb", "text": "Anza barua pepe rasmi kwa mteja kuhusu ankara."}, {"id": "846e0e50", "text": "Habari Bw. Otieno, natumaini u mzima. Naandika kuhusu ankara ya mwezi uliopita, ambayo nimeiambatisha kwenye barua pepe hii."}, {"id": "3de459e4", "text": "Mpe pole rafiki aliyelazwa hospitalini."}, {"id": "0b5dd618", "text": "Pole sana rafiki yangu. Nimesikia kwamba ulilazwa jana. Upone haraka, na ukihitaji chochote, niambie."}, {"id": "f21c7ad2", "text": "Haraka haraka haina baraka."}, {"id": "d8f1d84f", "text": "Mtu ni watu."}, {"id": "cdd507b6", "text": "Asiyesikia la mkuu huvunjika guu."}, {"id": "886067d3", "text": "Haba na haba hujaza kibaba."}, {"id": "920fcc82", "text": "Usipoziba ufa utajenga ukuta."}, {"id": "7186c848", "text": "Penye nia pana njia."}, {"id": "a7ef2f8a", "text": "Maji yakimwagika hayazoleki."}, {"id": "90671978", "text": "Mgeni njoo, mwenyeji apone."}, {"id": "3e88cf48", "text": "Nyumba njema si mlango."}, {"id": "c15aec3d", "text": "Kinga ni bora kuliko tiba."}, {"id": "7d8f1cdf", "text": "Afya ni bora kuliko mali."}, {"id": "1c43e573", "text": "Kazi mbi si mchezo mwema."}, {"id": "4ebc4b66", "text": "Mchumia juani hulia kivulini."}, {"id": "e3f26798", "text": "Halo Kevin, habari za asubuhi? Niko na dakika chache tu kabla ya kikao kingine. Nikusaidie vipi?"}, {"id": "426327f2", "text": "Panda, panda! Gari linaenda Ngong Road. Nauli ni mia moja. Unashuka wapi?"}, {"id": "c1553f6d", "text": "Karibu sana mteja! Leo nina nyanya safi kabisa, na sukuma wiki imetoka shambani asubuhi hii. Unahitaji nini?"}, {"id": "c94f16b2", "text": "Karibu, keti hapa. Jina langu ni Daktari Otieno. Unajisikiaje leo?"}, {"id": "8c2d3f04", "text": "Halo, Kamau hapa. Nimeona ujumbe wako. Kuna shida gani nyumbani?"}, {"id": "ea8443ef", "text": "Karibu Kevin, keti. Asante kwa kuja. Hebu tuanze: tueleze kidogo kuhusu wewe na uzoefu wako."}, {"id": "e9d35bda", "text": "Karibu! Nikusaidie na nini leo?"}]')
+LANGUAGE = "sw-KE"
+CHIRP = re.compile(r"sw-KE-Chirp3-HD-[A-Za-z0-9]+")
+DEFAULT_VOICES = ("sw-KE-Chirp3-HD-Charon", "sw-KE-Chirp3-HD-Kore")
+# Juma's fare question, the reply, the fare flashcard and the longer opening.
+SAMPLE_IDS = ("dafa5081", "d5981fc0", "9e94ee60", "02879fde")
 
-def _req(method, path, body=None):
-    url = API + path
+
+def sample_lines(lines):
+    by_id = {line["id"]: line for line in lines}
+    return [by_id[k] for k in SAMPLE_IDS]
+
+
+def discovery(request):
+    response = request("GET", "/voices?languageCode=sw-KE")
+    return sorted({v["name"] for v in response.get("voices", [])
+                   if LANGUAGE in v.get("languageCodes", [])
+                   and CHIRP.fullmatch(v.get("name", ""))})
+
+
+def select_voices(available, requested):
+    if not available:
+        raise ValueError("Google returned no sw-KE Chirp 3 HD voices. Check the project and API.")
+    if not requested or len(set(requested)) != len(requested):
+        raise ValueError("Choose distinct voices.")
+    missing = [v for v in requested if v not in available]
+    if missing:
+        raise ValueError("Unavailable in this project: " + ", ".join(missing)
+                         + ". Choose from " + ", ".join(available))
+    return requested
+
+
+def synth(request, text, voice):
+    if not CHIRP.fullmatch(voice) or not text.strip() or len(text.encode()) > 5000:
+        raise ValueError("Invalid voice or text for Kenyan Kiswahili synthesis.")
+    body = {"input": {"text": text}, "voice": {"languageCode": LANGUAGE, "name": voice},
+            "audioConfig": {"audioEncoding": "MP3"}}
+    raw = base64.b64decode(request("POST", "/text:synthesize", body)["audioContent"], validate=True)
+    if len(raw) < 500 or not (raw.startswith(b"ID3") or raw[0] == 255 and raw[1] & 224 == 224):
+        raise ValueError("The response did not contain a playable MP3 candidate.")
+    return raw
+
+
+def signature(voice, text, raw):
+    return sha256((voice + "\n" + text + "\n").encode() + raw).hexdigest()
+
+
+def record(request, voice, lines, directory, *, complete=False, progress=None):
+    """Reuse only matching takes. A sample set is never a published course pack."""
+    if not CHIRP.fullmatch(voice):
+        raise ValueError("Expected a sw-KE Chirp 3 HD voice.")
+    directory.mkdir(parents=True, exist_ok=True)
+    marker = directory / "voice.txt"
+    if marker.exists() and marker.read_text().strip() != voice:
+        raise ValueError("Use a separate directory for each voice.")
+    if not marker.exists() and any(directory.glob("*.mp3")):
+        raise ValueError("Use a clean folder for these recordings.")
+    marker.write_text(voice)
+    hashes = {}
+    next_request = 0
+    for i, line in enumerate(lines, 1):
+        key, text = line["id"], line["text"]
+        if not re.fullmatch(r"[0-9a-f]{8}", key) or key in hashes:
+            raise ValueError("Invalid or duplicate audio ID.")
+        path = directory / (key + ".mp3")
+        stamp = path.with_suffix(".sha256")
+        if not (path.is_file() and stamp.is_file() and
+                stamp.read_text() == signature(voice, text, path.read_bytes())):
+            # Stay under the default Chirp project quota even for very short words.
+            time.sleep(max(0, next_request - time.monotonic()))
+            next_request = time.monotonic() + 0.36
+            raw = synth(request, text, voice)
+            tmp = path.with_suffix(".part")
+            tmp.write_bytes(raw)
+            tmp.replace(path)
+            stamp.write_text(signature(voice, text, raw))
+        hashes[key] = stamp.read_text()
+        if progress:
+            progress(i, len(lines))
+    if complete:
+        manifest = {"voice": voice, "ids": list(hashes), "digests": hashes}
+        temp = directory / "manifest.tmp"
+        temp.write_text(json.dumps(manifest), encoding="utf-8")
+        temp.replace(directory / "manifest.json")
+
+
+def archive(result, folders):
+    """Allowlist only the current manifest and its audio. Exclude local settings and old files."""
+    with zipfile.ZipFile(result, "w", zipfile.ZIP_DEFLATED) as output:
+        for dest, directory in folders.items():
+            manifest = directory / "manifest.json"
+            ids = json.loads(manifest.read_text(encoding="utf-8"))["ids"]
+            output.write(manifest, dest + "/manifest.json")
+            for key in ids:
+                if not re.fullmatch(r"[0-9a-f]{8}", key):
+                    raise ValueError("Bad audio ID")
+                output.write(directory / (key + ".mp3"), dest + "/" + key + ".mp3")
+
+
+def cli_request():
     headers = {"Content-Type": "application/json; charset=utf-8"}
-    if KEY:
-        url += ("&" if "?" in url else "?") + "key=" + KEY
+    key = os.getenv("GOOGLE_TTS_API_KEY", "").strip()
+    if key:
+        headers["x-goog-api-key"] = key
     else:
         try:
-            tok = subprocess.check_output(["gcloud", "auth", "print-access-token"], text=True).strip()
-        except Exception:
-            sys.exit("Set GOOGLE_TTS_API_KEY, or install and log in to gcloud.")
-        headers["Authorization"] = "Bearer " + tok
-        proj = os.environ.get("GOOGLE_CLOUD_PROJECT")
-        if proj:
-            headers["x-goog-user-project"] = proj
-    data = json.dumps(body).encode() if body is not None else None
-    for attempt in range(4):
-        try:
-            with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers, method=method), timeout=60) as r:
-                return json.loads(r.read())
-        except urllib.error.HTTPError as e:
-            msg = e.read().decode(errors="replace")
-            if e.code in (429, 500, 503) and attempt < 3:
-                time.sleep(2 ** attempt); continue
-            sys.exit(f"Google API error {e.code}: {msg[:500]}")
+            token = subprocess.check_output(["gcloud", "auth", "print-access-token"], text=True).strip()
+            project = os.getenv("GOOGLE_CLOUD_PROJECT") or subprocess.check_output(
+                ["gcloud", "config", "get-value", "project"], text=True).strip()
+        except (OSError, subprocess.CalledProcessError):
+            raise SystemExit("Sign in with gcloud and select a project before generating audio.") from None
+        if not project or project == "(unset)" or not token:
+            raise SystemExit("Set GOOGLE_CLOUD_PROJECT and sign in with gcloud.")
+        headers.update({"Authorization": "Bearer " + token, "x-goog-user-project": project})
 
-def voices():
-    vs = _req("GET", "/voices?languageCode=sw-KE").get("voices", [])
-    return sorted(vs, key=lambda v: v["name"])
+    def request(method, path, body=None):
+        req = urllib.request.Request(API + path, headers=headers, method=method,
+                                     data=json.dumps(body).encode() if body is not None else None)
+        for attempt in range(4):
+            try:
+                with urllib.request.urlopen(req, timeout=60) as response:
+                    return json.load(response)
+            except urllib.error.HTTPError as error:
+                if error.code in (429, 500, 502, 503, 504) and attempt < 3:
+                    time.sleep(2 ** attempt)
+                    continue
+                raise SystemExit(f"Google TTS returned {error.code}. Check the project, API, billing and quota.") from None
+    return request
 
-def pick_voice(vs):
-    want = os.environ.get("VOICE")
-    if want:
-        return want
-    for tag in ("Chirp3-HD", "Chirp-HD", "Neural2", "Wavenet", "Standard"):
-        for v in vs:
-            if tag in v["name"]:
-                return v["name"]
-    if vs:
-        return vs[0]["name"]
-    sys.exit("No sw-KE voices returned. Is the Text-to-Speech API enabled on this project?")
-
-def synth(text, voice):
-    body = {"input": {"text": text}, "voice": {"languageCode": "sw-KE", "name": voice},
-            "audioConfig": {"audioEncoding": "MP3"}}
-    return base64.b64decode(_req("POST", "/text:synthesize", body)["audioContent"])
 
 def main():
-    vs = voices()
-    if "--voices" in sys.argv:
-        for v in vs:
-            print(v["name"], v.get("ssmlGender", ""))
+    from voice_pack import phrases
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--voices", action="store_true", help="List the project's sw-KE Chirp 3 HD voices")
+    mode.add_argument("--nia", action="store_true", help="Record only the lines for Nia with Leda")
+    mode.add_argument("--sample", action="store_true", help="Read four actual course prompts per voice")
+    parser.add_argument("--voice", default=os.getenv("VOICE"), help="Full voice name returned by --voices")
+    parser.add_argument("--directory", type=Path, help="Output folder for a single course voice")
+    parser.add_argument("--dry-run", action="store_true", help="Count requests without authentication or synthesis")
+    args = parser.parse_args()
+    if args.voices:
+        if args.dry_run:
+            parser.error("Discovery needs an authenticated request.")
+        print(*discovery(cli_request()), sep="\n")
         return
-    if "--sample" in sys.argv:
-        os.makedirs("samples", exist_ok=True)
-        line = "Habari za asubuhi. Kikao kimeahirishwa hadi kesho saa tatu."
-        for v in vs:
-            open(f"samples/{v['name']}.mp3", "wb").write(synth(line, v["name"]))
-            print("sample:", v["name"])
+    if args.directory and args.sample:
+        parser.error("Samples are kept separately in samples/<voice>.")
+    lines = sample_lines(phrases()) if args.sample else phrases()
+    requested = [args.voice] if args.voice else list(DEFAULT_VOICES if args.sample else DEFAULT_VOICES[:1])
+    if args.nia:
+        from voice_pack import nia_lines
+        lines, requested = nia_lines(), ["sw-KE-Chirp3-HD-Leda"]
+        if not args.directory and not args.dry_run:
+            parser.error("Choose a separate --directory for Nia.")
+    print(f"{len(requested)} voice(s), {len(lines)*len(requested)} requests, "
+          f"{sum(len(p['text']) for p in lines)*len(requested)} characters before caching")
+    if args.dry_run:
         return
-    voice = pick_voice(vs)
-    print(f"Voice: {voice}  ({len(PHRASES)} phrases)")
-    os.makedirs("audio", exist_ok=True)
-    for i, p in enumerate(PHRASES, 1):
-        path = f"audio/{p['id']}.mp3"
-        if os.path.exists(path) and os.path.getsize(path) > 0:
-            continue
-        open(path, "wb").write(synth(p["text"], voice))
-        print(f"[{i}/{len(PHRASES)}] {p['text'][:60]}")
-    with open("audio/manifest.json", "w") as f:
-        json.dump({"voice": voice, "ids": [p["id"] for p in PHRASES]}, f)
-    with zipfile.ZipFile("kiswahili-audio.zip", "w", zipfile.ZIP_DEFLATED) as z:
-        for name in sorted(os.listdir("audio")):
-            z.write(os.path.join("audio", name), "audio/" + name)
-    print("Done: kiswahili-audio.zip — send it back to Claude.")
+    request = cli_request()
+    for voice in select_voices(discovery(request), requested):
+        output = Path("samples") / voice if args.sample else (args.directory or Path("audio"))
+        print(voice, output)
+        record(request, voice, lines, output, complete=not args.sample)
+        if not args.sample:
+            result = output.with_name(voice + ".zip") if args.directory else Path("kiswahili-audio.zip")
+            archive(result, {voice if args.directory else "audio": output})
+            print("Saved", result)
+
 
 if __name__ == "__main__":
     main()

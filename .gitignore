@@ -6,3 +6,5 @@ __pycache__/
 .DS_Store
 node_modules/
 .env*
+
+prototype/kiswahili-mwalimu/build-*/

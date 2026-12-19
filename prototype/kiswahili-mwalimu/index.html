@@ -1,41 +1,15 @@
 <!DOCTYPE html>
-<html lang="sw">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kiswahili Mwalimu</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
+<title>Mizizi · Learn Kiswahili</title>
+<meta name="theme-color" content="#faf8f2">
+<link rel="preload" href="fonts/Fraunces_700Bold.woff" as="font" type="font/woff" crossorigin>
 <style>
-/* Layout: one narrow phone-first column, sticky kanga-striped header, fixed bottom tab bar. */
-:root{
-  --bg:#EEF2EF; --card:#FFFFFF; --ink:#13201C; --muted:#5B6A64; --line:#D5DDD8;
-  --accent:#0B7A62; --accent-ink:#FFFFFF; --sun:#E8A912; --sun-soft:#FBEFC9;
-  --good:#1D8A4B; --good-soft:#DDF2E4; --bad:#B83E28; --bad-soft:#F8E1DB; --chip:#E3EAE6;
-  --display:"Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
-  --body:"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
-  --r:14px;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#0E1513; --card:#17211E; --ink:#E6EEEA; --muted:#98A8A1; --line:#2A3833;
-    --accent:#33B48F; --accent-ink:#06120E; --sun:#F2BE3E; --sun-soft:#3A3115;
-    --good:#4CC27D; --good-soft:#163323; --bad:#F07A62; --bad-soft:#3A1E18; --chip:#22302B;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#0E1513; --card:#17211E; --ink:#E6EEEA; --muted:#98A8A1; --line:#2A3833;
-  --accent:#33B48F; --accent-ink:#06120E; --sun:#F2BE3E; --sun-soft:#3A3115;
-  --good:#4CC27D; --good-soft:#163323; --bad:#F07A62; --bad-soft:#3A1E18; --chip:#22302B;
-  color-scheme: dark;
-}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;-webkit-tap-highlight-color:transparent}
-.kanga{height:6px;background:repeating-linear-gradient(90deg,var(--accent) 0 18px,var(--sun) 18px 26px,var(--ink) 26px 30px,var(--sun) 30px 38px)}
 .wrap{max-width:640px;margin:0 auto;padding:0 16px 110px}
 h1,h2,h3{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0}
 h1{font-size:2rem;font-weight:800}
@@ -76,19 +50,14 @@ textarea{min-height:84px;resize:vertical}
 .chip{display:inline-block;font-size:.75rem;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--chip);color:var(--muted)}
 .chip.sun{background:var(--sun);color:#1D1600}
 .chip.acc{background:var(--accent);color:var(--accent-ink)}
-.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:20}
-.nav .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
-.nav button{font:inherit;background:none;border:0;color:var(--muted);padding:9px 0 10px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.78rem;font-weight:700;cursor:pointer}
-.nav button[aria-current="page"]{color:var(--accent)}
-.nav svg{width:24px;height:24px}
 /* flash card */
 .flash{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 18px;margin-top:14px;position:relative;overflow:hidden}
 .flash:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--accent)}
 .flash.intro:before{background:var(--sun)}
 .big-word{font-family:var(--display);font-size:2.1rem;font-weight:800;line-height:1.1;margin:8px 0 4px;overflow-wrap:anywhere}
 .prompt-en{font-size:1.4rem;font-weight:700;margin:8px 0 14px}
-.progress{height:6px;background:var(--chip);border-radius:9px;overflow:hidden;margin-top:12px}
-.progress i{display:block;height:100%;background:var(--accent);border-radius:9px}
+.wrap .progress{height:6px;background:var(--chip);border-radius:9px;overflow:hidden;margin-top:12px}
+.wrap .progress i{display:block;height:100%;background:var(--accent);border-radius:9px}
 .fb{border-radius:12px;padding:12px 14px;margin-top:14px}
 .fb.ok{background:var(--good-soft)}
 .fb.close{background:var(--sun-soft)}
@@ -155,7 +124,7 @@ textarea{min-height:84px;resize:vertical}
 .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:40;max-width:90%;font-size:.92rem}
 details summary{cursor:pointer;font-weight:700;padding:6px 0}
 .decklist{display:grid;gap:2px;font-size:.92rem;margin-top:6px}
-.decklist div{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.decklist>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .sync{display:inline-flex;align-items:center;gap:6px}
 .sync i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
 .sync.ok i{background:var(--good)}
@@ -163,14 +132,36 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (max-width:380px){.tiles{gap:6px}.tile b{font-size:1.4rem}h1{font-size:1.7rem}}
 </style>
+<link href="mizizi.css" rel="stylesheet">
 </head>
 <body>
-<div class="kanga" aria-hidden="true"></div>
-<main class="wrap" id="view"></main>
-<nav class="nav" aria-label="Sehemu">
-  <div class="in" id="nav"></div>
-</nav>
+<header id="mast"></header>
+<main id="view" tabindex="-1"></main>
 <div id="overlay"></div>
+<dialog id="panel" aria-labelledby="modal-title"></dialog>
+<script src="stories.js"></script>
+<script src="patterns.js"></script>
+<script src="journey.js"></script>
+<script src="recording.js"></script>
+<script src="learning.js"></script>
+<script src="icons.js"></script>
+<script src="voices.js"></script>
+<script src="mizizi.js"></script>
+<script src="player.js"></script>
+<script src="journey-ui.js"></script>
+<script src="books.js"></script>
+<script src="family.js"></script>
+<script src="lauwo.js"></script>
+<script src="story-cards.js"></script>
+<script src="placement.js"></script>
+<script src="mwongozo.js"></script>
+<script src="replies.js"></script>
+<script src="mtaani.js"></script>
+<script src="nyumbani.js"></script>
+<script src="visit.js"></script>
+<script src="coach.js"></script>
+<script src="kamusi.js"></script>
+<script src="chapter-ui.js"></script>
 <script>
 /* ================= CONTENT ================= */
 const DECK = [
@@ -408,19 +399,18 @@ const LEARNER = "The learner is Kevin, an intermediate English-speaking learner 
 
 /* Text helpers shared with the audio generator: these build the exact strings that get spoken. */
 function gapSent(c){return c.prompt.replace("___",c.sw).replace(/\s*\(.*?\)/g,"").replace(/\s+/g," ").trim()}
-function introSay(c){return c.sw+". "+c.ex}
 function readText(r){return r.lines.map(l=>l.t).join(" ")}
 function speakNorm(t){return String(t).replace(/[\[\]]/g,"").replace(/\s+/g," ").trim()}
 function audioId(t){const b=new TextEncoder().encode(speakNorm(t));let h=0x811c9dc5;for(const x of b){h^=x;h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,"0")}
-/* AUDIO_MANIFEST: ids of bundled Google sw-KE recordings in audio/<id>.mp3 */
-const AUDIO = new Set(["925eb34f", "e3b69896", "a65cafab", "5d9d2bef", "9e94ee60", "4a352e78", "e653f755", "3514acb7", "d01171c3", "4a44d3f9", "0c54f14a", "fdaf7da3", "c09346ee", "afbd5f61", "2ca6a4a4", "116a3639", "21962271", "fc673f5e", "437b2056", "a8ca8666", "d68eee9d", "844e9799", "f3e52b8b", "9233ce1f", "45770bfd", "b040d82a", "e7b3b74e", "26ff2a2b", "3dc35027", "1cf128bf", "e1cf859a", "334e1dec", "3ee28ff0", "8e250657", "fd955f70", "35f2bde2", "d6f2cb14", "0a0dd622", "b04cbeb7", "ee860ab8", "1db3f39c", "79f5a58c", "12d0c1b6", "55a41265", "36992ec0", "fa867567", "83bde35d", "45d3fae0", "7f4c1560", "6901b5bb", "34c305cb", "5a9cc48c", "e8a8c1cc", "745e4be5", "39bb6f86", "bfd8469e", "4a034c40", "fbaab9b0", "91123fe0", "e5cd04c4", "9892a94e", "a01067fb", "1ed675e9", "d688a733", "b08a464a", "7b597232", "00598019", "66d79f1d", "824da1a2", "b0d39c82", "84e4b4ca", "c58224bd", "8e6b4178", "6c731392", "e213292c", "afe64e0a", "defd88d0", "5c8192b1", "3ec3b665", "ace41549", "294f77db", "f7a321e7", "9dd2577b", "a4285afd", "bcc43660", "64b9c460", "f9d9422a", "bbdd0cdf", "697990ab", "937881b5", "16154e5d", "31ad0957", "6223f5f3", "59560cac", "478e7bd6", "240f2939", "d9e6a828", "53dd31f1", "e6fd4040", "6f430b21", "3165d1c8", "ed93ff04", "c2fce5a3", "2af90384", "96a5e12e", "ef32084f", "2c56661a", "27ba7a3c", "0fca7315", "7abcc87a", "c119ab5f", "8d0f2576", "a6d964dd", "0ed807f4", "631e0e88", "5dafc5bd", "d71405bf", "a155ef31", "4b90a2b1", "bf7a1b00", "e9323fa9", "a480e9ba", "7a566928", "2b4e3d56", "8bcaa27c", "d35da7c8", "fcb34d5a", "cdbeba79", "5dae0659", "50ee2b4b", "96a90313", "7ca2f3b5", "41a6e396", "9b608ac9", "11a35326", "e6d80480", "a2b7dfe5", "b67f1a29", "ed772648", "457346ce", "3052b341", "ab48e857", "8406ab15", "d7b9cd90", "be87fb75", "34dd8131", "4bf1f917", "9c47b34f", "824758c1", "b9a5f092", "2f53389a", "e80debc9", "db97e5bd", "bd31e7d6", "a555b7bb", "dcc08989", "3579375c", "56731e0d", "cb3e867c", "0271b749", "edcf9c8f", "25d89c4a", "23c6b0a1", "66e94cb4", "983bd9f8", "142c7b15", "4fbe8f76", "bf630e55", "79c35d69", "4293be3c", "f21c7ad2", "d8f1d84f", "cdd507b6", "886067d3", "920fcc82", "7186c848", "a7ef2f8a", "90671978", "3e88cf48", "e3f26798", "426327f2", "c1553f6d", "c94f16b2", "8c2d3f04"]);
+/* The audio generators build a matching manifest for a local installation. */
+window.MIZIZI_PACK = {"voice":"","ids":[]}; // AUDIO_MANIFEST
 
 /* ================= STATE ================= */
 const NEW_PER_DAY = 8, MAXR = 20, DAY = 864e5;
 const INT = {1:10*60e3, 2:DAY, 3:3*DAY, 4:7*DAY, 5:21*DAY};
 function defaultState(){return {v:1,cards:{},custom:[],gen:[],streak:{last:null,count:0},daily:{date:null,newCount:0,reviews:0},errors:{},log:[],reads:{},shadow:{}}}
 let S = defaultState();
-try{ const raw=localStorage.getItem("ksw_state"); if(raw){ S=Object.assign(defaultState(),JSON.parse(raw)); } }catch(e){}
+try{ const raw=localStorage.getItem(deckKey); if(raw){ S=Object.assign(defaultState(),JSON.parse(raw)); } }catch(e){}
 const cap = {db:null,user:null,dict:null,tts:null,sample:null,ref:null};
 let syncState = "local";
 const U = {tab:"nyumbani",recall:null,read:null,speakSeg:"fuatisha",sh:0,shReps:0,shRes:null,scene:null,chat:[],chatBusy:false,chatSummary:null,quickI:0,quickRes:null,quickBusy:false,drafts:{},sheet:null,methaliOpen:false,genBusy:false,genFmt:FORMATS[0],genMod:MODULES[1]};
@@ -477,7 +467,7 @@ function counts(){
 /* ================= SAVE / SYNC ================= */
 let saveTimer=null, saving=false, dirty=false;
 function save(){
-  try{localStorage.setItem("ksw_state",JSON.stringify(S))}catch(e){}
+  try{localStorage.setItem(deckKey,JSON.stringify(S))}catch(e){}
   if(!cap.ref) return; dirty=true; clearTimeout(saveTimer); saveTimer=setTimeout(flush,900);
 }
 async function flush(){
@@ -490,33 +480,15 @@ function setSync(s){syncState=s;const el=$("#sync");if(el){el.className="sync sm
 function syncLabel(){return `<i></i>${syncState==="ok"?"Maendeleo yamehifadhiwa kwenye akaunti yako":"Maendeleo yamehifadhiwa kwenye kifaa hiki tu"}`}
 
 /* ================= AUDIO & MIC ================= */
-let swVoice=null;
-function pickVoice(){try{const vs=speechSynthesis.getVoices();swVoice=vs.find(v=>/^sw/i.test(v.lang))||null}catch(e){}}
-if("speechSynthesis" in window){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}}
-let curAudio=null;
-async function say(text, slow){
+function say(text, slow){
   const clean=speakNorm(text);
-  try{speechSynthesis&&speechSynthesis.cancel()}catch(e){}
-  if(curAudio){try{curAudio.pause()}catch(e){}curAudio=null}
-  const id=audioId(clean);
-  if(AUDIO.has(id)){
-    const a=new Audio("audio/"+id+".mp3"); a.playbackRate=slow?0.75:1; try{a.preservesPitch=true}catch(e){}
-    curAudio=a;
-    try{await a.play();return}catch(e){
-      try{const r=await fetch("audio/"+id+".mp3");const b=await r.blob();const a2=new Audio(URL.createObjectURL(b));a2.playbackRate=slow?0.75:1;curAudio=a2;await a2.play();return}catch(e2){}
-    }
-  }
-  if(swVoice){try{const u=new SpeechSynthesisUtterance(clean);u.voice=swVoice;u.lang=swVoice.lang;u.rate=slow?0.72:0.95;speechSynthesis.speak(u);return}catch(e){}}
-  audioFallback(clean);
+  Voices.play(clean,courseVoice(),slow,null,null,()=>audioFallback(clean));
 }
 function audioFallback(text){
-  const url="https://translate.google.com/?sl=sw&tl=en&op=translate&text="+encodeURIComponent(text.slice(0,4000));
   $("#overlay").innerHTML=`<div class="sheet-bg" data-act="closeSheet"><div class="sheet" role="dialog" aria-label="Sikiliza" data-stop="1">
-    <div class="row" style="justify-content:space-between"><b style="font-family:var(--display);font-size:1.2rem">Sikiliza kwa Google Translate</b><button class="btn sm ghost" data-act="closeSheet">Funga</button></div>
-    <p class="small muted">Programu ya Claude kwenye simu hii haina sauti. Fungua maandishi haya kwenye Google Translate, kisha gusa alama ya spika.</p>
-    <p style="font-size:1.05rem">${esc(text)}</p>
-    <a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener">Fungua na usikilize</a>
-    <p class="small muted">Kwa sauti na maikrofoni ndani ya ukurasa huu, fungua kiungo cha ukurasa kwenye Chrome.</p>
+    <div class="row" style="justify-content:space-between"><b>Sikiliza</b><button class="btn sm ghost" data-act="closeSheet">Funga</button></div>
+    <p class="small muted">Sauti ya sentensi hii haipatikani kwa sasa. Jaribu tena.</p>
+    <p>${esc(text)}</p>
   </div></div>`;
 }
 let micTarget=null, micBtnKey=null, micBase="";
@@ -548,41 +520,26 @@ const I = {
  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5a2 2 0 0 1 2-2h6v18H5a2 2 0 0 1-2-2z"/><path d="M21 5a2 2 0 0 0-2-2h-6v18h6a2 2 0 0 0 2-2z"/></svg>',
  talk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>'
 };
-const listenBtns = (text,label)=>`<button class="btn sm" data-act="say" data-t="${esc(text)}">${I.speak}${label||"Sikiliza"}</button><button class="btn sm ghost" data-act="saySlow" data-t="${esc(text)}" aria-label="Sikiliza polepole">0.7×</button>`;
+const listenBtns = (text,label)=>`<button class="btn sm" data-act="say" data-t="${esc(text)}">${I.speak}${label||"Sikiliza"}</button><button class="btn sm ghost" data-act="saySlow" data-t="${esc(text)}" aria-label="Sikiliza polepole">0.75×</button>`;
 const micBtn = id=>`<button class="btn iconbtn mic" data-act="mic" data-target="${id}" aria-label="Ongea (maikrofoni)">${I.mic}</button>`;
 const ta = (id,ph,rows)=>`<textarea id="${id}" rows="${rows||2}" placeholder="${esc(ph||"Andika au ongea…")}" autocomplete="off" autocapitalize="off" spellcheck="false">${esc(U.drafts[id]||"")}</textarea>`;
 const corrHTML = c=>!c||!(c.kosa||c.sahihi)?"":`<div class="corr">${c.sahihi?`<div><span class="k">Sahihi:</span> ${esc(c.sahihi)}</div>`:""}${c.kosa?`<div><span class="k">Kosa:</span> <s>${esc(c.kosa)}</s></div>`:""}${c.maelezo?`<div><span class="k">Maelezo:</span> ${esc(c.maelezo)}</div>`:""}</div>`;
 function stressHTML(s){return esc(s).replace(/\[([^\]]+)\]/g,'<span class="st">$1</span>')}
 
 /* ================= HOME ================= */
-const SIKU=["Jumapili","Jumatatu","Jumanne","Jumatano","Alhamisi","Ijumaa","Jumamosi"];
-const MWEZI=["Januari","Februari","Machi","Aprili","Mei","Juni","Julai","Agosti","Septemba","Oktoba","Novemba","Desemba"];
-const NAMBA=["","moja","mbili","tatu","nne","tano","sita","saba","nane","tisa","kumi","kumi na moja","kumi na mbili"];
-function swTime(d){const h=d.getHours(),m=d.getMinutes();let s=((h-6)%12+12)%12;if(s===0)s=12;const part=h>=5&&h<12?"asubuhi":h>=12&&h<16?"mchana":h>=16&&h<19?"jioni":"usiku";return `saa ${NAMBA[s]}${m>=30?" na nusu":""} ${part}`}
-function viewHome(){
-  const c=counts(), d=new Date(), mt=METHALI[Math.floor(Date.now()/DAY)%METHALI.length];
+function viewStats(){
+  const c=counts(), mt=METHALI[Math.floor(Date.now()/DAY)%METHALI.length];
   const max=Math.max(1,...c.box);
   const labels=["Mapya","1","2","3","4","5"];
   const errs=Object.keys(ERR).map(k=>{const e=S.errors[k]||{hit:0,miss:0};const tot=e.hit+e.miss;return {k,label:ERR[k],tot,miss:e.miss,acc:tot?Math.round(100*e.hit/tot):null}});
   return `
-  <header class="top">
-    <p class="eyebrow">${SIKU[d.getDay()]}, ${d.getDate()} ${MWEZI[d.getMonth()]} · ${swTime(d)}</p>
-    <h1 style="margin-top:6px">Habari, Kevin.</h1>
-    <p class="lead">${c.session?`Kadi <b>${c.session}</b> zinakusubiri leo.`:"Umemaliza marudio ya leo. Hongera!"}</p>
-  </header>
+  <header class="top"><h1>Maendeleo ya kadi</h1></header>
   <div class="tiles">
     <div class="tile"><b>${c.session}</b><span>Za leo</span></div>
-    <div class="tile"><b>${S.streak.count||0}</b><span>Siku mfululizo</span></div>
+    <div class="tile"><b>${c.due}</b><span>Za kurudia</span></div>
     <div class="tile"><b>${c.mastered}</b><span>Umeyajua</span></div>
   </div>
-  <div class="stack">
-    <button class="btn primary big" data-act="go" data-tab="kumbuka">${I.cards}Anza marudio</button>
-    <div class="row" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      <button class="btn" data-act="go" data-tab="soma">${I.book}Soma</button>
-      <button class="btn" data-act="go" data-tab="ongea">${I.talk}Ongea</button>
-    </div>
-  </div>
-  ${SCENES[0].pending&&!S.reads.kikaoDone?`<div class="card sun" style="margin-top:14px"><p class="small"><b>Haikukamilika:</b> roleplay ya ofisini kutoka somo lililopita, <i>Kuahirisha kikao</i>.</p><button class="btn sm" style="margin-top:8px" data-act="openScene" data-id="kikao">Endelea sasa</button></div>`:""}
+  <button class="btn primary big" data-act="go" data-tab="kumbuka">${I.cards}Anza marudio</button>
   <h3>Masanduku ya kumbukumbu</h3>
   <div class="card">
     <div class="boxes" role="img" aria-label="Idadi ya maneno kwa kila sanduku">
@@ -650,52 +607,88 @@ function overrideRight(){
   if(c.tag&&S.errors[c.tag])S.errors[c.tag].miss--;
   S.daily.reviews--; grade(p.id,true); R.fb={res:"ok",given:R.fb&&R.fb.given,overridden:true};
 }
+function cardAudio(text, label="Listen", compact=false) {
+  const source = Voices.source(text,courseVoice(text));
+  const t = esc(text);
+  return `<div class="sound card-sound ${compact?'compact':''} ${source.type==='none'?'missing':''}" lang="en">
+    <div class="controls">
+      <button class="audio-play" data-do="play" data-value="${t}" aria-pressed="false" aria-label="${label} · ${t}">${icon('voice')}<span>${label}</span><span>Stop</span></button>
+      <button class="slow" data-do="slow" data-value="${t}" aria-label="Listen slowly · ${t}" aria-pressed="false">0.75×</button>
+      <button class="round add-voice" data-do="model" data-value="${t}" aria-label="Voice note · ${t}">${icon('speak')}<span>Add voice note</span></button>
+    </div>
+    ${voiceLabel(text,source)}
+    <p class="audio-error" role="status"></p>
+  </div>`;
+}
+function cardExample(c) {
+  const text = c.type==="gap" ? gapSent(c) : c.ex;
+  if(!text || text===c.sw) return "";
+  const translation = c.type==="gap" ? c.en : c.exEn;
+  return `<div class="example"><p>${esc(text)}</p>${translation?`<p class="small muted">${esc(translation)}</p>`:""}${cardAudio(text,"Listen to sentence")}</div>`;
+}
+function cardRow(x) {
+  const st=S.cards[x.id];
+  return `<div class="card-row">
+    <span><strong>${esc(x.type==="gap"?gapSent(x):x.sw)}</strong><span class="muted">${esc(x.en)}</span></span>
+    <span class="chip ${st&&st.box>=4?"sun":""}">${st?"S"+st.box:"Jipya"}</span>
+    ${cardAudio(x.type==="gap"?gapSent(x):x.sw,"Listen",true)}
+  </div>`;
+}
 function viewRecall(){
   const R=U.recall;
   if(!R){
     const c=counts(); const groups={};
     allCards().forEach(x=>{(groups[x.mod]=groups[x.mod]||[]).push(x)});
-    return `<header class="top"><p class="eyebrow">Kukumbuka</p><h2 style="margin-top:4px">Marudio ya nafasi</h2><p class="lead">Maneno unayokosea yanarudi mara nyingi; unayoyajua yanapumzika. Jibu kwa kuandika au kwa sauti.</p></header>
+    return `<header class="top" lang="en"><p class="eyebrow">Kukumbuka</p><h2 style="margin-top:4px">Spaced flashcards</h2><p class="lead">Open a topic to listen, or test yourself. Words you find tricky come back sooner.</p></header>
     <div class="tiles"><div class="tile"><b>${c.due}</b><span>Ya kurudia</span></div><div class="tile"><b>${c.newAvail}</b><span>Mapya leo</span></div><div class="tile"><b>${c.box[5]}</b><span>Sanduku 5</span></div></div>
     <div class="stack">
       <button class="btn primary big" data-act="rStart" ${c.session?"":"disabled"}>Anza marudio (${c.session})</button>
       ${c.session?"":`<p class="small muted">Hakuna kadi zinazokusubiri sasa. Rudi kesho, au fanya mazoezi ya ziada.</p>`}
       <button class="btn" data-act="rExtra">Mazoezi ya ziada · kadi 10 za nasibu</button>
     </div>
+    <button class="link card-recordings" lang="en" data-act="go" data-tab="lauwo">${icon('listen')} Practise with Lauwo · ${Lauwo.cards.length} story cards</button>
     <h3>Kadi zako (${allCards().length})</h3>
-    <div class="card">${Object.keys(groups).map(g=>`<details><summary>${esc(g)} · ${groups[g].length}</summary><div class="decklist">${groups[g].map(x=>{const st=S.cards[x.id];return `<div><span>${esc(x.type==="gap"?x.sw:x.sw)}</span><span class="muted">${esc(x.type==="gap"?x.en:x.en)}</span><span class="chip ${st&&st.box>=4?"sun":""}">${st?"S"+st.box:"Jipya"}</span></div>`}).join("")}</div></details>`).join("")}</div>`;
+    <p class="small muted card-help" lang="en">Use the microphone beside a word to add a familiar voice.</p>
+    <div class="card">${Object.keys(groups).map(g=>`<details><summary>${esc(g)} · ${groups[g].length}</summary><div class="decklist">${groups[g].map(cardRow).join("")}</div></details>`).join("")}</div>`;
   }
   if(R.done){
     const missed=R.missed.map(cardById).filter(Boolean);
     const total=R.right+R.wrong;
     return `<header class="top"><p class="eyebrow">Umemaliza</p><h2 style="margin-top:4px">${total&&R.wrong===0?"Safi sana!":"Kazi nzuri!"}</h2></header>
     <div class="tiles"><div class="tile"><b>${R.right}</b><span>Sahihi</span></div><div class="tile"><b>${R.wrong}</b><span>Makosa</span></div><div class="tile"><b>${S.streak.count}</b><span>Siku mfululizo</span></div></div>
-    ${missed.length?`<div class="card"><p class="small muted" style="margin-bottom:8px">Maneno haya yatarudi mapema:</p>${missed.map(x=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span><b>${esc(x.sw)}</b> · <span class="muted">${esc(x.en)}</span></span><button class="btn sm ghost" data-act="say" data-t="${esc(x.sw)}" aria-label="Sikiliza">${I.speak}</button></div>`).join("")}</div>`:""}
+    ${missed.length?`<div class="card"><p class="small muted" style="margin-bottom:8px">Maneno haya yatarudi mapema:</p><div class="decklist">${missed.map(cardRow).join("")}</div></div>`:""}
     <div class="stack" style="margin-top:14px"><button class="btn primary big" data-act="go" data-tab="soma">Endelea: Soma</button><button class="btn" data-act="rClose">Rudi kwenye Kumbuka</button></div>`;
   }
   const it=R.queue[R.i], c=cardById(it.id), pct=Math.round(100*R.i/R.queue.length);
   const head=`<div class="row" style="justify-content:space-between;margin-top:16px"><span class="small muted">${R.i+1} / ${R.queue.length}${R.practice?" · mazoezi":""}</span><button class="btn sm ghost" data-act="rClose">Acha</button></div><div class="progress"><i style="width:${pct}%"></i></div>`;
   if(it.mode==="intro"){
-    if(c.type==="gap") return head+`<div class="flash intro"><span class="chip sun">Sarufi mpya</span><p class="big-word" style="font-size:1.5rem">${esc(c.prompt.replace("___",c.sw))}</p><p class="muted">${esc(c.en)}</p><p style="margin-top:10px">${esc(c.note)}</p><div class="row" style="margin-top:14px">${listenBtns(gapSent(c))}</div></div><button class="btn primary big" style="margin-top:14px" data-act="rIntro">Nimeelewa</button>`;
-    return head+`<div class="flash intro"><span class="chip sun">Neno jipya</span><p class="big-word">${esc(c.sw)}</p><p class="muted" style="font-size:1.1rem">${esc(c.en)}</p><p style="margin-top:14px">${esc(c.ex)}</p><p class="small muted">${esc(c.exEn)}</p><div class="row" style="margin-top:14px">${listenBtns(introSay(c))}</div><p class="small muted" style="margin-top:12px">Sema neno kwa sauti mara mbili kabla ya kuendelea.</p></div><button class="btn primary big" style="margin-top:14px" data-act="rIntro">Nimeelewa</button>`;
+    const gap=c.type==="gap";
+    return head+`<div class="flash intro"><span class="chip sun">${gap?"Sarufi mpya":"Neno jipya"}</span>
+      <p class="big-word">${esc(c.sw)}</p>
+      ${gap?'':`<p class="muted">${esc(c.en)}</p>`}
+      ${cardAudio(c.sw,"Listen to word")}
+      ${cardExample(c)}
+      <p class="small muted">${gap?esc(c.note):"Sema neno kwa sauti mara mbili kabla ya kuendelea."}</p>
+    </div><button class="btn primary big" style="margin-top:14px" data-act="rIntro">Nimeelewa</button>`;
+
   }
   if(it.mode==="recog"){
     if(!it.opts){const others=shuffle(allCards().filter(x=>x.id!==c.id&&x.type!=="gap"&&x.en!==c.en)).slice(0,3).map(x=>x.en);it.opts=shuffle([c.en,...others])}
     const fb=R.fb;
-    return head+`<div class="flash"><span class="chip">Maana yake ni nini?</span><p class="big-word">${esc(c.sw)}</p><div class="row">${listenBtns(c.sw)}</div><div class="opts">${it.opts.map((o,k)=>`<button class="opt ${fb?(o===c.en?"right":(fb.pick===k?"wrong":"")):""}" data-act="rPick" data-k="${k}" ${fb?"disabled":""}>${esc(o)}</button>`).join("")}</div>${fb?`<p style="margin-top:12px">${esc(c.ex)}<br><span class="small muted">${esc(c.exEn)}</span></p>`:""}</div>${fb?`<button class="btn primary big" style="margin-top:14px" data-act="rNext">Endelea</button>`:""}`;
+    return head+`<div class="flash"><span class="chip">Maana yake ni nini?</span><p class="big-word">${esc(c.sw)}</p>${cardAudio(c.sw,"Listen to word")}<div class="opts">${it.opts.map((o,k)=>`<button class="opt ${fb?(o===c.en?"right":(fb.pick===k?"wrong":"")):""}" data-act="rPick" data-k="${k}" ${fb?"disabled":""}>${esc(o)}</button>`).join("")}</div>${fb?cardExample(c):""}</div>${fb?`<button class="btn primary big" style="margin-top:14px" data-act="rNext">Endelea</button>`:""}`;
   }
   const isGap=it.mode==="gap"; const fb=R.fb;
   let fbHTML="";
   if(fb){
-    const cls=fb.res==="exact"||fb.res==="ok"?"ok":fb.res==="close"?"close":"bad";
-    const title=fb.res==="exact"?"Sahihi!":fb.res==="ok"?"Sawa, umesahihishwa.":fb.res==="close"?"Karibu sana — angalia tahajia.":"Si sahihi bado.";
-    fbHTML=`<div class="fb ${cls}"><b class="t">${title}</b>${fb.given&&cls!=="ok"?`<div class="corr" style="margin-top:6px"><div><span class="k">Kosa:</span> <s>${esc(fb.given)}</s></div></div>`:""}<p style="margin-top:6px"><span class="k" style="font-weight:700">Sahihi:</span> ${esc(c.sw.split("|")[0])}</p>${isGap?`<p class="small" style="margin-top:4px"><b>Maelezo:</b> ${esc(c.note)}</p>`:`<p class="small" style="margin-top:4px">${esc(c.ex)} <span class="muted">— ${esc(c.exEn)}</span></p>`}<div class="row" style="margin-top:8px">${listenBtns(isGap?gapSent(c):introSay(c))}</div></div>
-    <div class="stack" style="margin-top:12px"><button class="btn primary big" data-act="rNext">Endelea</button>${cls==="bad"&&!fb.overridden?`<button class="btn ghost" data-act="rOverride">Jibu langu lilikuwa sahihi</button>`:""}</div>`;
+    const cls=fb.assisted?"close":fb.res==="exact"||fb.res==="ok"?"ok":fb.res==="close"?"close":"bad";
+    const title=fb.assisted?"Sikiliza, kisha ujaribu tena.":fb.res==="exact"?"Sahihi!":fb.res==="ok"?"Sawa, umesahihishwa.":fb.res==="close"?"Karibu sana — angalia tahajia.":"Si sahihi bado.";
+    fbHTML=`<div class="fb ${cls}"><b class="t">${title}</b>${fb.given&&cls!=="ok"?`<div class="corr" style="margin-top:6px"><div><span class="k">Kosa:</span> <s>${esc(fb.given)}</s></div></div>`:""}<p style="margin-top:6px"><span class="k" style="font-weight:700">Sahihi:</span> ${esc(c.sw.split("|")[0])}</p>${cardAudio(c.sw,"Listen to word")}${cardExample(c)}${isGap?`<p class="small">${esc(c.note)}</p>`:""}</div>
+    <div class="stack" style="margin-top:12px"><button class="btn primary big" data-act="rNext">Endelea</button>${cls==="bad"&&!fb.assisted&&!fb.overridden?`<button class="btn ghost" data-act="rOverride">Jibu langu lilikuwa sahihi</button>`:""}</div>`;
   }
   return head+`<div class="flash"><span class="chip ${isGap?"acc":""}">${isGap?"Jaza pengo":"Sema au andika kwa Kiswahili"}</span>
     ${isGap?`<p class="prompt-en" style="font-size:1.25rem">${esc(c.prompt)}</p><p class="small muted" style="margin-top:-8px;margin-bottom:12px">${esc(c.en)}</p>`:`<p class="prompt-en">${esc(c.en)}</p>`}
     <div class="answer">${ta("ans",isGap?"Andika neno linalokosekana…":"Jibu lako…",1)}${micBtn("ans")}</div>
-    ${fb?"":`<div class="row" style="margin-top:12px;display:grid;grid-template-columns:2fr 1fr;gap:10px"><button class="btn primary" data-act="rCheck">Angalia</button><button class="btn ghost" data-act="rDunno">Sikumbuki</button></div>`}
+    ${fb?"":`<div class="row" style="margin-top:12px;display:grid;grid-template-columns:2fr 1fr;gap:10px"><button class="btn primary" data-act="rCheck">Angalia</button><button class="btn ghost" data-act="rDunno">Sikumbuki</button></div><button class="link hear-answer" lang="en" data-act="rHear" ${Voices.source(c.sw,courseVoice()).type==='none'?'hidden':''}>${icon("voice")} Hear answer and review again</button>`}
     ${fbHTML}
   </div>`;
 }
@@ -856,22 +849,14 @@ function renderSheet(){
     <div class="row">${listenBtns(sh.w)}${sh.m?`<button class="btn sm primary" data-act="addWord" data-w="${esc(sh.w)}" data-m="${esc(sh.m)}" data-ex="${esc(sh.ex||"")}">+ Ongeza kwenye Kumbuka</button>`:""}</div>
   </div></div>`;
 }
-function addWord(w,m,ex){
+function addWord(w,m,ex,exEn=""){
   const id="c_"+cmp(w).replace(/\s/g,"_");
   if(allCards().some(c=>c.id===id||cmp(c.sw)===cmp(w))){toast("Neno hili tayari liko kwenye kadi zako.");return}
-  S.custom.push({id,sw:w,en:m,ex:ex||w,exEn:"",mod:"Maneno yangu",pri:4}); save(); toast(`"${w}" limeongezwa kwenye Kumbuka.`);
+  S.custom.push({id,sw:w,en:m,ex:ex||w,exEn,mod:"Maneno yangu",pri:4}); save(); toast(`"${w}" limeongezwa kwenye Kumbuka.`);
 }
 
 /* ================= RENDER & NAV ================= */
-const TABS=[["nyumbani","Nyumbani","home"],["kumbuka","Kumbuka","cards"],["soma","Soma","book"],["ongea","Ongea","talk"]];
-function render(){
-  const v={nyumbani:viewHome,kumbuka:viewRecall,soma:viewRead,ongea:viewSpeak}[U.tab]();
-  $("#view").innerHTML=v;
-  $("#nav").innerHTML=TABS.map(([k,l,ic])=>`<button data-act="go" data-tab="${k}" ${U.tab===k?'aria-current="page"':""}>${I[ic]}<span>${l}</span></button>`).join("");
-  renderSheet();
-}
-function go(tab){U.tab=tab;try{history.replaceState(null,"","#"+tab)}catch(e){}render();window.scrollTo(0,0)}
-window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h)&&h!==U.tab){U.tab=h;render()}});
+function render(){paint()}
 
 document.addEventListener("input",e=>{if(e.target.id)U.drafts[e.target.id]=e.target.value;if(e.target.id==="genFmt")U.genFmt=e.target.value;if(e.target.id==="genMod")U.genMod=e.target.value});
 document.addEventListener("change",e=>{if(e.target.id==="genFmt")U.genFmt=e.target.value;if(e.target.id==="genMod")U.genMod=e.target.value});
@@ -884,6 +869,7 @@ document.addEventListener("click",e=>{
   const el=e.target.closest("[data-act]"); if(!el) return;
   if(el.dataset.act==="closeSheet"&&e.target.closest("[data-stop]")&&!e.target.closest('button[data-act="closeSheet"]')) return;
   const a=el.dataset.act, d=el.dataset;
+  if (/^r[A-Z]/.test(a)) Voices.stop();
   switch(a){
     case "go": U.sheet=null; go(d.tab); break;
     case "say": say(d.t,false); break;
@@ -900,8 +886,9 @@ document.addEventListener("click",e=>{
     case "rExtra": U.recall=buildSession(true); U.drafts.ans=""; render(); break;
     case "rClose": U.recall=null; render(); break;
     case "rIntro": {const R=U.recall,it=R.queue[R.i];if(!S.cards[it.id]){S.cards[it.id]={box:1,due:Date.now()+INT[1],r:0,w:0};ensureDay();S.daily.newCount++;save()}nextRecall();render();break;}
-    case "rCheck": {const R=U.recall,it=R.queue[R.i],c=cardById(it.id);const given=(U.drafts.ans||"").trim();if(!given){toast("Andika au sema jibu kwanza.");break}const res=checkAnswer(given,c.sw,c.type==="gap"||!!c.tag);R.fb={res,given};grade(it.id,res!=="wrong");render();if(res!=="wrong")say(c.sw);break;}
-    case "rDunno": {const R=U.recall,it=R.queue[R.i];R.fb={res:"wrong",given:""};grade(it.id,false);render();break;}
+    case "rCheck": {const R=U.recall,it=R.queue[R.i],c=cardById(it.id);const given=(U.drafts.ans||"").trim();if(!given){toast("Andika au sema jibu kwanza.");break}const res=checkAnswer(given,c.sw,c.type==="gap"||!!c.tag);R.fb={res,given};grade(it.id,res!=="wrong");render();if(res!=="wrong")$(".fb .sound:not(.missing) .audio-play")?.click();break;}
+    case "rHear":
+    case "rDunno": {const R=U.recall,it=R.queue[R.i];R.fb={res:"wrong",given:"",assisted:true};grade(it.id,false);render();if(a==="rHear")$(".fb .sound:not(.missing) .audio-play")?.click();break;}
     case "rOverride": overrideRight(); render(); break;
     case "rPick": {const R=U.recall,it=R.queue[R.i],c=cardById(it.id);const k=+d.k;R.fb={pick:k};grade(it.id,it.opts[k]===c.en);render();break;}
     case "rNext": nextRecall(); render(); window.scrollTo(0,0); break;
@@ -912,7 +899,9 @@ document.addEventListener("click",e=>{
     case "word": {
       const r=U.read&&allReads().find(x=>x.id===U.read.id); const w=d.w; if(!w)break;
       const gl=r&&r.gloss||{}; const line=r?(r.lines.find(l=>l.t.toLowerCase().includes(w))||{}).t:"";
-      const m=gl[w]; U.sheet={w,m,ex:line};
+      const m=gl[w]||Kamusi.meaning(w);
+      if(!m&&!cap.sample){Kamusi.open(w);break;}
+      U.sheet={w,m,ex:line};
       if(!m&&cap.sample&&r){U.sheet.loading=true;renderSheet();
         ask(`${LEARNER}\nGive the meaning of the Kiswahili word "${w}" as used in this sentence: "${line}". Return ONLY JSON: {"maana": "short English meaning in this context", "note": "one short note on its root/infinitive or grammar (English), e.g. 'from kuahirisha, past passive'"}`,"quick")
         .then(j=>{if(U.sheet&&U.sheet.w===w){U.sheet.loading=false;U.sheet.m=j&&j.maana;U.sheet.note=j&&j.note;renderSheet()}})
@@ -1015,10 +1004,27 @@ async function chatEnd(){
 }
 
 /* ================= INIT ================= */
-(function(){const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))U.tab=h})();
-render();
+$("#panel").addEventListener("close",()=>{
+  // A previous dialog can finish closing after the next one has opened.
+  if ($("#panel").open) return;
+  Replies.clear();Voices.clear();
+  $("#panel").replaceChildren();
+  updateVoiceLabels();
+});
+learner.voice = Voices.preferred(learner.voice);
+go(location.hash.slice(1),false);
+function updateVoiceLabels(){
+  document.querySelectorAll('.sound').forEach(box=>{
+    const text=box.querySelector('.audio-play').dataset.value;
+    const model=Voices.source(text,courseVoice(text));
+    box.querySelector('.model-name').textContent=model.label;
+    box.classList.toggle('missing',model.type==='none');
+  });
+}
+Voices.init().then(()=>{ updateVoiceLabels(); openVoiceLink(); });
+window.speechSynthesis?.addEventListener?.('voiceschanged',updateVoiceLabels);
 (async function initCaps(){
-  if(!window.claude||typeof claude.use!=="function") return;
+  if(activeId || !window.claude||typeof claude.use!=="function") return;
   const names=["db","user","dictation","tts","sample"];
   const got=await Promise.all(names.map(n=>claude.use(n).catch(()=>null)));
   [cap.db,cap.user,cap.dict,cap.tts,cap.sample]=got;
@@ -1031,13 +1037,13 @@ render();
         const timer=setTimeout(()=>setSync("local"),10000);
         const snap=await ref.get(); clearTimeout(timer);
         cap.ref=ref;
-        if(snap.exists){const data=snap.data();if(data&&data.v){S=Object.assign(defaultState(),JSON.parse(JSON.stringify(data)));try{localStorage.setItem("ksw_state",JSON.stringify(S))}catch(e){}}}
+        if(snap.exists){const data=snap.data();if(data&&data.v){S=Object.assign(defaultState(),JSON.parse(JSON.stringify(data)));try{localStorage.setItem(deckKey,JSON.stringify(S))}catch(e){}}}
         else if(Object.keys(S.cards).length){save()}
         setSync("ok");
       }
     }catch(e){cap.ref=null;setSync("local")}
   }
-  render();
+  if(Object.hasOwn(legacy,U.tab))render();
 })();
 </script>
 </body>
