@@ -142,3 +142,53 @@ test('typing is practice while verified speech contributes to later recall',()=>
   V.score(c,v,{result:'pass',typed:false});V.advance(c,v,103);
   assert.equal(c.memory['4/speak'].box,1);
 });
+
+test('Lamu checks both facts even when a shorter prefix would also match',()=>{
+  const msg=D.days[11].message;
+  for(const a of ['Naona milango mitatu yenye maua. Wa katikati ni wa Babu.',
+    'Ninaona milango mitatu na mlango wa Babu ni ule wa katikati.',
+    'Nimeona milango mitatu yenye maua, mlango wa katikati ndio wa Babu.']){
+    assert.ok(R.check(a,msg).ok,a);
+  }
+  for(const a of ['Milango miwili','Ninaona milango mitatu. Wa kwanza ni wa Babu.',
+    'Ninaona milango mitatu yenye maua.','Wa katikati ni wa Babu.','Ninaona milango miwili yenye maua. Wa katikati ni wa Babu.']){
+    assert.equal(R.check(a,msg).ok,false,a);
+  }
+  const guide=require('../coach');
+  const route=guide.lamu(4,D.days[11]);
+  assert.equal(R.check('Geuka kulia kisha tafuta mlango wenye maua',route).ok,false);
+  assert.ok(R.check('Geuka kushoto kisha utafute mlango wenye maua',route).ok);
+  for(let i=0;i<5;i++){
+    const q=guide.lamu(i,D.days[11]);
+    assert.ok(prompts.has(q.model)&&(!q.cue||prompts.has(q.cue)));
+    assert.ok(R.check(q.model,q).ok);
+    assert.doesNotMatch(q.model,/kulia|soko|bluu/);
+  }
+});
+
+test('mic troubleshooting distinguishes host policy, denial, availability and capture',async()=>{
+  let attempts=0,released=0;
+  const mediaDevices={async getUserMedia(input){
+    assert.deepEqual(input,{audio:true});attempts++;
+    return {getTracks:()=>[1,2].map(()=>({stop:()=>released++}))};
+  }};
+  const navigator={mediaDevices};
+  assert.equal(await R.probe({isSecureContext:false,navigator}),'insecure');
+  for(const name of ['permissionsPolicy','featurePolicy']){
+    assert.equal(await R.probe({document:{[name]:{allowsFeature:k=>k!=='microphone'}},navigator}),'policy');
+  }
+  assert.equal(await R.probe({navigator:{}}),'unavailable');
+  navigator.permissions={query:async()=>({state:'denied'})};
+  assert.equal(await R.probe({navigator}),'denied');
+  assert.equal(attempts,0);
+  navigator.permissions={query:async()=>{throw new Error('unsupported');}};
+  assert.equal(await R.probe({navigator}),'ok');
+  assert.equal(attempts,1);
+  assert.equal(released,2);
+  for(const [name,result] of [['NotReadableError','busy'],['NotFoundError','missing'],['NotAllowedError','denied']]){
+    mediaDevices.getUserMedia=async()=>{throw {name};};
+    assert.equal(await R.probe({navigator}),result);
+  }
+  assert.match(R.diagnosis('ok',a=>a,null),/no speech recognition/);
+  assert.match(R.diagnosis('policy',a=>a,null),/Chrome/);
+});

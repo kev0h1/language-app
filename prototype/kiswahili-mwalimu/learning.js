@@ -49,7 +49,7 @@ const Learning = (() => {
     const hit = result === 'pass';
     const box = hit ? Math.min(old.box + 1, intervals.length - 1) : 0;
     const record = {id:task.id, skill:task.skill, attempts:old.attempts + 1,
-      hits:old.hits + Number(hit), last:result, transfer:!!task.transfer, box, due:now + intervals[box]};
+      hits:old.hits + Number(hit), last:result, at:now, transfer:!!task.transfer, box, due:now + intervals[box]};
     if (state.suggestedSkill === task.skill) delete state.suggestedSkill;
     state.memory[key(task)] = record;
     return record;
@@ -98,7 +98,8 @@ const Learning = (() => {
   function matches(input, accepted) {
     return Boolean(clean(input)) && accepted.some(s => clean(s) === clean(input));
   }
-  return {skills, initial, material, evidence, order, level, recommend, due, grade, lesson,
+  const attemptedAt = record => record.at ?? record.due - intervals[record.box];
+  return {skills, attemptedAt, initial, material, evidence, order, level, recommend, due, grade, lesson,
     practice, scaffold, answers, matches, key};
 })();
 if (typeof module !== 'undefined') module.exports = Learning;

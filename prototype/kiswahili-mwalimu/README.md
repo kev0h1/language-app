@@ -66,6 +66,12 @@ Open **Today → All days**, `#karibu` or `#mtaani`. A learner with a standalone
 | 14 · Who paid for the ride? | Hear Lauwo George read page 2 of the taxi story. | Retell the event from the driver’s perspective and contrast past and future. |
 | 15 · Meet me at the blue door | Revisit your landmark. The plan has changed. | Switch *utani-* to *nitaku-*. Confirm a new meeting point and welcome the guest. |
 
+### Finding Babu’s door
+
+Open [the field notes and research](../../docs/11-lesson-field-notes.md) for the design rationale, the simulated month and source links. New Mtaani lessons use [coach.js](coach.js) alongside the recorded scenes. The guest question or next speaker’s line can carry the listening or reading exercise. A full visit can begin with one due task. Short visits start directly in the chosen lesson. Existing visits retain their saved order and conversation.
+
+For a phone check, choose **Intermediate → Day 12 → Mwalimu**. Answer *Kushoto*. The feedback should explain the turn. Look for the carvings, then select *Wa katikati* and check the position explanation. Only the number exercise should explain *mi-*. Tap several words under *Panga maneno*, then *Ondoa neno*. The controls and illustration should stay still. At the last reply, type a few words, open **Nikumbushe**, miss once, then pick *Mitatu* and *Wa katikati*. The draft stays in the form. Finish in your own words. Expect all segments filled, at most one practice prompt and the Day 13 title under a separate heading.
+
 ### Chapter checks
 
 1. Choose **Beginner** on the map. Day 1 starts with *nyumbani*, a picture, audio and a meaning check. **One turn** stops after an answer. **Short practice** pauses after two skills. **Full lesson** includes the story and all four skills. Intermediate adds three conversation turns. **Mwalimu** includes five turns in total and two sentence puzzles. Intermediate and Immersion end full visits to Days 9–15 with a two-part message. The former durations 2, 5, 10 and 25 remain internal identifiers for existing saved visits. Added activities persist if you shorten the visit.
@@ -121,6 +127,12 @@ Only the selected plan is saved. No placement answers enter the review schedule.
 
 ## How the course adapts
 
+For the connected chapters, **Progress → How your practice changes** shows the support selected per skill, recent independent answers and the next review. Select **Intermediate** then **Adaptive** to start the chapters at Intermediate. The Progress page also offers a direct choice and a return to the plan. Per-skill and manual settings take precedence. Check that adaptation is enabled in **My plan**.
+
+Chapter support uses the latest graded attempt on each of the three most recently attempted tasks per skill. Two independent successes allow Intermediate. Two tasks that also pass their scheduled reviews allow Immersion. Two recent misses or assisted attempts bring more support. Speaking can use Reconnecting when listening is stronger. The first call supplies a starting cue only while evidence is sparse. A typed or read substitute for a due audio review leaves its score untouched and defers that review for a day. Quiet mode pauses listening reviews. Additional dialogue, culture and puzzles are practice. The four core skill checks and grammar supply the scheduled tasks.
+
+Standalone stories follow the separate rules below.
+
 [learning.js](learning.js) ranks skills from each learner’s practice history. A chosen focus takes priority. The starting level and preferred topic guide story selection. Guided displays English support and short writing gaps. Intermediate expects full sentences. Immersion starts with different production tasks and Kiswahili speaking cues. Later speaking and writing exercises revisit the skill in a second context.
 
 Each story has a separate memory record for each skill. After an error or hint the interval is ten minutes. Successful recall schedules 1, 3, 7, 21 and then 45 days. Early replays cannot advance that schedule. Up to two due exercises from previous stories return in a new lesson. A later success in two stories across three skills increases the suggested challenge. These are prototype thresholds. Speaking and writing compare against known answers. Other valid translations may be missed.
@@ -129,6 +141,7 @@ Each story has a separate memory record for each skill. After an error or hint t
 
 ## Audio and privacy
 
+- **Mic help → Test microphone** asks for access only on a separate tap. This diagnostic checks secure context, frame policy, browser permission where available and capture. It immediately stops any tracks. A successful check cannot guarantee browser support for Kiswahili transcription. Use the chapter link in Chrome if the embedded view blocks access. Profile data stays in the originating browser. See [Chrome Android permissions](https://support.google.com/chrome/answer/2693767?co=GENIE.Platform%3DAndroid) and [Pixel app permissions](https://support.google.com/pixelphone/answer/6293419).
 - **Speak** starts the browser’s speech recognition only on a tap. [replies.js](replies.js) requests `sw-KE` and displays a provisional transcript. A final result is checked automatically using exact phrases, common variants and grammar rules. Corrections cover issues such as noun agreement, location versus price and tense. The matcher cannot grade pronunciation. It can reject valid paraphrases. Use **See an example** or edit the field and try again.
 - The browser may send audio to its own speech service. The reply form keeps no audio or transcript in Mizizi storage. Browser support, permissions and language availability vary. When denied or unavailable, type directly or use Kiswahili keyboard dictation. Editing a transcript, submitting keyboard text or moving on with the example leaves speaking progress unchanged. **Voice note** is a separate feature for adults who want to keep a recording.
 - **Read instead** reveals the exact listening prompt. **Reading mode** keeps the text available for later prompts until switched back. Family reading has no speech input or scoring.

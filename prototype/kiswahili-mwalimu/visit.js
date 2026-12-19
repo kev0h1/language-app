@@ -9,28 +9,43 @@ const Visits = ((course,L,replies)=>{
   const kind=visit=>part(visit)?.split('/')[0]||'done';
   const current=c=>c.visits[c.active];
   const next=c=>current(c)?.day || course.days.findIndex((_,i)=>!c.finished[i+1])+1;
-  const due=(c,now)=>L.due(c,now);
-  function support(state,skill) {
-    const c=chapter(state);
-    const override=c.prefs[skill];
+  const due=(c,now)=>L.due(c,now).filter(t=>
+    !(c.deferred?.[L.key(t)]>now) && !(c.quiet && t.skill==='listen'));
+  // Only the latest attempt per distinct task counts. Sort by when it happened,
+  // not when the next review falls due (which favours long streaks).
+  function guidance(state,skill,now=Date.now()) {
+    const c=chapter(state),override=c.prefs[skill];
     const manual=override&&override!=='auto'?override:c.mode;
-    if(manual && manual!=='auto') return manual;
-    const base=['','guided','independent','immersion'][L.level(state)];
-    if(state.adaptive===false) return base;
-    const history=L.evidence(c,skill).sort((a,b)=>b.due-a.due);
-    const recent=history.filter(x=>x.last==='pass');
-    if(skill==='speak' && recent.length<2) {
-      const first=Object.values(c.opening);
-      if((history.some(x=>!x.box)&&L.evidence(c,'listen').some(m=>m.box>0)) || first.includes('cue'))return 'ear';
-      if(!history.length && first.includes('model'))return 'guided';
-      if(!history.length && base==='guided' && first.filter(r=>r==='pass').length>=3)return 'independent';
+    const plan=L.level(state);
+    const base=['','guided','independent','immersion'][state.adaptive!==false&&c.adaptiveStart==='independent'?Math.max(2,plan):plan]||'guided';
+    const history=L.evidence(c,skill).sort((a,b)=>L.attemptedAt(b)-L.attemptedAt(a));
+    const recent=history.slice(0,3),passes=recent.filter(r=>r.last==='pass');
+    const retained=passes.filter(r=>r.box>=2).length;
+    const next=history.map(r=>Math.max(r.due,c.deferred?.[L.key(r)]||0)).sort((a,b)=>a-b)[0];
+    const info=(mode,reason)=>({mode,reason,attempted:recent.length,passes:passes.length,retained,
+      next,ready:next!==undefined&&next<=now});
+    if(manual && manual!=='auto')return info(manual,'manual');
+    if(state.adaptive===false)return info(base,'fixed');
+    if(passes.length>=2){
+      if(retained>=2)return info('immersion','retained');
+      return info(base==='guided'?'independent':base,'practice');
     }
-    if(history.some(x=>!x.box)) return 'guided';
-    if(recent.filter(x=>x.box>=2).length>=2) return 'immersion';
-    if(recent.length>=2 && base==='guided') return 'independent';
-    return base;
+    if(skill==='speak'){
+      const first=Object.values(c.opening);
+      if((recent[0]?.box===0&&L.evidence(c,'listen').some(m=>m.box>0)) ||
+        (!recent.length&&first.includes('cue')))return info('ear','cue');
+      if(!recent.length&&first.includes('model'))return info('guided','model');
+      if(!recent.length&&base==='guided'&&first.filter(r=>r==='pass').length>=3)return info('independent','call');
+    }
+    if(recent.filter(r=>!r.box).length>=2)return info('guided','help');
+    return info(base,recent.length?'learning':c.adaptiveStart==='independent'?'intermediate':'start');
   }
-  function sequence(state,n,now) {
+  const support=(state,skill)=>guidance(state,skill).mode;
+  function extended(state){
+    return ['speak','read'].some(k=>['independent','immersion'].includes(support(state,k)))&&
+      support(state,'speak')!=='starter';
+  }
+  function sequence(state,n,time,now) {
     const c=chapter(state);
     const steps=lesson(n).scenes.map((_,i)=>'scene/'+i);
     const starter=support(state,'read')==='starter';
@@ -43,14 +58,30 @@ const Visits = ((course,L,replies)=>{
     const first=state.focus!=='auto'?state.focus:state.suggestedSkill;
     const order=L.order({...c,focus:first||'auto'});
     const skills=order.filter(s=>!steps.includes(s));
-    steps.push('pattern','culture');
+    // When the next *line* is the question, let it do both jobs. Preserve
+    // the first scene's setting and keep the slower modelling pass for starters.
+    if(n>=9&&!starter){
+      for(const key of ['listen','read']){
+        const i=lesson(n).scenes.findIndex(row=>row[1]===lesson(n)[key].sw);
+        const at=steps.indexOf('scene/'+i);
+        if(i>0&&at>=0&&skills.includes(key)){
+          steps[at]=key;
+          skills.splice(skills.indexOf(key),1);
+        }
+      }
+    }
+    if(n===12&&steps.includes('read'))steps.splice(steps.indexOf('read'),0,'culture');
+    else if(n!==4)steps.push('culture');
+    steps.push('pattern');
+    if(n===4)steps.push('culture');
     if(n===6) steps.push('drink');
     if(n===13)steps.push('landmark');
     if(n===15)steps.push('meeting');
     steps.push(...skills);
-    // One due exercise from an earlier day. Preserve the original prompt and skill.
+    // Full visits can start with a single due prompt. A short visit must
+    // reach the lesson the learner actually picked.
     const old=due(c,now).find(t=>+t.id!==n);
-    if(old) steps.push('recall/'+old.id+'/'+old.skill);
+    if(old&&time>=10&&!starter)steps.unshift('recall/'+old.id+'/'+old.skill);
     return steps;
   }
   function plan(v,time,now) {
@@ -83,8 +114,8 @@ const Visits = ((course,L,replies)=>{
     if(!lesson(n)) return;
     if(current(c)&&c.active!==n) current(c).pause='saved';
     c.active=n;
-    const v=c.visits[n] ||= {day:n,steps:sequence(state,n,now),index:0,results:{},updated:now};
-    v.extended=['independent','immersion'].includes(support(state,'speak'));
+    const v=c.visits[n] ||= {day:n,arc:2,steps:sequence(state,n,time,now),index:0,results:{},updated:now};
+    v.extended=extended(state);
     plan(v,time,now);
     return v;
   }
@@ -110,6 +141,12 @@ const Visits = ((course,L,replies)=>{
       else if(type==='landmark')c.landmark=v.feedback.choice;
       else if(type==='message'||type==='talk')v.results[step]=result;
       else if(L.skills.includes(t.skill)||t.skill==='pattern') {
+        // A reader or typist can leave a due audio task for later. It should
+        // neither monopolise the next review nor give unearned credit.
+        if(type==='recall'&&(v.feedback.typed||v.feedback.ungraded||result==='skip')){
+          c.deferred ||= {};
+          c.deferred[L.key(t)]=now+864e5;
+        }else if(c.deferred)delete c.deferred[L.key(t)];
         if(v.feedback.typed){
           // A typed substitute is useful practice, never proof of speaking.
           c.typed ||= {};
@@ -119,7 +156,7 @@ const Visits = ((course,L,replies)=>{
       }
     }
     v.index++;
-    for(const k of ['feedback','hint','model','heard','transcript','options','draft','route','compared','tiles','built','english','shown','replyMode'])delete v[k];
+    for(const k of ['feedback','coach','discovery','hint','model','heard','transcript','options','draft','route','compared','tiles','built','english','shown','replyMode'])delete v[k];
     v.updated=now;
     if(!part(v)) {
       if(v.review)return 'done';
@@ -140,17 +177,24 @@ const Visits = ((course,L,replies)=>{
   function away(v,now) {
     return v && !v.pause && now-v.updated>=30*60000;
   }
+  function sceneIndex(v,step=part(v)){
+    if(step?.startsWith('scene/'))return +step.split('/')[1];
+    if(v.arc!==2||v.day<9||!['listen','read'].includes(step))return -1;
+    const d=lesson(v.day),i=d.scenes.findIndex(row=>row[1]===d[step].sw);
+    return i>0&&!v.steps.includes('scene/'+i)?i:-1;
+  }
   function lastScene(v) {
-    const s=v.steps.slice(0,v.index).reverse().find(k=>k.startsWith('scene/'));
-    if(!s)return;
-    return lesson(v.day).scenes[+s.split('/')[1]];
+    for(let i=v.index-1;i>=0;i--){
+      const j=sceneIndex(v,v.steps[i]);
+      if(j>=0)return lesson(v.day).scenes[j];
+    }
   }
   function gradeWriting(d,answer,route) {
     const task=['immersion','independent'].includes(route)?d.stretch:d.write;
     const accepted=[task.model,...task.also,...(['guided','starter'].includes(route)?[d.gap]:[])];
     return L.matches(answer,accepted)||(task===d.stretch&&replies.matches(answer,task.model));
   }
-  return {chapter,lesson,part,kind,task,support,supports,times,current,next,due,begin,plan,advance,skipCall,
-    score,away,lastScene,gradeWriting};
+  return {chapter,lesson,part,kind,task,support,guidance,extended,supports,times,current,next,due,begin,plan,advance,skipCall,
+    score,away,lastScene,sceneIndex,gradeWriting};
 })(typeof module!=='undefined'?require('./nyumbani.js'):Nyumbani,typeof module!=='undefined'?require('./learning.js'):Learning,typeof module!=='undefined'?require('./replies.js'):Replies);
 if(typeof module!=='undefined')module.exports=Visits;

@@ -46,6 +46,14 @@ Use `#mtaani` on a phone to check the following screens. The original artwork is
 - **Speaking** offers Speak and Type instead above an editable reply. Show what was heard, offer a concrete correction and allow another try. A final transcript triggers the word check. A typed answer lets the learner keep going without changing speaking history. Silence, denial and a failed connection must leave the field usable. Never score pronunciation.
 - **Audio** keeps the speaker name as a separate, underlined action without a dropdown arrow. Read instead reveals the exact prompt. Reading mode keeps text available across activities. Day 14 binds the taxi excerpt to its specific illustration, Lauwo George’s recording and page credits. Resume Nia’s synthetic voice only on her own line.
 
+### The Lamu visit
+
+- Give the learner an immediate purpose. The fisherman’s line supplies the directions. Keep the next scene number and speaker visible as the learner listens or reads. Use a close crop of the local illustration for the carving observation. Let the learner make a choice before revealing the reason. A family’s preference belongs to that family.
+- Keep the input in place when **Nikumbushe** opens. Offer a small set of Kiswahili clues about one fact at a time, then return to speaking or typing. Retain the example as a separate action. A successful clue never completes a reply.
+- In **Panga maneno**, reserve the sentence area at its final height. Keep the original word buttons mounted and dim used tiles. Repeated words need distinct identities. No page transition or focus reset on word taps or undo.
+- Close the same progress track with all segments filled. Use one short outcome in the story’s language. If a learner needed help, offer a single prompt with a tucked-away example. Give the next day its own labelled action. Keep the course map out of the lesson bar.
+- See [the field notes](11-lesson-field-notes.md) for what to verify with learners.
+
 ### A Saturday with Nia and lesson length
 
 | Before the rain | The third cup |

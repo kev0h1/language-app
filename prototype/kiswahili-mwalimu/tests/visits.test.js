@@ -9,16 +9,16 @@ const fullText = vm.runInNewContext(fs.readFileSync(require.resolve('../player.j
   {document:{addEventListener(){}},esc:String});
 const art = new Set(fs.readdirSync(require.resolve('../stories.js').replace('stories.js','art')));
 const normalize = s=>s.replace(/\s+/gu,' ').trim();
-function ui(learner){
+function ui(learner,overrides={}){
   const U={tab:'visit'};
   const app = vm.runInNewContext(uiSource+';Chapter',{
-    learner,U,Replies:{clear(){},widget:()=>'<form id="spoken-answer">MICROPHONE</form>'},
+    learner,U,Coach:require('../coach.js'),Replies:{clear(){},widget:()=>'<form id="spoken-answer">MICROPHONE</form>'},
     Family:{bookFor:route=>require('../books.js').find(b=>'book-'+b.id===route),credits:()=>'',art:()=>''},Learning:L,Nyumbani:D,Visits:V,document:{addEventListener(){}},window:{addEventListener(){},scrollTo(){}},
     $:()=>({close(){},focus(){}}), Voices:{clear(){}},persist(){},paint(){},go(tab){app.onRoute(tab);U.tab=tab;},
     fullText,labels:{listen:'Listening',speak:'Speaking',write:'Writing',read:'Reading'},
     intro:s=>s,icon:()=>'',esc:String,shuffle:x=>x,micBox:()=>'MICROPHONE',
     artwork:key=>{assert.ok(art.has(key+'.webp'),key);return '<img alt="" data-art="'+key+'">';},
-    speechTools:s=>{assert.ok(phrases.has(normalize(s)),s);return 'AUDIO';}
+    speechTools:s=>{assert.ok(phrases.has(normalize(s)),s);return 'AUDIO';},...overrides
   });
   return app;
 }
@@ -128,6 +128,8 @@ test('timed exercises preserve progress and add only one five-turn workshop',()=
   assert.equal(v.steps.filter(s=>s.startsWith('talk/')).length,5);
   assert.equal(v.steps[v.stop-1],'pattern');
   while(V.kind(v)==='scene')V.advance(c,v,303);
+  assert.equal(V.kind(v),'culture');
+  V.advance(c,v,303);
   respond(c,v,'assisted',304);
   assert.equal(v.pause,'break');
   V.plan(v,5,305);
@@ -299,4 +301,210 @@ test('reading mode unlocks the line, gives correction, and never awards listenin
   app.handle('advance');
   assert.equal(c.memory['11/listen'],undefined);
   assert.ok(c.quiet);
+});
+
+test('new Lamu visits follow one route and only teach the noun rule on its own question',()=>{
+  const state=L.initial(),c=V.chapter(state),app=ui(state);
+  c.mode='independent';
+  const v=V.begin(state,12,25,Date.now());
+  assert.deepEqual(v.steps.slice(0,6),['scene/0','listen','scene/2','culture','read','pattern']);
+  for(const [part,correct,tip] of [['listen','Left',/ugeuke kushoto/],['read','The middle one',/Katikati ni kati/]]){
+    v.index=v.steps.indexOf(part);v.heard=true;
+    app.player();app.handle('choose',correct);
+    const html=app.player();
+    assert.match(html,tip);assert.doesNotMatch(html,/vikombe|Kiambishi mi-/);
+    app.handle('advance');
+  }
+  app.player();app.handle('choose','mitatu');
+  assert.match(app.player(),/Kiambishi mi-/);
+  app.handle('advance');
+  for(let i=0;i<5;i++){
+    v.index=v.steps.indexOf('talk/'+i);
+    assert.match(app.player(),/Wewe ni Amina/);
+    assert.doesNotMatch(app.player(),/kulia|sokoni|bluu/);
+  }
+});
+
+test('each cultural stop has a choice and a source or story context, never a mark',()=>{
+  const state=L.initial(),c=V.chapter(state),box={focus(){},scrollIntoView(){}};
+  const app=ui(state,{$:()=>box});c.mode='independent';
+  for(let i=1;i<=15;i++){
+    const v=V.begin(state,i,25,Date.now());v.index=v.steps.indexOf('culture');
+    const html=app.player();
+    if(i===4){assert.match(html,/ch-guess/);continue;}
+    assert.equal((html.match(/ch-notice"/g)||[]).length,3);
+    app.handle('notice',String(i%2));
+    assert.match(box.innerHTML,/Umechagua/);
+    if(i===12)assert.match(box.innerHTML,/UNESCO/);
+    if(i===11)assert.match(box.innerHTML,/KALRO/);
+    assert.doesNotMatch(box.innerHTML,/undefined/);
+    app.handle('advance');assert.equal(v.discovery,undefined);
+  }
+  assert.deepEqual(c.memory,{});
+});
+
+test('the clue ladder survives retries and never submits or replaces the answer form',()=>{
+  const state=L.initial(),c=V.chapter(state),box={focus(){},scrollIntoView(){}};
+  const app=ui(state,{$:s=>s==='#ch-coach'?box:null,paint(){assert.fail('Unexpected repaint');}});
+  c.mode='independent';
+  const v=V.begin(state,12,25,Date.now());
+  v.index=v.steps.indexOf('message');app.player();app.handle('coach','');
+  assert.match(box.innerHTML,/Mitatu/);
+  app.handle('clue','0/2');assert.match(box.innerHTML,/Jaribu tena/);
+  app.handle('clue','0/0');assert.match(box.innerHTML,/Wa katikati/);
+  app.handle('clue','0/0');assert.equal(v.coach.index,1);
+  const resumed=ui(JSON.parse(JSON.stringify(state)));
+  assert.match(resumed.player(),/Kidokezo · 2/);
+  app.handle('clue','1/0');assert.match(box.innerHTML,/Mitatu · Wa katikati/);
+  assert.equal(v.hint,true);assert.equal(v.feedback,undefined);
+  assert.equal(V.kind(v),'message');assert.deepEqual(c.memory,{});
+});
+
+test('all reply paths can fetch three distinct clue options in both languages',()=>{
+  const G=require('../coach');
+  for(let day=1;day<=15;day++){
+    const steps=['speak',...D.talk[day-1].map((_,i)=>'talk/'+i)];
+    if(day===1)steps.push(...D.call.map((_,i)=>'call/'+i));
+    if(day===8)steps.push('offer');
+    if(day>8)steps.push('message');
+    for(const step of steps)for(const arc of [undefined,2])for(const harder of [false,true]){
+      const [kind,i]=step.split('/');
+      for(const row of G.hints(day,kind,+i,harder,arc)){
+        assert.equal(row.length,5);
+        assert.ok(row.every(Boolean));
+        assert.equal(new Set(row.slice(2)).size,3);
+      }
+    }
+  }
+});
+
+test('tile actions persist without repaint, including repeated words and undo',()=>{
+  const state=L.initial(),c=V.chapter(state),basket={},check={},undo={};
+  const v=V.begin(state,12,25,Date.now());v.index=v.steps.indexOf('rebuild/1');
+  const tiles=D.days[11].stretch.model.split(' ').map((_,i)=>({dataset:{value:String(i)}}));
+  const box={querySelector:k=>k.includes('basket')?basket:k.includes('assembled')?check:undo,querySelectorAll:()=>tiles};
+  let saves=0;
+  const app=ui(state,{$:s=>s==='#ch-builder'?box:null,paint(){assert.fail('Page repainted');},persist(){saves++;}});
+  app.player();saves=0;
+  for(const j of [0,1,1,2])app.handle('tile',String(j));
+  assert.equal(basket.textContent,'Si wa kwanza.');assert.equal(check.disabled,true);
+  assert.ok(tiles[1].disabled&&!tiles[4].disabled);
+  app.handle('undo');assert.equal(basket.textContent,'Si wa');
+  for(let j=2;j<tiles.length;j++)app.handle('tile',String(j));
+  assert.equal(check.disabled,false);
+  assert.equal(basket.textContent,D.days[11].stretch.model);assert.equal(saves,tiles.length+2);
+  assert.match(ui(JSON.parse(JSON.stringify(state))).player(),/Si wa kwanza\. Mlango wa Babu ni ule wa katikati\./);
+  assert.deepEqual(c.memory,{});
+});
+
+test('recap closes the actual lesson once, with at most one useful practice prompt',()=>{
+  const state=L.initial(),c=V.chapter(state),app=ui(state);c.mode='independent';
+  const v=V.begin(state,12,25,Date.now());
+  for(let i=0;i<5;i++)v.results['talk/'+i]='assisted';
+  v.index=v.steps.indexOf('message');app.player();app.handle('pass-example');
+  const html=app.player();
+  assert.equal((html.match(/class="complete"/g)||[]).length,v.steps.length);
+  assert.match(html,new RegExp('aria-valuenow="'+v.steps.length+'"'));
+  assert.match(html,/100%/);assert.match(html,/Siku 13 · Ramani ya Nia/);
+  assert.match(html,/Linganisha na mfano/);
+  assert.doesNotMatch(html,/class="active"|Mazungumzo|Tone la chai/);
+  assert.equal(V.current(c),undefined);
+});
+
+test('embedded dialogue is the recap when a learner comes back to Lamu',()=>{
+  const s=L.initial(),v=V.begin(s,12,10,Date.now());
+  v.index=v.steps.indexOf('listen');
+  assert.equal(V.lastScene(v)[0],'Amina');
+  v.index++;assert.equal(V.lastScene(v)[1],D.days[11].listen.sw);
+  v.index=v.steps.indexOf('pattern');
+  assert.equal(V.lastScene(v)[1],D.days[11].read.sw);
+});
+
+test('switching from Intermediate keeps its starting point, with an explicit way back',()=>{
+  const s=L.initial(),c=V.chapter(s),app=ui(s);
+  app.handle('level','independent/0');
+  app.handle('level','auto/0');
+  assert.equal(c.mode,'auto');
+  assert.equal(V.support(s,'write'),'independent');
+  assert.equal(s.level,1);
+  assert.match(app.progress(),/Starting at Intermediate/);
+  app.handle('adapt','plan');
+  assert.equal(V.support(s,'write'),'guided');
+  assert.equal(c.adaptiveStart,undefined);
+});
+
+test('30-day simulation uses delayed evidence per skill and recovers from old slips',()=>{
+  const day=864e5,s=L.initial(),c=V.chapter(s);
+  const grade=(id,skill,result,d)=>L.grade(c,{id,skill},result,d*day);
+  // Day 1. An earlier miss, with no saved timestamp on older profiles.
+  grade(1,'read','miss',0);delete c.memory['1/read'].at;
+  grade(1,'speak','miss',0);
+  assert.equal(V.support(s,'read'),'guided');
+  grade(2,'read','pass',1);
+  grade(3,'read','pass',2);
+  assert.equal(V.support(s,'read'),'independent');
+  assert.equal(V.support(s,'speak'),'guided');
+  grade(3,'read','pass',2.5); // same day
+  assert.equal(c.memory['3/read'].box,1);
+  grade(2,'read','pass',3);grade(3,'read','pass',3);
+  assert.equal(V.support(s,'read'),'immersion');
+  assert.equal(V.guidance(s,'read',3*day).retained,2);
+  for(const d of [6,13]){
+    grade(2,'read','pass',d);grade(3,'read','pass',d);
+  }
+  assert.equal(c.memory['2/read'].due,34*day);
+  // Recent misses matter despite the older, far-future review dates.
+  grade(4,'read','assisted',16);grade(5,'read','miss',17);
+  assert.equal(V.support(s,'read'),'guided');
+  grade(4,'read','pass',18);grade(5,'read','pass',19);
+  assert.equal(V.support(s,'read'),'independent');
+  grade(4,'read','pass',20);grade(5,'read','pass',20);
+  assert.equal(V.support(s,'read'),'immersion');
+  const saved=JSON.parse(JSON.stringify(s));
+  const g=V.guidance(saved,'read',29*day);
+  assert.equal(g.mode,'immersion');assert.equal(g.ready,true);
+  assert.equal(V.support(saved,'speak'),'guided');
+  assert.equal(V.support(saved,'write'),'guided');
+  assert.match(ui(saved).progress(),/How your practice changes/);
+  V.chapter(saved).prefs.read='guided';
+  assert.equal(V.support(saved,'read'),'guided');
+});
+
+test('unavailable audio does not monopolise reviews or increase the score',()=>{
+  const s=L.initial(),c=V.chapter(s),now=2*864e5;
+  for(const skill of ['speak','listen','write'])L.grade(c,{id:2,skill},'pass',0);
+  const v=V.begin(s,12,10,now);
+  assert.equal(V.part(v),'recall/2/speak');
+  respond(c,v,'pass',now,{typed:true});
+  assert.equal(c.memory['2/speak'].attempts,1);
+  assert.equal(V.due(c,now)[0].skill,'listen');
+  c.quiet=true;
+  assert.equal(V.due(c,now)[0].skill,'write');
+  assert.equal(V.due(c,now+864e5)[0].skill,'speak');
+  assert.equal(V.part(V.begin(s,11,2,now)),'scene/0');
+  assert.equal(V.part(V.begin(s,10,5,now)),'scene/0');
+});
+
+test('each Mtaani visit keeps every scene in order, including the embedded question',()=>{
+  for(let n=9;n<=15;n++)for(const mode of ['starter','guided','independent','immersion']){
+    const state=L.initial(),c=V.chapter(state);c.mode=mode;
+    const v=V.begin(state,n,25,Date.now()),d=D.days[n-1];
+    assert.deepEqual(v.steps.map(step=>V.sceneIndex(v,step)).filter(i=>i!==-1),d.scenes.map((_,i)=>i));
+    const embedded=v.steps.filter(k=>!k.startsWith('scene/')&&V.sceneIndex(v,k)>=0);
+    if(mode==='starter')assert.deepEqual(embedded,[]);
+    else{
+      assert.ok(embedded.length);
+      for(const k of embedded)assert.equal(d[k].sw,d.scenes[V.sceneIndex(v,k)][1]);
+    }
+  }
+});
+
+test('a saved version 10 exercise keeps its exact turn and old voice references',()=>{
+  const state=L.initial(),c=V.chapter(state);c.mode='independent';c.active=12;
+  const steps=['scene/0','scene/1','scene/2','scene/3','pattern','culture','speak','read','write','listen','rebuild/0','talk/0','talk/1','talk/2','talk/3','talk/4','rebuild/1','message'];
+  c.visits[12]={day:12,steps:[...steps],index:13,results:{},model:'shown',minutes:25,updated:Date.now()};
+  const v=V.begin(state,12,25,Date.now());
+  assert.deepEqual(v.steps,steps);assert.equal(V.part(v),'talk/2');
+  assert.equal(V.sceneIndex(v,'read'),-1);
+  assert.match(ui(state).player(),/Geuka kulia\. Mlango wa bluu uko kushoto\./);
 });

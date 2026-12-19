@@ -152,6 +152,7 @@ function micBox(text) {
     <details class="mic-help" ${reason?'open':''}><summary>Recording help</summary>
       <p>Save a short note in your phone’s recorder, then tap <b>Choose audio</b>. Use up to 30 seconds and 8 MB.</p>
       ${reason?'':onPhone}
+      <p>On Android, turn on Mic access. Under Settings → Apps → Chrome → Permissions, allow Microphone. In Chrome → Settings → Site settings → Microphone, allow this site.</p>
       <p>If this view blocks the mic or file picker, paste this link into Chrome or Safari. Progress and recordings stay in the browser you use.</p>
       <button class="link" data-do="copy-app">Copy ${linkable?'line':'app'} link</button>
       <input class="app-url" type="text" readonly hidden aria-label="App link" value="${esc(address)}">
