@@ -31,9 +31,9 @@ function restoreExercise() {
   if ($('#spoken-answer')) {
     const task=a.tasks[a.index],story=Learning.material(byId(task.id),task);
     Replies.mount({model:story.say[1]},Learning.level(learner)===3,({ok,fromMic,aided})=>{
-      if(!ok){a.comparing=true;refreshStep();return;}
-      score(fromMic?(a.comparing||aided?'assisted':'pass'):'skip');
-    });
+      if(!ok){showExample(a);return;}
+      score(fromMic?(a.comparing||aided?'assisted':'pass'):'skip', '',false,true);
+    },!!a.comparing);
   }
 }
 document.addEventListener('input',event=>{
@@ -249,6 +249,12 @@ function player() {
     </div>
     <div class="script">${content}</div></section>`;
 }
+function showExample(a) {
+  const pending=$('#spoken-answer textarea')?.value;
+  a.comparing=true;refreshStep();
+  const field=$('#spoken-answer textarea');
+  if(field&&pending){field.value=pending;field.oninput();}
+}
 function refreshStep(touch=true) {
   Voices.clear();
   if (touch) Journey.stamp(learner.session,Date.now());
@@ -257,7 +263,7 @@ function refreshStep(touch=true) {
   $('#view').focus({preventScroll:true});
   window.scrollTo(0,0);
 }
-function score(result, given='', example=false) {
+function score(result, given='', example=false, reviewed=false) {
   const a = learner.session;
   if (!a || a.feedback) return;
   const task = a.tasks[a.index];
@@ -267,7 +273,9 @@ function score(result, given='', example=false) {
   }
   a.feedback = {result,given,example};
   a.results.push(result);
+  if(reviewed)Journey.nextTask(learner,Date.now());
   refreshStep();
+  if(reviewed)LessonAudio.next();
 }
 document.addEventListener('submit',e=>{
   if (e.target.id!=='writing') return;
@@ -300,7 +308,7 @@ function playerClick(cmd, value, el) {
       break;
     case 'finish': learner.session=null; persist(); go(value); break;
     case 'previous': a.page--; refreshStep(); break;
-    case 'forward': Journey.forward(a,byId(a.id)); refreshStep(); break;
+    case 'forward': Journey.forward(a,byId(a.id)); refreshStep(); LessonAudio.next(); break;
     case 'play-story': playStory(el); break;
     case 'term': {
       Voices.stop();
@@ -328,12 +336,12 @@ function playerClick(cmd, value, el) {
     case 'hint': a.usedHint=true;persist();$('#hint').hidden=false; el.hidden=true; break;
     case 'reveal': score('miss'); break;
     case 'speaking-example':
-      if(a.comparing)score('skip');
-      else {a.comparing=true;refreshStep();}
+      if(a.comparing)score('skip','',false,true);
+      else showExample(a);
       break;
     case 'next-task':
       Journey.nextTask(learner,Date.now());
-      refreshStep();
+      refreshStep();LessonAudio.next();
       break;
     default: voiceClick(cmd,value,el);
   }

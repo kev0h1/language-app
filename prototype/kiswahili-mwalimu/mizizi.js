@@ -223,6 +223,12 @@ function paint() {
   if (tab==='lesson') restoreExercise();
   if (tab==='visit') Chapter.restore();
   renderSheet();
+  if(tab==='visit'||tab==='lesson'){
+    LessonAudio.install(view);
+    Kamusi.words(view.querySelector('.script'),view.lang==='sw');
+  }else if(tab==='lauwo'||tab==='pamoja'||book||tab==='grammar'||tab==='kumbuka'){
+    view.querySelectorAll('.script [lang="sw"],.grammar-example,.grammar-question,.memory-line,.flash .big-word,.flash .example p:first-child').forEach(el=>Kamusi.words(el,true));
+  }
 }
 function go(tab, push=true) {
   Voices.clear();
@@ -241,7 +247,7 @@ function go(tab, push=true) {
 }
 window.addEventListener('hashchange',()=>go(location.hash.slice(1),false));
 window.addEventListener('pagehide',()=>{Replies.clear();Voices.clear();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden) Replies.clear();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){Replies.clear();Voices.stop();}});
 window.addEventListener('pageshow',e=>{if(e.persisted) paint();});
 function modal(title, body) {
   Replies.clear();
@@ -317,6 +323,8 @@ function courseClick(cmd, value, el) {
   if (cmd.startsWith('study-')) return StoryCards.handle(cmd,value,el);
   if (cmd.startsWith('book-')) return Family.handle(cmd,el);
   switch (cmd) {
+    case 'lookup': Kamusi.open(value);break;
+    case 'auto-read': LessonAudio.toggle(el);break;
     case 'close': $('#panel').close(); break;
     case 'hero-remind': learner.session.paused=true;go('lesson');break;
     case 'check-level': Placement.begin(); break;

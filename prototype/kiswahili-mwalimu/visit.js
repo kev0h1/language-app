@@ -84,7 +84,73 @@ const Visits = ((course,L,replies)=>{
     if(old&&time>=10&&!starter)steps.unshift('recall/'+old.id+'/'+old.skill);
     return steps;
   }
-  function plan(v,time,now) {
+  // Avoid asking for a sentence immediately after showing or building it.
+  // Move only the independent skill prompts and the two puzzles. Preserve
+  // story events, learned preferences, dialogue order and all saved visits.
+  function spaceTasks(state,v){
+    const d=lesson(v.day);
+    const turns=course.talk[v.day-1];
+    const models={
+      pattern:d.pattern.sentence.replace('___',d.pattern.correct),
+      listen:d.listen.sw,read:d.read.sw,
+      speak:support(state,'speak')==='immersion'&&v.day!==8?d.stretch.model:d.speak.model,
+      write:['independent','immersion'].includes(support(state,'write'))?d.stretch.model:d.write.model,
+      'rebuild/0':d.write.model,'rebuild/1':d.stretch.model
+    };
+    turns.forEach((row,i)=>models['talk/'+i]=row[2]);
+    if(v.day===12){
+      const guide=typeof module!=='undefined'?require('./coach'):Coach;
+      turns.forEach((_,i)=>models['talk/'+i]=guide.lamu(i,d).model);
+    }
+    if(v.day===13){
+      models['talk/1']='Mlango uko kushoto.';
+      models['talk/3']='Pita soko, kisha geuka kulia.';
+    }
+    const start=v.steps.findLastIndex(step=>['pattern','landmark','meeting','culture','drink'].includes(step))+1;
+    const rest=v.steps.slice(start);
+    const end=rest.findIndex(step=>!L.skills.includes(step));
+    const core=rest.slice(0,end<0?rest.length:end);
+    const extra=rest.slice(core.length);
+    const cost=order=>{
+      let score=0;
+      const lines=[models[v.steps[start-1]],...order.map(step=>models[step])];
+      for(let i=1;i<lines.length;i++){
+        if(!lines[i])continue;
+        if(lines[i]===lines[i-1])score+=100;
+        if(lines[i]===lines[i-2])score+=4;
+      }
+      return score;
+    };
+    let best=rest,min=cost(rest);
+    function tryOrder(prefix,pending){
+      if(pending.length){
+        pending.forEach((step,i)=>tryOrder([...prefix,step],pending.filter((_,j)=>i!==j)));
+        return;
+      }
+      const order=[...prefix,...extra];
+      const consider=(list,penalty=0)=>{
+        const score=cost(list)+penalty;
+        if(score<min){min=score;best=list;}
+      };
+      consider(order);
+      if(min<100||!order.includes('rebuild/1'))return;
+      // Place puzzles between skills or after the conversation. Never
+      // insert a word game between one speaker's question and the reply.
+      const exchanges=extra.filter(k=>k.startsWith('talk/'));
+      const wrap=extra.filter(k=>k==='message');
+      const slots=[...prefix,exchanges];
+      for(let a=0;a<=slots.length;a++)for(let b=0;b<=slots.length;b++){
+        if(a===b)continue;
+        const placed=slots.flatMap((item,i)=>[...(a===i?['rebuild/0']:b===i?['rebuild/1']:[]),item]);
+        if(a===slots.length)placed.push('rebuild/0');
+        if(b===slots.length)placed.push('rebuild/1');
+        consider([...placed.flat(),...wrap],a<b?1:2);
+      }
+    }
+    tryOrder([],core);
+    v.steps.splice(start,rest.length,...best);
+  }
+  function plan(v,time,now,initialState) {
     const steps=v.steps;
     v.minutes=times.includes(time)?time:10;
     // Lengths are internal formats retained for saved v9 visits. A longer
@@ -97,6 +163,7 @@ const Visits = ((course,L,replies)=>{
       if(workshop)include('rebuild/1');
       if(v.extended&&lesson(v.day).message)include('message');
     }
+    if(initialState)spaceTasks(initialState,v);
     const remain=steps.slice(v.index+Number(!!v.feedback));
     const base=steps.length-remain.length;
     // Short visits stop after a reply, longer ones include the story and two skills.
@@ -107,6 +174,17 @@ const Visits = ((course,L,replies)=>{
     });
     v.stop=stop<0?steps.length:base+stop+1;
     v.updated=now;
+    delete v.keepGoing;
+    delete v.pause;
+  }
+  function resume(v,now){
+    // A checkpoint is an invitation to finish here, never a recurring timer.
+    // Continue runs to the end unless the learner requests another short visit.
+    if(v.pause==='break'||v.index>=v.stop||v.keepGoing){
+      v.keepGoing=true;
+      v.stop=v.steps.length;
+    }
+    v.updated=now;
     delete v.pause;
   }
   function begin(state,n,time,now) {
@@ -114,9 +192,10 @@ const Visits = ((course,L,replies)=>{
     if(!lesson(n)) return;
     if(current(c)&&c.active!==n) current(c).pause='saved';
     c.active=n;
-    const v=c.visits[n] ||= {day:n,arc:2,steps:sequence(state,n,time,now),index:0,results:{},updated:now};
+    const fresh=!c.visits[n];
+    const v=c.visits[n] ||= {day:n,arc:2,flow:12,steps:sequence(state,n,time,now),index:0,results:{},updated:now};
     v.extended=extended(state);
-    plan(v,time,now);
+    plan(v,time,now,fresh?state:null);
     return v;
   }
   function task(v) {
@@ -192,9 +271,9 @@ const Visits = ((course,L,replies)=>{
   function gradeWriting(d,answer,route) {
     const task=['immersion','independent'].includes(route)?d.stretch:d.write;
     const accepted=[task.model,...task.also,...(['guided','starter'].includes(route)?[d.gap]:[])];
-    return L.matches(answer,accepted)||(task===d.stretch&&replies.matches(answer,task.model));
+    return L.matches(answer,accepted)||((task===d.stretch||d===lesson(13))&&replies.matches(answer,task.model));
   }
-  return {chapter,lesson,part,kind,task,support,guidance,extended,supports,times,current,next,due,begin,plan,advance,skipCall,
+  return {chapter,lesson,part,kind,task,support,guidance,extended,supports,times,current,next,due,begin,plan,resume,advance,skipCall,
     score,away,lastScene,sceneIndex,gradeWriting};
 })(typeof module!=='undefined'?require('./nyumbani.js'):Nyumbani,typeof module!=='undefined'?require('./learning.js'):Learning,typeof module!=='undefined'?require('./replies.js'):Replies);
 if(typeof module!=='undefined')module.exports=Visits;

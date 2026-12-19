@@ -27,7 +27,7 @@ These are captures of the working prototype. Tap a screen for full size. The mob
 
 - **Today** can open with the chapter. Give the call one primary action and a smaller **All days** link. Keep the seven or eight numbered controls for the current chapter within the phone width. A returning standalone learner keeps their original hero and sees the chapter underneath.
 - **All days** shows a single column on phones and two on wider screens. Keep the title, concept, saved place and thumbnail together. Give the blue cup its own moment. Wait for the knock before showing the guest’s portrait in that scene.
-- **Choose your practice** offers One turn, Short practice, Full lesson and Mwalimu. Describe what each adds. A short visit ends after an answer. The return card echoes the last spoken line and names the next task.
+- **Choose your practice** offers One turn, Short practice, Full lesson and Mwalimu. Describe what each adds. A short visit offers one checkpoint. Name the achievement, the next task and the choices to finish or continue. Show a recap of the previous line only on return.
 - **The spoon test** starts with the learner’s turn. Check both the desktop caption and mobile task before revealing *viwili*. Include the noun in the prompt for anyone who needs it.
 - **Pamoja** keeps the illustrated frame, speaker and optional translation. End each scene with a family game. Use the reader’s own voice. Keep the microphone and practice scoring in the adult course.
 
@@ -43,7 +43,9 @@ Use `#mtaani` on a phone to check the following screens. The original artwork is
 - **Map** keeps both chapters and every day available. Use a single row for Beginner, Intermediate and Adaptive wherever space permits. Highlight selection through colour and pressed state. Keep the full per-skill choices in Support.
 - **Beginner** starts with one pictured word, its meaning and two choices. Break the first spoken line into small translated parts. Skip the first-call questions on this path.
 - **Intermediate** gives the task, answer choices and feedback in Kiswahili. Keep English help a tap away. Full practice adds three replies, Mwalimu includes five replies and two sentence puzzles. In this chapter both end with a message that combines two intentions.
-- **Speaking** offers Speak and Type instead above an editable reply. Show what was heard, offer a concrete correction and allow another try. A final transcript triggers the word check. A typed answer lets the learner keep going without changing speaking history. Silence, denial and a failed connection must leave the field usable. Never score pronunciation.
+- **Speaking** offers Start mic and Type instead. Preserve phrases across pauses. Let the learner stop, add speech, edit and choose Check reply. Show one feedback state and give a concrete correction on a miss. A typed answer lets the learner keep going without changing speaking history. Silence, denial and a failed connection must leave the field usable. Never score pronunciation.
+- **Word help** belongs in the line, including intermediate grammar tips. Preserve the font and word spacing. Keep answer buttons and word tiles single-purpose. Offer those same words in the caption dictionary. In a puzzle, hint at the next word and keep tiles still.
+- **Auto-read** sits beside Words in the illustration caption, clear of faces. Show its state. A forward tap plays the available prompt once when enabled. Respect reading mode, microphone use, private examples and the pace of family reading.
 - **Audio** keeps the speaker name as a separate, underlined action without a dropdown arrow. Read instead reveals the exact prompt. Reading mode keeps text available across activities. Day 14 binds the taxi excerpt to its specific illustration, Lauwo George’s recording and page credits. Resume Nia’s synthetic voice only on her own line.
 
 ### The Lamu visit

@@ -33,8 +33,10 @@ const Replies=(()=>{
     [/^ninaona milango mitatu yenye maua$/, /^(?:mimi )?(?:ninaona|naona|nimeona|kuna) milango mitatu(?: yenye maua)?$/],
     [/^si wa kwanza mlango wa babu ni ule wa katikati$/, /^(?:(?:mlango wa babu )?(?:si|sio|siyo) (?:ule )?(?:mlango )?wa kwanza) (?:(?:bali |ni )?(?:ule )?(?:mlango )?wa katikati(?: ni wa babu)?|mlango wa babu ni (?:ule )?wa katikati)$/],
     [/^pita hapa kisha ugeuke kushoto tafuta mlango wa mbao wenye maua$/, /^(?:pita hapa )?(?:kisha )?(?:u?geuk[ae]|pinda) (?:upande wa )?kushoto(?: hapa)? (?:kisha |na )?(?:u?tafut[ae]|utaona|angalia) mlango (?:wa mbao )?wenye (?:nakshi za )?maua$/],
+    [/^mlango uko kushoto$/, /^(?:(?:mlango(?: wa bluu)? )?u(?:ko|po) )?(?:upande wa )?kushoto(?: kwako)?$/],
     [/^geuka kulia mlango wa bluu uko kushoto$/, /^(?:pinda|geuka) (?:upande wa )?kulia (?:kisha )?(?:mlango wa bluu uko|utaona mlango wa bluu) (?:upande wa )?kushoto(?: kwako)?$/],
-    [/^pita soko kisha geuka kulia$/, /^(?:kwanza )?(?:pita soko|ukipita soko) (?:kisha )?(?:u?geuk[ae]|pinda) kulia$/],
+    [/^kwanza pita soko kisha geuka kushoto$/, /^(?:kwanza pita soko|pita soko(?: kwanza)?|ukipita soko) (?:kisha |halafu )?(?:u?geuk[ae]|pinda) (?:upande wa )?kushoto$/],
+    [/^pita soko kisha geuka kulia$/, /^(?:kwanza pita soko|pita soko(?: kwanza)?|ukipita soko) (?:kisha |halafu )?(?:u?geuk[ae]|pinda) kulia$/],
     [/^nitakusubiri sokoni karibu na mlango wa bluu$/, /^(?:mimi )?nitaku(?:subiri|ngojea) (?:sokoni karibu na mlango wa bluu|karibu na mlango wa bluu sokoni)$/],
     [/^tukutane sokoni badala ya shuleni$/, /^(?:tukutane|tutakutana) (?:sokoni badala ya shuleni|sokoni si shuleni)$/],
     [/^ngombe alilipa kwanza$/, /^(?:ni )?ngombe (?:ndiye )?(?:alilipa|aliyelipa)(?: nauli(?: yake)?)? kwanza$/]
@@ -56,6 +58,8 @@ const Replies=(()=>{
     const say=(en,ks)=>sw?ks:en;
     if(!a)return {ok:false,tip:say('Try a few words in Kiswahili.','Jaribu kusema maneno machache.')};
     if([target.model,...target.also||[]].some(s=>matches(input,s)))return {ok:true,tip:say('That fits this exchange.','Jibu lako linafaa hapa.')};
+    if((m.includes('mlango wa bluu uko')||m==='mlango uko kushoto')&&/\bmlango wa (blue|bluu) (?:huko|ukoo)\b/.test(a))return {ok:false,
+      tip:say('Check the transcript near “mlango wa bluu uko”. Bluu means blue. Uko tells us where the door is. Finish with the side.','Kagua maneno “mlango wa bluu uko”. Uko huonyesha mahali ulipo mlango. Malizia kwa kutaja upande.')};
     if(m.includes('milango mitatu')&&a.includes('milango')&&!/\bmitatu\b/.test(a))return {ok:false,
       tip:say('Three doors have flowers. Pair milango with mitatu.','Kuna milango mitatu yenye maua. Tumia mitatu pamoja na milango.')};
     if(m.includes('wa katikati')&&/\bwa (kwanza|mwisho)\b/.test(a)&&!m.startsWith('si wa kwanza'))return {ok:false,
@@ -97,36 +101,80 @@ const Replies=(()=>{
   }
 
   // No microphone session is created by rendering the widget or typing.
+  // An utterance boundary is not a submit action. In continuous mode a
+  // browser can still disconnect between phrases. Preserve earlier parts,
+  // but never re-open after Stop, cancellation, a hard error or navigation.
   function listen(Engine,events,clock=globalThis){
-    let recognition,active=true,finished=false,timer;
-    const end=()=>{
+    let active=true,stopping=false,engine=null,limit,restart,settle;
+    let base='',part='',final=false,allFinal=true,emptyEnds=0,started=false;
+    const transcript=()=>[base,part].filter(Boolean).join(' ').slice(0,280);
+    function finish(code='',abort=false){
       if(!active)return;
-      active=false;clock.clearTimeout(timer);events.end();
-    };
-    const cancel=()=>{if(!active)return;end();try{recognition?.abort();}catch{}};
-    if(!Engine){events.error('unsupported');end();return {cancel,stop:cancel};}
-    try{
-      recognition=new Engine();
-      recognition.lang='sw-KE';
-      recognition.continuous=false;
-      recognition.interimResults=true;
-      recognition.maxAlternatives=1;
-      recognition.onresult=e=>{
-        if(!active||finished)return;
-        const parts=Array.from(e.results);
-        const value=parts.map(x=>x[0]?.transcript||'').join(' ').trim().slice(0,280);
-        if(!value)return;
-        finished=parts.every(x=>x.isFinal);
-        events.text(value,finished);
-        if(finished){end();try{recognition.stop();}catch{}}
-      };
-      recognition.onerror=e=>{if(active&&!finished)events.error(e.error);end();};
-      recognition.onend=()=>{if(active&&!finished)events.error('no-speech');end();};
-      recognition.onstart=()=>{if(active)events.start();};
-      timer=clock.setTimeout(()=>{if(active)events.error('timeout');cancel();},26000);
-      recognition.start();
-    }catch(e){events.error(e.name==='NotAllowedError'?'not-allowed':'unsupported');end();}
-    return {cancel,stop(){if(active)try{recognition.stop();}catch{cancel();}}};
+      active=false;
+      for(const handle of [limit,restart,settle])if(handle!==undefined)clock.clearTimeout(handle);
+      const current=engine;engine=null;
+      if(abort)try{current?.abort();}catch{}
+      if(code)events.error(code);
+      const value=transcript();
+      events.end({value,code,stopped:stopping,complete:!!value&&stopping&&!code&&allFinal&&(!part||final)});
+    }
+    const cancel=()=>{stopping=false;finish('',true);};
+    function stop(){
+      if(!active||stopping)return;
+      stopping=true;
+      if(!engine)return finish();
+      // Some implementations never emit end if Stop arrives during startup.
+      settle=clock.setTimeout(()=>finish('',true),1600);
+      try{engine.stop();}catch{finish('',true);}
+    }
+    function connect(){
+      if(!active||stopping)return;
+      try{
+        const api=engine=new Engine();
+        api.lang='sw-KE';
+        api.continuous=true;
+        api.interimResults=true;
+        api.maxAlternatives=1;
+        api.onstart=()=>{
+          if(active&&api===engine&&!started&&!stopping){started=true;events.start();}
+        };
+        api.onresult=e=>{
+          if(!active||api!==engine)return;
+          // The result list is cumulative for this engine, including revisions
+          // of an interim phrase. Replace the current part instead of appending.
+          const results=Array.from(e.results);
+          const text=results.map(r=>r[0]?.transcript?.trim()||'').filter(Boolean).join(' ');
+          if(!text)return;
+          part=text;
+          final=results.every(r=>r.isFinal);
+          events.text(transcript(),final);
+          if(transcript().length>=280)stop();
+        };
+        api.onerror=e=>{
+          if(!active||api!==engine||e.error==='no-speech')return;
+          if(stopping&&e.error==='aborted')return finish();
+          finish(e.error||'unsupported',true);
+        };
+        api.onend=()=>{
+          if(!active||api!==engine)return;
+          engine=null;
+          if(stopping)return finish();
+          if(part){
+            base=transcript();allFinal=allFinal&&final;
+            part='';final=false;emptyEnds=0;
+          }else if(++emptyEnds>=3)return finish('no-speech');
+          restart=clock.setTimeout(connect,250);
+        };
+        api.start();
+      }catch(e){finish(e.name==='NotAllowedError'?'not-allowed':'unsupported',true);}
+    }
+    if(!Engine)finish('unsupported');
+    else{
+      limit=clock.setTimeout(()=>finish('timeout',true),120000);
+      limit?.unref?.();
+      connect();
+    }
+    return {cancel,stop};
   }
   let live=null;
   function clear(){const r=live;live=null;r?.cancel();}
@@ -166,7 +214,7 @@ const Replies=(()=>{
       missing:t('No microphone was found. Check the connected device.','Maikrofoni haikupatikana. Kagua kifaa kilichounganishwa.'),
       busy:t('Close other apps using the mic, then try again.','Funga programu zinazotumia maikrofoni, kisha ujaribu tena.'),
       unavailable:t('This view cannot test the microphone. Try Chrome.','Hapa huwezi kujaribu maikrofoni. Jaribu Chrome.'),
-      ok:engine?t('Mic access works. Tap Speak again. If transcription fails, try Chrome or Kiswahili keyboard dictation.','Maikrofoni inafanya kazi. Bonyeza Zungumza tena. Ikiwa maneno hayaandikwi, jaribu Chrome au maikrofoni ya kibodi ya Kiswahili.'):
+      ok:engine?t('Mic access works. Tap Start mic again. If transcription fails, try Chrome or Kiswahili keyboard dictation.','Maikrofoni inafanya kazi. Bonyeza Washa maikrofoni tena. Ikiwa maneno hayaandikwi, jaribu Chrome au maikrofoni ya kibodi ya Kiswahili.'):
         t('The mic works. This view has no speech recognition. Try your keyboard mic.','Maikrofoni inafanya kazi lakini hapa hakuna huduma ya utambuzi wa sauti. Tumia maikrofoni ya kibodi.')
     };
     return outcomes[result];
@@ -174,7 +222,7 @@ const Replies=(()=>{
   function widget(sw=false,chapter='karibu'){
     const t=(en,ks)=>sw?ks:en;
     return `<form id="spoken-answer" class="answer-form" autocomplete="off">
-      <div class="answer-modes"><button type="button" class="btn primary" data-mic>${icon('speak')} <span>${t('Speak','Zungumza')}</span></button>
+      <div class="answer-modes"><button type="button" class="btn primary" data-mic>${icon('speak')} <span>${t('Start mic','Washa maikrofoni')}</span></button>
       <button type="button" class="btn" data-type>${icon('write')} ${t('Type instead','Andika')}</button></div>
       <div class="answer-message" role="status"></div>
       <details class="mic-check"><summary>${t('Mic help','Msaada wa maikrofoni')}</summary>
@@ -183,7 +231,7 @@ const Replies=(()=>{
         <ol>
           <li>${t('Inside another app? Open this link in Chrome. Progress stays in the browser you used.','Upo ndani ya programu nyingine? Fungua kiungo hiki kwenye Chrome. Maendeleo hubaki kwenye kivinjari ulichotumia.')}</li>
           <li>${t('On Android, turn on Mic access. In Settings → Apps → Chrome → Permissions → Microphone, allow while using the app.','Washa maikrofoni kwenye Android. Nenda Mipangilio → Programu → Chrome → Ruhusa → Maikrofoni. Ruhusu wakati wa kutumia programu.')}</li>
-          <li>${t('Chrome → Settings → Site settings → Microphone. Allow requests and unblock this site. Reload, tap Speak and allow access.','Chrome → Mipangilio → Mipangilio ya tovuti → Maikrofoni. Ruhusu maombi na uondoe kizuizi cha tovuti. Fungua upya, bonyeza Zungumza kisha uruhusu.')}</li>
+          <li>${t('Chrome → Settings → Site settings → Microphone. Allow requests and unblock this site. Reload, tap Start mic and allow access.','Chrome → Mipangilio → Mipangilio ya tovuti → Maikrofoni. Ruhusu maombi na uondoe kizuizi cha tovuti. Fungua upya, bonyeza Washa maikrofoni kisha uruhusu.')}</li>
         </ol>
         <button type="button" class="link" data-do="copy-app">${t('Copy lesson map link','Nakili kiungo cha masomo')}</button>
         <input class="app-url" type="text" readonly hidden aria-label="App link" value="${esc(location.origin+location.pathname+'#'+chapter)}">
@@ -191,17 +239,18 @@ const Replies=(()=>{
       <label>${t('Your reply','Jibu lako')}<textarea lang="sw-KE" rows="2" maxlength="280" autocapitalize="sentences" autocorrect="off" spellcheck="false" placeholder="${t('Speak or type in Kiswahili','Jibu kwa Kiswahili')}"></textarea></label>
       <p class="answer-notice">${t('Your browser may send speech to its recognition service. Mizizi doesn’t save your voice here.','Kivinjari kinaweza kutuma sauti kwa huduma ya utambuzi. Mizizi haihifadhi sauti yako hapa.')}</p>
       <button class="btn primary answer-check" type="submit" disabled>${t('Check reply','Hakiki jibu')}</button>
+      <button type="button" class="link" data-erase hidden>${t('Clear reply','Futa jibu')}</button>
       <div class="answer-review" aria-live="polite" hidden></div>
     </form>`;
   }
-  function mount(target,sw,finish){
+  function mount(target,sw,finish,exampleVisible=false){
     const form=document.getElementById('spoken-answer');
     if(!form||!target)return;
     const field=form.querySelector('textarea'),mic=form.querySelector('[data-mic]'),type=form.querySelector('[data-type]');
     const send=form.querySelector('[type=submit]'),result=form.querySelector('.answer-review'),message=form.querySelector('.answer-message');
     const t=(en,ks)=>sw?ks:en;
     const Engine=window.SpeechRecognition||window.webkitSpeechRecognition;
-    const idle=t('Speak','Zungumza'),help=form.querySelector('.mic-check');
+    const idle=t('Start mic','Washa maikrofoni'),help=form.querySelector('.mic-check');
     const test=form.querySelector('[data-probe]'),status=form.querySelector('[data-diagnosis]');
     if(test)test.onclick=async()=>{
       clear();Voices.stop();
@@ -228,15 +277,30 @@ const Replies=(()=>{
       message.hidden=false;
       if(help&&['not-allowed','service-not-allowed','audio-capture'].includes(code))help.open=true;
     };
-    function reset(){result.hidden=true;send.disabled=!field.value.trim()||running;send.hidden=false;}
+    const erase=form.querySelector('[data-erase]');
+    function reset(){
+      const hasText=!!field.value.trim();
+      result.hidden=true;send.disabled=!hasText||running;send.hidden=false;
+      if(erase)erase.hidden=!hasText||running;
+      if(!running)mic.querySelector('span').textContent=hasText?t('Add speech','Ongeza kwa sauti'):idle;
+    }
+    if(erase)erase.onclick=()=>{
+      clear();field.value='';fromMic=false;message.textContent='';reset();field.focus();
+    };
     function checkReply(){
       if(!field.value.trim()||running)return;
       const r=check(field.value,target,sw);
+      const edit=!r.ok&&exampleVisible;
+      const reviewText=edit?t('Edit reply','Hariri jibu'):t('See an example','Ona mfano');
       result.hidden=false;result.classList.toggle('valid',r.ok);send.hidden=true;
       result.innerHTML=`<strong>${r.ok?'Sahihi!':t('Check again','Jaribu tena')}</strong><p>${esc(r.tip)}</p>
-        <button type="button" class="btn ${r.ok?'primary':''}" data-reply-next>${r.ok?t('Continue','Endelea'):t('See an example','Ona mfano')}</button>`;
-      result.querySelector('button').onclick=()=>{clear();finish({ok:r.ok,fromMic,aided});};
+        <button type="button" class="btn ${r.ok?'primary':''}" data-reply-next>${r.ok?t('Continue','Endelea'):reviewText}</button>`;
+      result.querySelector('button').onclick=()=>{
+        if(edit){field.focus();return;}
+        clear();finish({ok:r.ok,fromMic,aided});
+      };
       if(!r.ok)aided=true;
+      if(typeof Kamusi!=='undefined')Kamusi.words(result,sw);
       result.scrollIntoView({block:'nearest'});
     }
     field.oninput=()=>{fromMic=false;reset();if(Engine)message.textContent='';};
@@ -244,25 +308,36 @@ const Replies=(()=>{
     type.onclick=()=>{clear();field.focus();if(!Engine)message.textContent=fallback;};
     if(!Engine){mic.disabled=true;mic.hidden=type.hidden=true;form.querySelector('.answer-notice').hidden=true;explain('unsupported');}
     mic.onclick=()=>{
-      if(running){live?.stop();return;}
-      clear(); Voices.stop();fromMic=false;
+      if(running){
+        mic.disabled=true;
+        message.textContent=t('Finishing this phrase…','Namalizia kuandika…');
+        live?.stop();return;
+      }
+      clear();Voices.stop();
       if(['policy','insecure'].includes(restriction(window))){explain('not-allowed');return;}
       if(help)help.open=false;
+      const before=field.value.trim(),spokenOnly=!before||fromMic;
+      if(before.length>=280){message.textContent=t('Your reply is full. Edit or clear it first.','Jibu limejaa. Hariri au ufute kwanza.');return;}
       running=true;
       reset();field.readOnly=true;mic.setAttribute('aria-pressed','true');
-      mic.querySelector('span').textContent=t('Stop','Acha');
+      mic.querySelector('span').textContent=t('Stop mic','Zima maikrofoni');
       message.textContent=t('Starting the mic…','Maikrofoni inawashwa…');
       const events={
-        start(){message.textContent=t('Listening in Kiswahili…','Nasikiliza…');},
-        text(value,done){
-          field.value=value;fromMic=done;
-          message.textContent=done?t('Here’s what I heard. Edit any misheard words.','Nimesikia hivi. Sahihisha nilipokosea.'):t('Listening…','Nasikiliza…');
+        start(){message.textContent=t('Listening. Pause as you need, then tap Stop mic.','Nasikiliza. Unaweza kutulia, kisha ubonyeze Zima maikrofoni.');},
+        text(value){
+          field.value=[before,value].filter(Boolean).join(' ').slice(0,280);
+          field.scrollTop=field.scrollHeight;
         },
         error:explain,
-        end(){
-          running=false;field.readOnly=false;
-          mic.setAttribute('aria-pressed','false');mic.querySelector('span').textContent=idle;
-          reset();if(fromMic&&form.isConnected)checkReply();
+        end({value,complete,code,stopped}){
+          running=false;field.readOnly=false;mic.disabled=!Engine;
+          mic.setAttribute('aria-pressed','false');
+          if(value){
+            fromMic=spokenOnly&&complete;
+            if(!code||code==='no-speech'||code==='timeout')message.textContent=t('Read what I heard. Add more, edit or check your reply.','Soma nilichosikia. Ongeza, hariri au hakiki jibu lako.');
+          }else if(stopped&&!code)explain('no-speech');
+          else if(!code)message.textContent='';
+          reset();
         }
       };
       live=listen(Engine,events);

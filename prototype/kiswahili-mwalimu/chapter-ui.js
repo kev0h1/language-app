@@ -146,7 +146,7 @@ const Chapter = (()=>{
     const t=(a,b)=>opt(a,b,sw);
     const extra=extended&&V.lesson(n).message?t(' and a final message',' na ujumbe wa mwisho'):'';
     const descriptions=[
-      t('One response, then a pause','Jibu moja, kisha pumzika'),
+      t('Answer once, then finish or continue','Jibu mara moja, kisha maliza au endelea'),
       t('A scene and two skills','Tukio na mazoezi ya stadi mbili'),
       t('Story, grammar and all four skills','Hadithi, sarufi na stadi nne')+(extended?t(' · 3 replies',' · Zamu tatu'):'')+extra,
       t('Full lesson · 5 turns and 2 sentence puzzles','Somo zima · Zamu tano na sentensi mbili za kupanga')+(extra?t(' · Final message',' · Ujumbe wa mwisho'):'')];
@@ -216,11 +216,11 @@ const Chapter = (()=>{
     const next=after==='pattern'?t('Try the grammar','Jaribu sarufi'):after==='culture'?t('Look closer','Tazama zaidi'):
       after==='listen'?(v.day===12?t('Hear the directions','Sikiliza maelekezo'):t('Listen next','Sikiliza jibu')):v.day===8?t('Answer Bibi','Mjibu Bibi'):t('Next line','Endelea');
     return chip(t('Scene ','Tukio ')+(i+1)+' / '+d.scenes.length)+
-      (i===0?`<p class="ch-context">${t(d.start,d.ke.context)}</p>`:'')+
+      (i===0?`<p class="ch-context">${v.day===7&&v.steps[v.index-1]==='speak'?t('Now compare your request with Nia’s.','Sasa linganisha ombi lako na la Nia.'):t(d.start,d.ke.context)}</p>`:'')+
       `<h2 class="speaker">${who}</h2>${hide?'':`<p class="line-sw" lang="sw">${phrase}</p>${english(en,basic(route))}`}
       ${v.day===5&&i===1&&guesses[guess]?`<p class="reminder">${t(guess===1?'You guessed it!':'You guessed '+guesses[guess].toLowerCase()+'.',guess===1?'Ulipatia!':'Ulikisia tofauti.') } ${t('The blue cup is Bibi’s.','Kikombe cha bluu ni cha Bibi.')}</p>`:''}
       ${speechTools(text)}${hide?link('show',t('Read instead','Soma badala yake')):''}
-      ${!hide&&!i&&!use?'<p class="small muted">Tap an underlined word to hear it or save a card.</p>':''}
+      ${!hide&&!i&&!use?'<p class="small muted">Tap a Kiswahili word for its meaning. You can save it for later.</p>':''}
       <div class="player-actions">${v.steps[v.index-1]?.startsWith('scene/')?outline('previous',t('Back','Rudi')):''}${button('advance',next)}</div>`;
   }
   function choice(v,d,skill,route){
@@ -274,6 +274,12 @@ const Chapter = (()=>{
     if(skill==='talk'&&id===12&&v.arc===2)return G.lamu(i,d);
     if(skill==='talk'){
       const [cue,task,model]=D.talk[id-1][i];
+      if(id===13&&v.flow===12){
+        if(i===1)return {cue,model:'Mlango uko kushoto.',also:['Mlango wa bluu uko kushoto.',model],
+          task:'Baba has already turned. Tell him which side the door is on.',ke:'Baba ameshageuka. Mwambie mlango uko upande gani.'};
+        if(i===3)return {cue,model:'Pita soko, kisha geuka kulia.',
+          task:'Correct the route. Mention the market, then send the guest right.',ke:'Sahihisha njia. Taja soko, kisha umwelekeze mgeni kulia.'};
+      }
       return {cue,task,model,hint:model.split(' ')[0]+'…',ke:d.ke.turns[i]};
     }
     const challenge=v.route==='immersion'&&id!==8;
@@ -282,7 +288,7 @@ const Chapter = (()=>{
   }
   function prompts(v){
     const {id,skill}=V.task(v);
-    return G.hints(id,skill,+V.part(v).split('/')[1],v.route==='immersion',v.arc);
+    return G.hints(id,skill,+V.part(v).split('/')[1],v.route==='immersion',v.arc,v.flow);
   }
   function promptCard(v){
     const use=ks(v.route),t=(a,b)=>opt(a,b,use),state=v.coach;
@@ -312,6 +318,7 @@ const Chapter = (()=>{
     if(v.coach?.index!==index)v.coach={index,order:shuffle([0,1,2]),tried:[]};
     v.hint=true;v.updated=Date.now();persist();
     box.innerHTML=promptCard(v);
+    if(typeof Kamusi!=='undefined')Kamusi.words(box,ks(v.route));
     box.focus({preventScroll:true});
     box.scrollIntoView({block:'nearest'});
   }
@@ -322,10 +329,12 @@ const Chapter = (()=>{
     const hide=q.cue&&(route==='ear'||route==='immersion')&&!v.transcript&&!data().quiet;
     const anchor=id===12&&dialog&&v.arc!==2?t('Nia’s sketch','Ramani ya Nia'):t(...G.anchors[id-1]);
     const label=call?t('Nia asks','Nia anauliza'):anchor;
+    const swap=dialog&&i>0&&q.cue===D.talk[id-1][i-1][2];
     const size=call?D.call.length:v.steps.filter(s=>s.startsWith('talk/')).length;
     return `${dialog||call?chip(label+' · '+(i+1)+' / '+size):kind==='message'?`<p class="ch-context">${anchor}</p>`:''}
       ${call&&!i?`<p class="ch-context">${t('Nia is calling from Nairobi. Use made-up details or skip any question.','Nia anakupigia simu kutoka Nairobi. Unaweza kubuni jina au kuruka swali.')}</p>`:''}
       ${id===7&&skill==='speak'&&!use?'<p class="ch-context">The tea is ready. One spoon is <b lang="sw">kijiko</b>. For more than one, say <b lang="sw">vijiko</b>.</p>':''}
+      ${swap?`<p class="ch-context">${t('Switch roles. Answer the line you just gave.','Badilishaneni nafasi. Jibu swali au kauli uliyotoa.')}</p>`:''}
       ${q.cue?(hide?link('show',t('Read instead','Soma badala yake')):sw(q.cue,true))+speechTools(q.cue,false,true):''}
       ${!call||!hide?`<h2>${esc(t(q.task,q.ke))}</h2>${use?english(q.task,false):''}`:''}
       ${starter?`<div class="ch-chunks"><strong>Say it in parts</strong>
@@ -347,7 +356,11 @@ const Chapter = (()=>{
       <div class="choices">${v.options.map(o=>button('choose',esc(o),o,'option')).join('')}</div>`;
   }
   const tileWords=(v,d)=>(V.part(v)==='rebuild/1'?d.stretch:d.write).model.split(/\s+/);
-  const assembled=(v,words)=>v.built.map(j=>words[j]).join(' ');
+  function assembled(v,words){
+    const draft=v.built.map(j=>words[j]).join(' ');
+    return v.day===13&&V.part(v)==='rebuild/0'?
+      draft.replace(/^pita\b/,'Pita').replace(/^Pita soko, Kwanza/,'Pita soko kwanza,'):draft;
+  }
   function rebuild(v,d,i){
     const bits=tileWords(v,d);
     if(!v.tiles){
@@ -360,17 +373,47 @@ const Chapter = (()=>{
         <div class="ch-basket" lang="sw" aria-live="polite" aria-atomic="true">${esc(assembled(v,bits))||'…'}</div>
         <div class="ch-tools" lang="sw">${v.tiles.map(j=>button('tile',esc(bits[j]),j,'btn',v.built.includes(j)?'disabled':'')).join('')}</div>
         <div class="ch-tools">${button('assembled',say('Check','Hakiki'),'','btn primary',v.built.length!==bits.length?'disabled':'')}
-        ${link('undo',say('Undo','Ondoa neno'),'',v.built.length?'':'disabled')}</div>
+        ${link('undo',say('Undo','Ondoa neno'),'',v.built.length?'':'disabled')}
+        ${link('tile-hint',say('Hint','Kidokezo'))}</div>
+        <div id="ch-tile-hint" class="tile-hint" aria-live="polite"></div>
       </div>`;
   }
   // Keep focus, scroll, illustration and the individual buttons in place.
   // Indices, not words, disambiguate repeated tokens such as "ni".
-  function updateBuilder(v){
+  function puzzleOrders(v,words){
+    const orders=[words];
+    if(v.day===13&&V.part(v)==='rebuild/0'&&words[0]==='Kwanza'){
+      orders.push([words[1],words[2],words[0],...words.slice(3)]);
+    }
+    return orders;
+  }
+  function updateBuilder(v,hint=false){
     const box=$('#ch-builder'),words=tileWords(v,V.lesson(v.day));
     const basket=box.querySelector('.ch-basket');
     basket.textContent=assembled(v,words)||'…';
     basket.scrollTop=basket.scrollHeight;
-    box.querySelectorAll('[data-do="ch-tile"]').forEach(b=>b.disabled=v.built.includes(+b.dataset.value));
+    let cue=-1,advice='';
+    if(hint){
+      const best=puzzleOrders(v,words).map(order=>{
+        const wrong=v.built.findIndex((j,i)=>words[j]!==order[i]);
+        return {order,length:wrong<0?v.built.length:wrong};
+      }).sort((a,b)=>b.length-a.length)[0];
+      const n=best.length,word=best.order[n];
+      if(n<v.built.length){
+        advice=say(`Go back to word ${n+1}. Try “${word}” there.`,`Rudi kwenye neno la ${n+1}. Jaribu “${word}” hapo.`);
+      }else if(word){
+        cue=v.tiles.find(j=>!v.built.includes(j)&&words[j]===word);
+        advice=say('Next word','Neno linalofuata')+' · '+word;
+      }else advice=say('Ready to check.','Sasa hakiki.');
+      if(word)v.hint=true;
+    }
+    const help=box.querySelector('#ch-tile-hint');
+    help.textContent=advice;
+    if(advice&&typeof Kamusi!=='undefined')Kamusi.words(help,isSw());
+    box.querySelectorAll('[data-do="ch-tile"]').forEach(b=>{
+      b.disabled=v.built.includes(+b.dataset.value);
+      b.dataset.cue=String(+b.dataset.value===cue);
+    });
     box.querySelector('[data-do="ch-assembled"]').disabled=v.built.length!==words.length;
     box.querySelector('[data-do="ch-undo"]').disabled=!v.built.length;
     v.updated=Date.now();persist();
@@ -466,7 +509,10 @@ const Chapter = (()=>{
       model=d[skill].sw;tip=d[skill].why;
     }
     const q=d[skill],answerKey=q?.options&&(miss||result==='skip')?(use?d.ke[skill][1]:q.options[0]):null,translated=use&&['listen','read'].includes(skill)?d.ke[skill][q.options.indexOf(answer)+1]:answer;
-    return chip(heading)+(translated?`<p class="ch-context">${t('Your answer','Jibu lako')} · ${esc(translated)}</p>`:'')+
+    const same=translated&&Learning.matches(translated,[model]);
+    const variant=!same&&translated&&!miss&&['write','rebuild'].includes(skill)&&!Learning.matches(translated,[d.gap]);
+    return chip(heading)+(translated&&!same?`<p class="ch-context">${t('Your answer','Jibu lako')} · ${esc(translated)}</p>`:'')+
+      (variant?`<p class="ch-context">${t('Another way to say it','Njia nyingine ya kusema')}</p>`:'')+
       (V.sceneIndex(v)>=0?
         `<p lang="sw" class="line-sw compact">${fullText(model,d.words).replaceAll('data-do="term"','data-do="ch-term"')}</p>`:sw(model,true))+
       speechTools(model,false,true)+(answerKey?`<p><strong>${t('Answer','Jibu')} · ${esc(answerKey)}</strong></p>`:'')+`<p>${use?(skill==='pattern'?d.ke.grammar:G.tip(V.task(v).id,skill,skill==='write'||V.part(v)==='rebuild/1')||tip):tip}</p>`+(use?help(v,tip):'')+
@@ -474,12 +520,18 @@ const Chapter = (()=>{
       continueButton(reviewing?t('Back to chapter','Rudi kwenye sura'):t('Continue','Endelea'));
   }
   function pause(v){
-    const d=V.lesson(v.day),line=V.lastScene(v),later=v.pause!=='break';
+    const d=V.lesson(v.day),line=V.lastScene(v);
+    const title=chip(say('Day ','Siku ')+v.day+' · '+dayTitle(v.day));
+    const next=`<p class="up-next">${icon('bookmark')} <span><small>${say('Up next','Ifuatayo')}</small><strong>${v.feedback?say('Your answer · ','Jibu lako · '):''}${say(taskName(v),kSteps[V.task(v).skill])}</strong></span></p>`;
+    if(v.pause==='break')return title+
+      `<h2>${v.minutes===2?say('One turn complete','Umemaliza zamu moja'):say('Short practice complete','Umemaliza zoezi fupi')}</h2>
+      <p>${say('Your place is saved. Keep going to finish this lesson in one sitting, or come back later.','Ulipofika pamehifadhiwa. Unaweza kumaliza somo sasa au kurudi baadaye.')}</p>
+      ${next}<div class="ch-tools">${button('resume',say('Continue lesson','Endelea na somo'))}
+      ${outline('leave',say('Finish for now','Niishie hapa'))}</div>`;
     const context=line===d.scenes.at(-1)?say(d.recap,d.ke.recap):say(d.start,d.ke.context);
-    return chip(say('Day ','Siku ')+v.day+' · '+dayTitle(v.day))+`<h2>${later?say('Where we left off','Tulipoishia'):say('A good place to pause','Pumzika kidogo')}</h2>
+    return title+`<h2>${say('Where we left off','Tulipoishia')}</h2>
       <p>${context}</p>${line?`<div class="ch-recap"><b>${line[0]}</b>${sw(line[1],true)}${english(line[2],false)}${speechTools(line[1],false,true)}</div>`:''}
-      <p class="up-next">${icon('bookmark')} <span><small>${say('Up next','Ifuatayo')}</small><strong>${v.feedback?say('Your answer · ','Jibu lako · '):''}${say(taskName(v),kSteps[V.task(v).skill])}</strong></span></p>
-      <div class="ch-tools">${button('resume',later?say('Continue','Endelea'):say('Keep going','Endelea'))}${outline('time',say('Change practice','Badili mazoezi'),v.day)}</div>`;
+      ${next}<div class="ch-tools">${button('resume',say('Continue','Endelea'))}${outline('time',say('Change practice','Badili mazoezi'),v.day)}</div>`;
   }
   function finish(){
     const v=closing,n=v.day,d=V.lesson(n),next=n===total?V.next(data()):n+1;
@@ -520,11 +572,11 @@ const Chapter = (()=>{
     const n=V.task(v).id,d=V.lesson(n);
     const sceneNum=V.sceneIndex(v);
     const art=v.pause?V.lastScene(v)?.[3]||todayArt(v.day):sceneNum>=0?sceneArt(n,sceneNum):d.art;
-    const name=say(formats[v.minutes],{2:'Jibu moja',5:'Fupi',10:'Somo zima',25:'Mwalimu'}[v.minutes]);
+    const name=v.keepGoing?say('Lesson','Somo'):say(formats[v.minutes],{2:'Jibu moja',5:'Fupi',10:'Somo zima',25:'Mwalimu'}[v.minutes]);
     const header=bar(reviewing?say('Revisit · ','Rudia · ')+dayTitle(n):dayTitle(v.day),v.index,v.steps.length,'leave',
       reviewing?'':button('time',icon('plan')+' '+name,v.day,'lesson-pace','aria-label="'+say('Change practice','Badili mazoezi')+'"'));
     const body=v.pause?pause(v):exercise(v);
-    const options=reviewing?'':`<div class="ch-tools ch-under">${link('leave',icon('bookmark')+' '+say('Save for later','Hifadhi'))}${link('settings',icon('plan')+' '+say('Support','Msaada'))}${link('quiet',data().quiet?say('Audio first','Sikiliza kwanza'):say('Reading mode','Soma kila mara'))}${goMap(v.day)}</div>`;
+    const options=reviewing||v.pause==='break'?'':`<div class="ch-tools ch-under">${link('leave',icon('bookmark')+' '+say('Save for later','Hifadhi'))}${link('settings',icon('plan')+' '+say('Support','Msaada'))}${link('quiet',data().quiet?say('Audio first','Sikiliza kwanza'):say('Reading mode','Soma kila mara'))}${goMap(v.day)}</div>`;
     if(!reviewing)persist();
     return header+frame(v.pause?v.day:n,art,body,!!v.pause||(!['scene','culture','drink'].includes(V.kind(v))),n===12&&V.kind(v)==='culture')+options;
   }
@@ -537,7 +589,7 @@ const Chapter = (()=>{
         const aided=!!(tried||v.hint||v.model||v.route==='starter');
         V.score(data(),v,{result:V.kind(v)==='call'?(!fromMic?'typed':aided?'cue':'pass'):aided?'assisted':'pass',typed:!fromMic});
         move(v);
-      });
+      },!!v.model||v.route==='starter');
     }
     const input=$('#ch-writing textarea');
     if(!input)return;
@@ -559,6 +611,7 @@ const Chapter = (()=>{
     if(reviewing){persist();go(second(v.day)?'mtaani':'karibu');return;}
     if(type==='done')closing=v;
     refresh(false);
+    if(!closing&&!v.pause)LessonAudio.next();
   }
   function open(n) {
     if(!known(n))return;
@@ -604,7 +657,7 @@ const Chapter = (()=>{
         const [n,minutes]=value.split('/').map(Number);
         close();closing=shared=reviewing=null;
         V.begin(learner,n,minutes,Date.now());
-        persist();go('visit');return;
+        persist();go('visit');LessonAudio.next();return;
       }
       case 'family':{
         close();
@@ -630,7 +683,7 @@ const Chapter = (()=>{
         reviewing={review:true,day:first.id,steps:['recall/'+first.id+'/'+first.skill],index:0,results:{}};
         go('visit');return;
       }
-      case 'resume':V.plan(v,v.minutes,Date.now());refresh();return;
+      case 'resume':V.resume(v,Date.now());refresh();LessonAudio.next();return;
       case 'previous':
         if(v.index&&v.steps[v.index-1].startsWith('scene/')){v.index--;delete v.transcript;refresh();}return;
       case 'skip-call':V.skipCall(c,v,Date.now());refresh();return;
@@ -651,6 +704,7 @@ const Chapter = (()=>{
         v.discovery=num;v.updated=Date.now();persist();
         const card=$('#ch-notice');
         card.innerHTML=discovery(v,V.lesson(v.day));
+        if(typeof Kamusi!=='undefined')Kamusi.words(card,isSw());
         card.focus({preventScroll:true});card.scrollIntoView({block:'nearest'});return;
       }
       case 'hint':v.hint=true;refresh();return;
@@ -659,6 +713,7 @@ const Chapter = (()=>{
       case 'landmark':
         if(V.kind(v)==='landmark'&&points[num]){V.score(c,v,{result:'choice',choice:num});move(v);}
         return;
+      case 'tile-hint':updateBuilder(v,true);return;
       case 'tile':
         if(!v.tiles.includes(num)||v.built.includes(num))return;
         v.built.push(num);updateBuilder(v);return;
@@ -667,7 +722,8 @@ const Chapter = (()=>{
         if(v.built.length!==v.tiles.length)return;
         const d=V.lesson(v.day),line=(V.part(v)==='rebuild/1'?d.stretch:d.write).model,bits=line.split(/\s+/);
         const answer=assembled(v,bits);
-        V.score(c,v,{result:answer===line?(v.hint?'assisted':'pass'):'miss',answer});refresh();return;
+        const correct=puzzleOrders(v,bits).some(order=>order.every((word,i)=>bits[v.built[i]]===word));
+        V.score(c,v,{result:correct?(v.hint?'assisted':'pass'):'miss',answer});refresh();return;
       }
       case 'show':v.transcript=true;refresh();return;
       case 'choose':{
@@ -695,8 +751,9 @@ const Chapter = (()=>{
       v.extended=V.extended(learner);
       if(!v.feedback){delete v.route;delete v.options;}
       if(!v.review){
-        const {updated,pause}=v;
+        const {updated,pause,keepGoing}=v;
         V.plan(v,v.minutes,updated);
+        if(keepGoing){v.keepGoing=true;v.stop=v.steps.length;}
         if(pause)v.pause=pause;
       }
     }

@@ -16,7 +16,7 @@ const Coach=(()=>{
     ['Yuko hapa tayari maana yake ameshafika.','Nitashuka ni mpango. Nishushe ni ombi kwa kondakta.','Ni-ta-shuka hueleza mpango wako wa baadaye.','Mwambie Bibi mpango wako, kisha umwombe kondakta akushushe.'],
     ['Juma aliomba mawili lakini limeiva moja tu.','Muuzaji anauliza idadi ya maembe. Ndiyo maana anasema mangapi.','Taja maembe matatu, kisha uliza bei.','Omba embe moja badala ya mawili, kisha uliza bei.'],
     ['Mvuvi anasema “ugeuke kushoto”. Huo ndio upande wa kufuata.','Katikati ni kati ya milango ile mingine miwili. Maua yako kwenye yote mitatu.','Taja kitu, idadi, halafu sifa yake. Milango → mitatu → yenye maua.','Anza kwa kukataa mlango wa kwanza, kisha utaje ulio sahihi.'],
-    ['Geuka kulia kwanza. Baada ya kugeuka, mlango uko kushoto.','Kisha hutanguliza jambo linalofuata.','Anza na kwanza. Tumia kisha kuonyesha hatua ya pili.','Tumia usigeuke kuzuia kosa. Taja upande wa kugeukia, kisha ulipo mlango.'],
+    ['Geuka kulia kwanza. Baada ya kugeuka, mlango uko kushoto.','Kisha hutanguliza jambo linalofuata.','Unaweza kusema “Kwanza pita soko” au “Pita soko kwanza”. Kisha huonyesha hatua ya pili.','Tumia usigeuke kuzuia kosa. Taja upande wa kugeukia, kisha ulipo mlango.'],
     ['Nani huuliza kuhusu mhusika. Kwanza huonyesha mpangilio wa malipo.','Katika alilipa, -li- huonyesha kuwa malipo yalifanyika.','Taja aliyelipa, kisha eleza alicholipa.','Niliwaomba ni kauli ya dereva. Halafu taja aliyelipa kwanza.'],
     ['Baada ya badala ya, taja mahali mlipoamua kuacha.','Katika nitakusubiri, ni- ni mimi, -ta- ni wakati ujao na -ku- ni wewe.','Karibu na hueleza eneo. Taja mahali baada ya na.','Thibitisha mahali pa kukutana, elekeza mgeni kulia, kisha umkaribishe.']
   ];
@@ -162,10 +162,11 @@ const Coach=(()=>{
   const challenge='name friend out three welcome ginger spoons ref price market one middle right cow newplace'.split(' ');
   const message={9:['fare','change'],10:['price','market'],11:['two','one'],12:['flowers','middle'],
     13:['right','meet'],14:['paid','cow'],15:['newplace','meet']};
-  function hints(id,kind,i,immersed,arc){
+  function hints(id,kind,i,immersed,arc,flow){
     let keys;
     if(kind==='message')keys=message[id];
     else if(kind==='talk'&&id===12&&arc===2)keys=[['left'],['flowers','left'],['middle'],['middle'],['left','carving']][i];
+    else if(id===13&&kind==='talk'&&i===1&&flow===12)keys=['blue'];
     else if(kind==='talk'||kind==='call'){
       keys=[conversation[id-1].split(' ')[i]];
       if((id===12||id===15)&&i===2||id===13&&i===1)keys.push('blue');

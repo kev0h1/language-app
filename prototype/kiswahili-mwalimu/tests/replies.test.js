@@ -72,35 +72,62 @@ function capture(){
   const callbacks=Object.fromEntries(['start','text','error','end'].map(k=>[k,(...args)=>events.push([k,...args])]));
   const clock={setTimeout(f){this.tick=f;return 1;},clearTimeout(){this.cancelled=true;}};
   const recording=R.listen(fake.Engine,callbacks,clock);
-  return {api:fake.instance(),events,recording,clock,callbacks};
+  return {api:fake.instance(),instance:fake.instance,events,recording,clock,callbacks};
 }
-test('the recognizer requests Kenyan Kiswahili and checks only a final transcript',()=>{
-  const {api,events,clock}=capture();
-  assert.equal(api.lang,'sw-KE');
-  api.emit('Nipe',false);api.emit('Nipe maembe mawili');api.emit('stale');
-  assert.deepEqual(events,[['start'],['text','Nipe',false],['text','Nipe maembe mawili',true],['end']]);
-  assert.ok(api.stopped&&clock.cancelled);
+test('a pause never checks the answer, preserves text and resumes until the learner stops',()=>{
+  const {api,instance,events,recording,clock}=capture();
+  assert.equal(api.lang,'sw-KE');assert.equal(api.continuous,true);
+  api.emit('Geuka',false);api.emit('Geuka kulia');
+  assert.equal(api.stopped,undefined);
+  api.onerror({error:'no-speech'});api.onend();clock.tick();
+  api.emit('stale');
+  const next=instance();
+  assert.notEqual(next,api);
+  next.emit('Mlango');
+  next.onresult({results:[{0:{transcript:'Mlango'},isFinal:true},{0:{transcript:' uko kushoto'},isFinal:true}]});
+  assert.equal(events.at(-1)[1],'Geuka kulia Mlango uko kushoto');
+  assert.equal(events.filter(([k])=>k==='start').length,1);
+  assert.equal(events.filter(([k])=>k==='end').length,0);
+  recording.stop();next.emit('late');clock.tick();
+  assert.deepEqual(events.at(-1),['end',{value:'Geuka kulia Mlango uko kushoto',stopped:true,code:'',complete:true}]);
+  assert.ok(next.stopped&&clock.cancelled);
+});
+test('stop in the restart gap preserves the last phrase and blocks stale callbacks',()=>{
+  const {api,instance,events,recording,clock}=capture();
+  api.emit('Nipe maembe mawili');api.onend();recording.stop();clock.tick();
+  assert.equal(instance(),api);
+  assert.deepEqual(events.at(-1),['end',{value:'Nipe maembe mawili',stopped:true,code:'',complete:true}]);
 });
 test('no engine, mic denial, silence, timeout and navigation release the field without grading',()=>{
   for(const reason of ['not-allowed','network','language-not-supported','no-speech','timeout','cancel']){
-    const {api,events,recording,clock}=capture();
+    const {api,instance,events,recording,clock}=capture();
     if(reason==='cancel')recording.cancel();
-    else if(reason==='no-speech')api.onend();
+    else if(reason==='no-speech'){
+      for(let i=0;i<3;i++){instance().onend();if(i<2)clock.tick();}
+    }
     else if(reason==='timeout')clock.tick();
     else api.onerror({error:reason});
     api.emit('stale');
     const errors=reason==='cancel'?[]:[['error',reason]];
-    assert.deepEqual(events,[['start'],...errors,['end']]);
+    assert.deepEqual(events,[['start'],...errors,['end',{value:'',code:reason==='cancel'?'':reason,stopped:false,complete:false}]]);
     if(['timeout','cancel'].includes(reason))assert.ok(api.aborted);
   }
   for(const Engine of [undefined,class{start(){throw {name:'NotAllowedError'};}}]){
     const {callbacks,events,recording}=capture();
     recording.cancel();events.length=0;
     R.listen(Engine,callbacks);
-    assert.deepEqual(events,[['error',Engine?'not-allowed':'unsupported'],['end']]);
+    assert.equal(events[0][1],Engine?'not-allowed':'unsupported');
+    assert.equal(events[1][1].complete,false);
   }
 });
-
+test('market directions allow natural word order without accepting the wrong direction',()=>{
+  const d=D.days[12],q={model:D.talk[12][2][2]};
+  for(const line of ['Pita soko kwanza, kisha geuka kushoto.','Kwanza pita soko, kisha geuka kushoto.']){
+    assert.ok(R.check(line,q).ok);assert.ok(V.gradeWriting(d,line,'guided'));
+  }
+  assert.equal(R.check('Pita soko kwanza kisha geuka kulia',q).ok,false);
+  assert.equal(R.check('Geuka kulia mlango wa blue huko kushoto',d.speak).ok,false);
+});
 test('the live form checks the speech result, supports a correction and distinguishes typing',()=>{
   const fake=mockEngine(),results=[];
   const button={setAttribute(){},querySelector(){return {};}},next={};
@@ -113,13 +140,18 @@ test('the live form checks the speech result, supports a correction and distingu
   start();
   assert.equal(fake.instance(),undefined);
   button.onclick();assert.equal(field.readOnly,true);
-  fake.instance().emit('Nipe vijiko viwili');
+  fake.instance().emit('Nipe vijiko');assert.equal(field.readOnly,true);
+  button.onclick();assert.ok(review.hidden);
+  button.onclick();fake.instance().emit('viwili');button.onclick();
+  assert.ok(review.hidden);
+  form.onsubmit({preventDefault(){}});
   assert.equal(field.readOnly,false);
   assert.match(review.innerHTML,/Sahihi!/);
   assert.equal(field.value,'Nipe vijiko viwili');
   next.onclick();
   assert.deepEqual(results[0],{ok:true,fromMic:true,aided:false});
-  start();button.onclick();fake.instance().emit('Nipe vijiko mbili');
+  field.value='';start();button.onclick();fake.instance().emit('Nipe vijiko mbili');
+  button.onclick();form.onsubmit({preventDefault(){}});
   assert.match(review.innerHTML,/vijiko viwili/);
   controls['[data-type]'].onclick();
   field.value='Niletee vijiko viwili';field.oninput();form.onsubmit({preventDefault(){}});

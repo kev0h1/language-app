@@ -217,6 +217,7 @@ const JourneyUI = (() => {
         Journey.plan(session,story,+n,Date.now());
         $('#panel').close();
         enter(session);
+        if(cmd==='begin-story')LessonAudio.next();
         break;
       }
       case 'saved-step': enter(learner.paused[value]); break;
@@ -230,11 +231,11 @@ const JourneyUI = (() => {
       case 'keep-going':case 'return-now':
         catchingUp=false;
         Journey.plan(s,byId(s.id),cmd==='keep-going'?10:+value,Date.now());
-        refreshStep();
+        refreshStep();LessonAudio.next();
         break;
       case 'pattern-hint':s.pattern.hint=true;refreshStep();break;
       case 'pattern-answer':attempt(s.id,s.pattern,value);refreshStep();break;
-      case 'after-pattern':Journey.forward(s,byId(s.id));refreshStep();break;
+      case 'after-pattern':Journey.forward(s,byId(s.id));refreshStep();LessonAudio.next();break;
       case 'pattern-filter':shelfFilter=value;paint();break;
       case 'open-pattern':openDrill(value);break;
       case 'drill-hint':drill.hint=true;presentDrill();break;

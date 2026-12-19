@@ -160,6 +160,7 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 <script src="nyumbani.js"></script>
 <script src="visit.js"></script>
 <script src="coach.js"></script>
+<script src="kamusi.js"></script>
 <script src="chapter-ui.js"></script>
 <script>
 /* ================= CONTENT ================= */
@@ -898,7 +899,9 @@ document.addEventListener("click",e=>{
     case "word": {
       const r=U.read&&allReads().find(x=>x.id===U.read.id); const w=d.w; if(!w)break;
       const gl=r&&r.gloss||{}; const line=r?(r.lines.find(l=>l.t.toLowerCase().includes(w))||{}).t:"";
-      const m=gl[w]; U.sheet={w,m,ex:line};
+      const m=gl[w]||Kamusi.meaning(w);
+      if(!m&&!cap.sample){Kamusi.open(w);break;}
+      U.sheet={w,m,ex:line};
       if(!m&&cap.sample&&r){U.sheet.loading=true;renderSheet();
         ask(`${LEARNER}\nGive the meaning of the Kiswahili word "${w}" as used in this sentence: "${line}". Return ONLY JSON: {"maana": "short English meaning in this context", "note": "one short note on its root/infinitive or grammar (English), e.g. 'from kuahirisha, past passive'"}`,"quick")
         .then(j=>{if(U.sheet&&U.sheet.w===w){U.sheet.loading=false;U.sheet.m=j&&j.maana;U.sheet.note=j&&j.note;renderSheet()}})

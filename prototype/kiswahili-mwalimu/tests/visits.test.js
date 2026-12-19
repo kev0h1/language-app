@@ -12,7 +12,7 @@ const normalize = s=>s.replace(/\s+/gu,' ').trim();
 function ui(learner,overrides={}){
   const U={tab:'visit'};
   const app = vm.runInNewContext(uiSource+';Chapter',{
-    learner,U,Coach:require('../coach.js'),Replies:{clear(){},widget:()=>'<form id="spoken-answer">MICROPHONE</form>'},
+    learner,U,LessonAudio:{next(){}},Coach:require('../coach.js'),Replies:{clear(){},widget:()=>'<form id="spoken-answer">MICROPHONE</form>'},
     Family:{bookFor:route=>require('../books.js').find(b=>'book-'+b.id===route),credits:()=>'',art:()=>''},Learning:L,Nyumbani:D,Visits:V,document:{addEventListener(){}},window:{addEventListener(){},scrollTo(){}},
     $:()=>({close(){},focus(){}}), Voices:{clear(){}},persist(){},paint(){},go(tab){app.onRoute(tab);U.tab=tab;},
     fullText,labels:{listen:'Listening',speak:'Speaking',write:'Writing',read:'Reading'},
@@ -40,7 +40,7 @@ test('all fifteen lessons render and finish at every pace and support setting',(
       assert.equal(new Set(v.steps).size,v.steps.length);
       while(V.part(v)){
         if(v.pause){
-          assert.match(app.player(),/A good place to pause|Pumzika kidogo/);
+          assert.match(app.player(),/One turn complete|Short practice complete|Umemaliza (?:zamu moja|zoezi fupi)/);
           V.plan(v,minutes,Date.now());
         }
         const page=app.player();
@@ -507,4 +507,84 @@ test('a saved version 10 exercise keeps its exact turn and old voice references'
   assert.deepEqual(v.steps,steps);assert.equal(V.part(v),'talk/2');
   assert.equal(V.sceneIndex(v,'read'),-1);
   assert.match(ui(state).player(),/Geuka kulia\. Mlango wa bluu uko kushoto\./);
+});
+
+test('day 15 offers a single short checkpoint, including after a reload',()=>{
+  for(const minutes of [2,5]){
+    const learner=L.initial(),c=V.chapter(learner);
+    c.mode='independent';
+    const v=V.begin(learner,15,minutes,Date.now()),app=ui(learner);
+    let breaks=0;
+    while(V.part(v)){
+      if(v.pause){
+        breaks++;
+        const index=v.index;
+        const html=app.player();
+        assert.doesNotMatch(html,/Pumzika kidogo|Tukutane sokoni badala/);
+        assert.match(html,/Endelea na somo/);
+        const copy=JSON.parse(JSON.stringify(v));
+        copy.pause='saved';V.resume(copy,Date.now());
+        assert.equal(copy.stop,copy.steps.length);
+        app.handle('resume');assert.equal(v.index,index);
+        assert.equal(v.stop,v.steps.length);
+      }
+      if(!['scene','culture','meeting'].includes(V.kind(v)))V.score(c,v,{result:'pass'});
+      V.advance(c,v,Date.now());
+    }
+    assert.equal(breaks,1);assert.ok(c.finished[15]);
+  }
+});
+test('Day 13 clues handle duplicates, out-of-order taps, editing, and assisted scoring',()=>{
+  const l=L.initial();V.chapter(l).mode='independent';
+  const v=V.begin(l,13,25,Date.now());
+  const words=D.days[12].stretch.model.split(' ');
+  const tiles=words.map((_,i)=>({dataset:{value:String(i)}}));
+  const help={},basket={};
+  const box={querySelector:k=>k==='#ch-tile-hint'?help:k.includes('basket')?basket:{},querySelectorAll:()=>tiles};
+  let paints=0;
+  const app=ui(l,{$:s=>s==='#ch-builder'?box:s==='#view'?{focus(){}}:null,paint(){paints++;}});
+  v.index=v.steps.indexOf('rebuild/1');
+  assert.match(app.player(),/ch-tile-hint/);
+  const tile=j=>app.handle('tile',String(j));
+  const hint=()=>app.handle('tile-hint');
+  tile(0);tile(2);hint();
+  assert.match(help.textContent,/neno la 2/);assert.deepEqual(Array.from(v.built),[0,2]);
+  app.handle('undo');hint();assert.match(help.textContent,/kushoto/);
+  tile(6);assert.equal(help.textContent,'');
+  for(const j of [2,3,4,5])tile(j);
+  hint();assert.equal(tiles[1].dataset.cue,'true');assert.equal(tiles[6].dataset.cue,'false');
+  tile(1);assert.equal(basket.textContent,words.join(' '));
+  assert.equal(paints,0);
+  app.handle('assembled');assert.equal(v.feedback.result,'assisted');
+});
+test('the market puzzle accepts both positions for kwanza and explains the alternative',()=>{
+  const l=L.initial();V.chapter(l).mode='independent';
+  const v=V.begin(l,13,25,Date.now()),app=ui(l);
+  v.index=v.steps.indexOf('rebuild/0');app.player();
+  v.built=[1,2,0,3,4,5];app.handle('assembled');
+  assert.equal(v.feedback.result,'pass');
+  assert.equal(v.feedback.answer,'Pita soko kwanza, kisha geuka kushoto.');
+  const html=app.player();
+  assert.match(html,/Njia nyingine/);assert.doesNotMatch(html,/Anza na kwanza/);
+});
+test('fresh Mwalimu practices keep the five exchanges together and space identical answers',()=>{
+  for(const mode of ['guided','independent','immersion'])for(const [i,d] of D.days.entries()){
+    const l=L.initial(),n=i+1;V.chapter(l).mode=mode;
+    const v=V.begin(l,n,25,Date.now());
+    const j=v.steps.indexOf('talk/0');
+    assert.deepEqual(v.steps.slice(j,j+5),[0,1,2,3,4].map(k=>'talk/'+k));
+    const model=step=>{
+      if(step.startsWith('talk/')){
+        const k=+step.at(-1);
+        if(n===12)return require('../coach').lamu(k,d).model;
+        if(n===13&&k===1)return 'Mlango uko kushoto.';
+        if(n===13&&k===3)return 'Pita soko, kisha geuka kulia.';
+        return D.talk[i][k][2];
+      }
+      return {listen:d.listen.sw,read:d.read.sw,write:(mode==='guided'?d.write:d.stretch).model,
+        speak:(mode==='immersion'&&n!==8?d.stretch:d.speak).model,'rebuild/0':d.write.model,'rebuild/1':d.stretch.model}[step];
+    };
+    const lines=v.steps.map(model);
+    lines.forEach((line,k)=>{if(line)assert.notEqual(line,lines[k-1],mode+' '+n+' '+v.steps[k]);});
+  }
 });

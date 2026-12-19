@@ -142,7 +142,7 @@ function renderJourney(learner,now) {
     learner,STORIES:stories,Journey:J,Learning:L,Patterns:patterns,Date:class extends Date{static now(){return now;}},
     byId:id=>stories.find(s=>s.id===id),esc:String,icon:()=>'',speechTools:l=>l,
     labels:{listen:'Listening',speak:'Speaking',write:'Writing',read:'Reading'},
-    document:page,window:page,persist(){},refreshStep(){},U:{tab:'lesson'},$:()=>({open:false})
+    document:page,window:page,LessonAudio:{next(){}},persist(){},refreshStep(){},U:{tab:'lesson'},$:()=>({open:false})
   });
   return {ui,callbacks};
 }
