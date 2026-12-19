@@ -7,7 +7,7 @@ try {
 } catch {}
 const stateKey = profileBase + activeId;
 const deckKey = 'ksw_state' + activeId;
-let learner = Learning.initial(), storeOK = true, filter = 'All';
+let learner = Learning.initial(), storeOK = true;
 const byId = id => STORIES.find(s => s.id === id);
 const labels = {listen:'Listening', speak:'Speaking', read:'Reading', write:'Writing'};
 const swLabels = {listen:'Kusikiliza', speak:'Kuzungumza', read:'Kusoma', write:'Kuandika'};
@@ -84,20 +84,23 @@ function skillGrid() {
       <span><strong>${labels[k]}</strong><small lang="sw">${count?count+' to review':swLabels[k]}</small></span>${icon('right')}</button>`;
   }).join('')}</div>`;
 }
-function storyCard(story) {
+function storyCard(story, compact=false) {
   const saved = learner.saved.includes(story.id);
+  const ongoing = JourneyUI.find(story.id), scenes = story.pages.length+' scenes';
+  const caption = compact
+    ? `<span class="lesson-meta">${story.region} <span>${ongoing?'Continue':scenes}</span></span>`
+    : `<span class="category">${story.topic} <i>·</i> ${story.region}</span>`;
   return `<article class="story">
     <button class="cover" data-do="start" data-value="${story.id}">
-      <div class="picture">${artwork(story.id,'','loading="lazy"')}<span class="time">${JourneyUI.find(story.id)?icon('bookmark')+'Continue':icon('book')+story.pages.length+' scenes'}</span></div>
-      <span class="story-copy"><span class="category">${story.topic} <i>·</i> ${story.region}</span>
+      <div class="picture">${artwork(story.id,'','loading="lazy"')}${compact?'':`<span class="time">${ongoing?icon('bookmark')+'Continue':icon('book')+scenes}</span>`}</div>
+      <span class="story-copy">${caption}
         <strong>${story.title} ${learner.completed[story.id]?icon('check'):''}</strong></span>
     </button>
     <button class="save-story" data-do="bookmark" data-value="${story.id}" aria-label="Save ${story.title}" aria-pressed="${saved}">${icon('bookmark',saved)}</button>
   </article>`;
 }
-function storiesGrid(list, shelf=false) {
-  return list.length ? `<div class="stories ${shelf?'shelf':''}">${list.map(storyCard).join('')}</div>` :
-    `<div class="empty">${icon('bookmark')}<h3>Keep a story for later</h3><p>Tap the bookmark on a story to find it here.</p><button class="btn" data-do="filter" data-value="All">Browse stories</button></div>`;
+function storiesGrid(list, compact=false) {
+  return `<div class="stories">${list.map(story=>storyCard(story,compact)).join('')}</div>`;
 }
 function birds() {
   return `<svg class="birds" viewBox="0 0 130 55" aria-hidden="true">${[[15,38,0.8],[54,24,1],[108,10,0.6]].map(([x,y,k]) =>
@@ -161,13 +164,74 @@ function practiceHub() {
       ${rowButton('data-do="voices"','voice','Kiswahili voices','Choose a voice or record a familiar one.')}
     </div>`;
 }
-function explore() {
-  const list = [...STORIES.filter(s=>s.series),...STORIES.filter(s=>!s.series)].filter(s => filter === 'All' || s.topic === filter || (filter === 'Saved' && learner.saved.includes(s.id)));
-  return `${intro('Explore Kenya','','Meet the people and places behind the words. Each story includes a short Kiswahili lesson.')}
-    ${Chapter.banner()}${Chapter.banner(true)}${JourneyUI.saturday()}
-    <div class="filters">${topics.concat('Saved').map(t=>`<button data-do="filter" aria-pressed="${filter===t}" data-value="${t}">${t==='Saved'?icon('bookmark'):''}${t}</button>`).join('')}</div>
-    ${storiesGrid(list)}${Family.feature()}`;
+// Browse state survives opening a lesson, without writing searches to a profile.
+const browse = {query:'', topic:'All', saved:false, page:0};
+const lessonsPerPage = 4;
+function lessonPage() {
+  const terms = words(browse.query);
+  const matches = STORIES.filter(story=>{
+    if (browse.saved && !learner.saved.includes(story.id)) return false;
+    if (browse.topic!=='All' && story.topic!==browse.topic) return false;
+    if (!terms.length) return true;
+    const index = cmp([story.title,story.sw,story.region,story.topic,story.id,story.noteTitle,
+      Patterns[story.id]?.group,story.goal,...Object.keys(story.words)].join(' '));
+    return terms.every(term=>index.includes(term));
+  });
+  const count = matches.length, pages = Math.ceil(count/lessonsPerPage);
+  const page = Math.max(0,Math.min(browse.page,pages-1));
+  const start = page * lessonsPerPage;
+  return {count,pages,page,start,items:matches.slice(start,start+lessonsPerPage)};
 }
+function lessonResults() {
+  const {count,pages,page,start,items} = lessonPage();
+  browse.page = page;
+  if (!count) {
+    const empty = browse.saved && !learner.saved.length;
+    return `<div class="empty" role="status">${icon(empty?'bookmark':'search')}
+      <h3>${empty?'No saved lessons yet':'No lessons found'}</h3>
+      <p>${empty?'Tap the bookmark on a lesson to keep it here.':'Try another search or clear your filters.'}</p>
+      <button class="btn" data-do="browse-all">Show all lessons</button></div>`;
+  }
+  const range = items.length===1 ? String(start+1) : `${start+1}–${start+items.length}`;
+  return `<span class="result-summary" role="status">${count} ${count===1?'lesson':'lessons'}${pages>1?', page '+(page+1)+' of '+pages:''}</span>
+    ${storiesGrid(items,true)}
+    ${pages>1?`<nav class="lesson-pages" aria-label="Lesson pages">
+      <button data-do="lesson-page" data-value="${page-1}" ${page===0?'disabled':''}>Previous</button>
+      <span>${range} of ${count}</span>
+      <button data-do="lesson-page" data-value="${page+1}" ${page+1===pages?'disabled':''}>Next</button>
+    </nav>`:''}`;
+}
+function explore() {
+  const saved = `<button class="link browse-saved" data-do="saved-only" aria-pressed="${browse.saved}">${icon('bookmark',browse.saved)}Saved</button>`;
+  return `${intro('Explore',saved)}
+    <div class="browse-tools">
+      <label class="lesson-search">${icon('search')}
+        <input type="search" aria-label="Search lessons by title, place or grammar" placeholder="${browse.topic==='All'?'Search lessons':'Search'}" value="${esc(browse.query)}" autocomplete="off" enterkeyhint="search">
+      </label>
+      <button class="topic-picker" data-do="topics" aria-haspopup="dialog" aria-label="Filter by topic: ${esc(browse.topic)}">${browse.topic==='All'?icon('plan')+'Topics':`<span>${esc(browse.topic)}</span>${icon('down')}`}</button>
+    </div>
+    <section class="lesson-results" aria-label="Lessons" tabindex="-1">${lessonResults()}</section>
+    <div class="explore-links">
+      <button class="link" data-do="ch-map" data-value="${Visits.next(Visits.chapter(learner))||1}">${icon('map')}Course map</button>
+      <button class="link" data-act="go" data-tab="together">${icon('book')}Read together</button>
+    </div>`;
+}
+function chooseTopic() {
+  modal('Choose a topic',`<div class="lesson-topics">${topics.map(t=>
+    `<button data-do="filter" data-value="${esc(t)}" aria-pressed="${browse.topic===t}">${t==='All'?'All topics':esc(t)}${browse.topic===t?icon('check'):''}</button>`
+  ).join('')}</div>`);
+}
+function updateBrowse(change, focus) {
+  Object.assign(browse,{page:0},change);
+  paint();
+  $(focus).focus({preventScroll:true});
+}
+document.addEventListener('input',e=>{
+  if (!e.target.matches('.lesson-search input')) return;
+  browse.query=e.target.value;
+  browse.page=0;
+  $('.lesson-results').innerHTML=lessonResults();
+});
 function progress() {
   const done = STORIES.filter(s=>learner.completed[s.id]);
   const first = Learning.order(learner)[0];
@@ -324,11 +388,18 @@ function courseClick(cmd, value, el) {
     case 'profiles': profiles(); break;
     case 'profile': if (value===activeId) editPlan(); else switchTo(value); break;
     case 'new-profile': newProfile(); break;
-    case 'filter': filter = value; paint(); break;
+    case 'topics': chooseTopic(); break;
+    case 'filter': $('#panel').close(); updateBrowse({topic:value},'.topic-picker'); break;
+    case 'saved-only': updateBrowse({saved:!browse.saved},'.browse-saved'); break;
+    case 'browse-all': updateBrowse({query:'',topic:'All',saved:false},'.lesson-search input'); break;
+    case 'lesson-page':
+      updateBrowse({page:Number(value)},'.lesson-results');
+      window.scrollTo(0,0);
+      break;
     case 'bookmark':
       learner.saved = learner.saved.includes(value) ? learner.saved.filter(s=>s!==value) : [...learner.saved,value];
       persist();
-      if (filter==='Saved' && U.tab==='explore') paint();
+      if (browse.saved && U.tab==='explore') updateBrowse({page:browse.page},'.lesson-results');
       else {
         el.setAttribute('aria-pressed',String(learner.saved.includes(value)));
         el.innerHTML = icon('bookmark',learner.saved.includes(value));
